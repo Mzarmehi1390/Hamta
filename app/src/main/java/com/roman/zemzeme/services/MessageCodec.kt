@@ -58,11 +58,11 @@ object MessageCodec {
     fun decode(json: String): MessageSnapshot {
         val root = runCatching { JsonParser.parseString(json).asJsonObject }.getOrNull()
             ?: return MessageSnapshot()
-        if (root.optInt("version", 0) != VERSION) return MessageSnapshot()
+        if (root.optIntValue("version", 0) != VERSION) return MessageSnapshot()
 
-        val publicMessages = decodeList(root.optJsonArray("public"))
-        val privateMessages = decodeMap(root.optJsonObject("private"))
-        val channelMessages = decodeMap(root.optJsonObject("channels"))
+        val publicMessages = decodeList(root.arrayOrNull("public"))
+        val privateMessages = decodeMap(root.objOrNull("private"))
+        val channelMessages = decodeMap(root.objOrNull("channels"))
         return MessageSnapshot(publicMessages, privateMessages, channelMessages)
     }
 
@@ -114,23 +114,22 @@ object MessageCodec {
     }
 
     private fun decodeMessage(obj: JsonObject): ZemzemeMessage? {
-        val id = obj.get("id")?.takeIf { it.isJsonPrimitive }?.asString ?: return null
-        val sender = obj.get("sender")?.takeIf { it.isJsonPrimitive }?.asString ?: return null
-        val content = obj.optString("content", "")
-        val typeName = obj.optString("type", ZemzemeMessageType.Message.name)
+        val id = obj.stringOrNull("id") ?: return null
+        val sender = obj.stringOrNull("sender") ?: return null
+        val content = obj.optStringValue("content", "")
+        val typeName = obj.optStringValue("type", ZemzemeMessageType.Message.name)
         val type = runCatching { ZemzemeMessageType.valueOf(typeName) }
             .getOrDefault(ZemzemeMessageType.Message)
-        val timestamp = obj.optLong("timestamp", 0L)
-        val mentions = obj.get("mentions")?.takeIf { it.isJsonArray }?.asJsonArray?.let { arr ->
+        val timestamp = obj.optLongValue("timestamp", 0L)
+        val mentions = obj.arrayOrNull("mentions")?.let { arr ->
             List(arr.size()) { idx ->
                 arr.get(idx)?.takeIf { it.isJsonPrimitive }?.asString
             }.filterNotNull()
         }
-        val encryptedContent = obj.optString("encryptedContent", "")
+        val encryptedContent = obj.optStringValue("encryptedContent", "")
             .takeIf { it.isNotEmpty() }
             ?.let { runCatching { Base64.getDecoder().decode(it) }.getOrNull() }
-        val deliveryStatus = obj.get("deliveryStatus")?.takeIf { it.isJsonObject }?.asJsonObject
-            ?.let { decodeStatus(it) }
+        val deliveryStatus = obj.objOrNull("deliveryStatus")?.let { decodeStatus(it) }
 
         return ZemzemeMessage(
             id = id,
@@ -138,15 +137,15 @@ object MessageCodec {
             content = content,
             type = type,
             timestamp = Date(timestamp),
-            isRelay = obj.optBoolean("isRelay", false),
-            originalSender = obj.optStringOrNull("originalSender"),
-            isPrivate = obj.optBoolean("isPrivate", false),
-            recipientNickname = obj.optStringOrNull("recipientNickname"),
-            senderPeerID = obj.optStringOrNull("senderPeerID"),
+            isRelay = obj.optBooleanValue("isRelay", false),
+            originalSender = obj.stringOrNull("originalSender"),
+            isPrivate = obj.optBooleanValue("isPrivate", false),
+            recipientNickname = obj.stringOrNull("recipientNickname"),
+            senderPeerID = obj.stringOrNull("senderPeerID"),
             mentions = mentions,
-            channel = obj.optStringOrNull("channel"),
+            channel = obj.stringOrNull("channel"),
             encryptedContent = encryptedContent,
-            isEncrypted = obj.optBoolean("isEncrypted", false),
+            isEncrypted = obj.optBooleanValue("isEncrypted", false),
             deliveryStatus = deliveryStatus,
             powDifficulty = if (obj.has("powDifficulty") && !obj.get("powDifficulty").isJsonNull) obj.get("powDifficulty").asInt else null
         )
@@ -180,25 +179,43 @@ object MessageCodec {
         return obj
     }
 
-    private fun decodeStatus(obj: JsonObject): DeliveryStatus? = when (obj.optString("kind")) {
+    private fun decodeStatus(obj: JsonObject): DeliveryStatus? = when (obj.optStringValue("kind")) {
         "sending" -> DeliveryStatus.Sending
         "sent" -> DeliveryStatus.Sent
         "delivered" -> DeliveryStatus.Delivered(
-            obj.optString("to", ""),
-            Date(obj.optLong("at", 0L))
+            obj.optStringValue("to", ""),
+            Date(obj.optLongValue("at", 0L))
         )
         "read" -> DeliveryStatus.Read(
-            obj.optString("by", ""),
-            Date(obj.optLong("at", 0L))
+            obj.optStringValue("by", ""),
+            Date(obj.optLongValue("at", 0L))
         )
-        "failed" -> DeliveryStatus.Failed(obj.optString("reason", ""))
+        "failed" -> DeliveryStatus.Failed(obj.optStringValue("reason", ""))
         "partial" -> DeliveryStatus.PartiallyDelivered(
-            obj.optInt("reached", 0),
-            obj.optInt("total", 0)
+            obj.optIntValue("reached", 0),
+            obj.optIntValue("total", 0)
         )
         else -> null
     }
 
-    private fun JsonObject.optStringOrNull(key: String): String? =
+    private fun JsonObject.stringOrNull(key: String): String? =
         get(key)?.takeIf { it.isJsonPrimitive }?.asString
+
+    private fun JsonObject.optStringValue(key: String, default: String = ""): String =
+        stringOrNull(key) ?: default
+
+    private fun JsonObject.optIntValue(key: String, default: Int = 0): Int =
+        get(key)?.takeIf { it.isJsonPrimitive }?.let { runCatching { it.asInt }.getOrNull() } ?: default
+
+    private fun JsonObject.optLongValue(key: String, default: Long = 0L): Long =
+        get(key)?.takeIf { it.isJsonPrimitive }?.let { runCatching { it.asLong }.getOrNull() } ?: default
+
+    private fun JsonObject.optBooleanValue(key: String, default: Boolean = false): Boolean =
+        get(key)?.takeIf { it.isJsonPrimitive }?.let { runCatching { it.asBoolean }.getOrNull() } ?: default
+
+    private fun JsonObject.objOrNull(key: String): JsonObject? =
+        get(key)?.takeIf { it.isJsonObject }?.asJsonObject
+
+    private fun JsonObject.arrayOrNull(key: String): JsonArray? =
+        get(key)?.takeIf { it.isJsonArray }?.asJsonArray
 }
