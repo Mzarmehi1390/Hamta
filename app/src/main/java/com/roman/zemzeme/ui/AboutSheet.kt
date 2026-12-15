@@ -42,6 +42,8 @@ import com.roman.zemzeme.core.ui.component.sheet.ZemzemeBottomSheet
 import com.roman.zemzeme.ui.theme.ZemzemeElevation
 import com.roman.zemzeme.ui.theme.ZemzemeShapes
 import com.roman.zemzeme.ui.theme.claySurface
+import com.roman.zemzeme.ui.theme.FaIcon
+import com.roman.zemzeme.ui.theme.FaIcons
 import com.roman.zemzeme.features.file.FileUtils
 import com.roman.zemzeme.features.sharing.ApkSharingHelper
 import com.roman.zemzeme.net.TorMode
@@ -131,7 +133,7 @@ private enum class AppLockSetupStep { NONE, SET_PIN, CONFIRM_PIN, VERIFY_DISABLE
  */
 @Composable
 private fun FeatureRow(
-    icon: ImageVector,
+    icon: String,
     title: String,
     subtitle: String
 ) {
@@ -143,13 +145,12 @@ private fun FeatureRow(
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.Top
     ) {
-        Icon(
-            imageVector = icon,
+        FaIcon(
+            glyph = icon,
             contentDescription = null,
             tint = colorScheme.primary,
-            modifier = Modifier
-                .padding(top = 2.dp)
-                .size(22.dp)
+            size = 20.dp,
+            modifier = Modifier.padding(top = 2.dp)
         )
         Spacer(modifier = Modifier.width(14.dp))
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -212,7 +213,7 @@ private fun ThemeChip(
  */
 @Composable
 private fun SettingsToggleRow(
-    icon: ImageVector,
+    icon: String,
     title: String,
     subtitle: String,
     checked: Boolean,
@@ -230,11 +231,11 @@ private fun SettingsToggleRow(
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(
-            imageVector = icon,
+        FaIcon(
+            glyph = icon,
             contentDescription = null,
             tint = if (enabled) colorScheme.primary else colorScheme.onSurface.copy(alpha = 0.3f),
-            modifier = Modifier.size(22.dp)
+            size = 20.dp
         )
 
         Spacer(modifier = Modifier.width(14.dp))
@@ -285,7 +286,7 @@ private fun SettingsToggleRow(
  */
 @Composable
 private fun SettingsActionRow(
-    icon: ImageVector,
+    icon: String,
     title: String,
     subtitle: String,
     onClick: () -> Unit,
@@ -304,11 +305,11 @@ private fun SettingsActionRow(
                 .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(
-                imageVector = icon,
+            FaIcon(
+                glyph = icon,
                 contentDescription = null,
                 tint = if (enabled) colorScheme.primary else colorScheme.onSurface.copy(alpha = 0.3f),
-                modifier = Modifier.size(22.dp)
+                size = 20.dp
             )
 
             Spacer(modifier = Modifier.width(14.dp))
@@ -510,7 +511,7 @@ fun AboutSheet(
                             ) {
                                 Column {
                                     FeatureRow(
-                                        icon = Icons.Filled.Bluetooth,
+                                        icon = FaIcons.Bluetooth,
                                         title = stringResource(R.string.about_offline_mesh_title),
                                         subtitle = stringResource(R.string.about_offline_mesh_desc)
                                     )
@@ -519,7 +520,7 @@ fun AboutSheet(
                                         color = colorScheme.outline.copy(alpha = 0.12f)
                                     )
                                     FeatureRow(
-                                        icon = Icons.Default.Public,
+                                        icon = FaIcons.Globe,
                                         title = stringResource(R.string.about_online_geohash_title),
                                         subtitle = stringResource(R.string.about_online_geohash_desc)
                                     )
@@ -528,7 +529,7 @@ fun AboutSheet(
                                         color = colorScheme.outline.copy(alpha = 0.12f)
                                     )
                                     FeatureRow(
-                                        icon = Icons.Default.Lock,
+                                        icon = FaIcons.Lock,
                                         title = stringResource(R.string.about_e2e_title),
                                         subtitle = stringResource(R.string.about_e2e_desc)
                                     )
@@ -654,7 +655,7 @@ fun AboutSheet(
                                     )
                             ) {
                                 SettingsToggleRow(
-                                    icon = Icons.Filled.Lock,
+                                    icon = FaIcons.Lock,
                                     title = stringResource(R.string.app_lock_title),
                                     subtitle = if (appLockEnabled)
                                         if (canUseBiometric) stringResource(R.string.app_lock_subtitle_on)
@@ -836,10 +837,10 @@ fun AboutSheet(
                                                         .build()
                                                 prompt.authenticate(info)
                                             }) {
-                                                Icon(
-                                                    Icons.Filled.Security,
+                                                FaIcon(
+                                                    glyph = FaIcons.Shield,
                                                     contentDescription = null,
-                                                    modifier = Modifier.size(16.dp)
+                                                    size = 15.dp
                                                 )
                                                 Spacer(modifier = Modifier.width(4.dp))
                                                 Text(stringResource(R.string.app_lock_biometric_title))
@@ -892,7 +893,7 @@ fun AboutSheet(
                                 Column {
                                     // Background Mode Toggle
                                     SettingsToggleRow(
-                                        icon = Icons.Filled.Bluetooth,
+                                        icon = FaIcons.Bluetooth,
                                         title = stringResource(R.string.about_background_title),
                                         subtitle = stringResource(R.string.about_background_desc),
                                         checked = backgroundEnabled,
@@ -921,7 +922,7 @@ fun AboutSheet(
                                     val bleRunning = transportRuntimeState?.bleRunning == true
 
                                     SettingsToggleRow(
-                                        icon = Icons.Filled.Bluetooth,
+                                        icon = FaIcons.Bluetooth,
                                         title = stringResource(R.string.setting_ble_mesh),
                                         subtitle = stringResource(bleToggleState.subtitleResId),
                                         subtitleColor = bleToggleState.subtitleColor,
@@ -1016,7 +1017,7 @@ fun AboutSheet(
                                 Column {
                                     // Network status warning — inside the card as first row
                                     if (!isNetworkAvailable) {
-                                        val warningIcon = if (isAirplaneModeOn) Icons.Filled.AirplanemodeActive else Icons.Filled.WifiOff
+                                        val warningIcon = if (isAirplaneModeOn) FaIcons.Plane else FaIcons.Ban
                                         val warningText = if (isAirplaneModeOn) stringResource(R.string.network_airplane_mode) else stringResource(R.string.network_not_available)
                                         Row(
                                             modifier = Modifier
@@ -1037,11 +1038,11 @@ fun AboutSheet(
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                                         ) {
-                                            Icon(
-                                                imageVector = warningIcon,
+                                            FaIcon(
+                                                glyph = warningIcon,
                                                 contentDescription = null,
                                                 tint = Color(0xFFFF3B30),
-                                                modifier = Modifier.size(16.dp)
+                                                size = 15.dp
                                             )
                                             Text(
                                                 text = warningText,
@@ -1058,11 +1059,11 @@ fun AboutSheet(
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                                         ) {
-                                            Icon(
-                                                imageVector = Icons.Filled.CloudOff,
+                                            FaIcon(
+                                                glyph = FaIcons.Ban,
                                                 contentDescription = null,
                                                 tint = Color(0xFFFF9500),
-                                                modifier = Modifier.size(16.dp)
+                                                size = 15.dp
                                             )
                                             Text(
                                                 text = stringResource(R.string.network_transports_off_hint),
@@ -1076,7 +1077,7 @@ fun AboutSheet(
                                     val p2pToggleState = NetworkToggleState.from(p2pEnabled, isNetworkAvailable)
 
                                     SettingsToggleRow(
-                                        icon = Icons.Filled.Wifi,
+                                        icon = FaIcons.Wifi,
                                         title = stringResource(R.string.setting_p2p_network),
                                         subtitle = stringResource(p2pToggleState.subtitleResId),
                                         subtitleColor = p2pToggleState.subtitleColor,
@@ -1144,7 +1145,7 @@ fun AboutSheet(
                                     val nostrToggleState = NetworkToggleState.from(nostrEnabled, isNetworkAvailable)
 
                                     SettingsToggleRow(
-                                        icon = Icons.Filled.Cloud,
+                                        icon = FaIcons.Cloud,
                                         title = stringResource(R.string.setting_nostr_relays),
                                         subtitle = stringResource(nostrToggleState.subtitleResId),
                                         subtitleColor = nostrToggleState.subtitleColor,
@@ -1199,7 +1200,7 @@ fun AboutSheet(
 
                                     // Tor Toggle — routes Nostr traffic through Tor (indented as sub-option)
                                     SettingsToggleRow(
-                                        icon = Icons.Filled.Security,
+                                        icon = FaIcons.Shield,
                                         title = stringResource(R.string.setting_tor_nostr),
                                         subtitle = stringResource(R.string.about_tor_route),
                                         checked = torMode == TorMode.ON,
@@ -1339,7 +1340,7 @@ fun AboutSheet(
                             ) {
                                 Column {
                                     SettingsActionRow(
-                                        icon = Icons.Filled.Share,
+                                        icon = FaIcons.Share,
                                         title = stringResource(R.string.about_share_system_title),
                                         subtitle = stringResource(R.string.about_share_system_desc, apkSizeText),
                                         onClick = {
