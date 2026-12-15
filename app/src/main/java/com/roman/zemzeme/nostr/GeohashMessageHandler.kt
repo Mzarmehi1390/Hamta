@@ -2,6 +2,7 @@ package com.roman.zemzeme.nostr
 
 import android.app.Application
 import android.util.Log
+import com.roman.zemzeme.features.media.MediaChunkCodec
 import com.roman.zemzeme.model.ZemzemeMessage
 import com.roman.zemzeme.ui.ChatState
 import com.roman.zemzeme.ui.MessageManager
@@ -100,11 +101,10 @@ class GeohashMessageHandler(
                 val senderName = repo.displayNameForNostrPubkeyUI(event.pubkey)
 
                 // Media transfer embedded as bitchat1: (single) or bitchat1c: (chunks)
-                val mediaCodec = com.roman.zemzeme.features.media.MediaChunkCodec
-                if (event.content.startsWith(mediaCodec.SINGLE_PREFIX) ||
-                    event.content.startsWith(mediaCodec.CHUNK_PREFIX)) {
-                    when (val decoded = mediaCodec.decodeOrReassemble(event.content)) {
-                        is mediaCodec.DecodeResult.Complete -> {
+                if (event.content.startsWith(MediaChunkCodec.SINGLE_PREFIX) ||
+                    event.content.startsWith(MediaChunkCodec.CHUNK_PREFIX)) {
+                    when (val decoded = MediaChunkCodec.decodeOrReassemble(event.content)) {
+                        is MediaChunkCodec.DecodeResult.Complete -> {
                             val filePacket = com.roman.zemzeme.model.ZemzemeFilePacket.decode(decoded.bytes)
                             if (filePacket != null) {
                                 val savedPath = com.roman.zemzeme.features.file.FileUtils.saveIncomingFile(application, filePacket)
@@ -125,10 +125,10 @@ class GeohashMessageHandler(
                                 Log.w(TAG, "Failed to decode geohash media event ${event.id.take(8)}")
                             }
                         }
-                        is mediaCodec.DecodeResult.Pending -> {
+                        is MediaChunkCodec.DecodeResult.Pending -> {
                             Log.d(TAG, "Geohash media chunk received, waiting for remaining chunks")
                         }
-                        is mediaCodec.DecodeResult.Invalid -> {
+                        is MediaChunkCodec.DecodeResult.Invalid -> {
                             Log.w(TAG, "Invalid geohash media event ${event.id.take(8)}")
                         }
                     }
