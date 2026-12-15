@@ -40,6 +40,8 @@ import com.roman.zemzeme.ui.media.FullScreenImageViewer
 import com.roman.zemzeme.ui.theme.extendedColors
 import com.roman.zemzeme.ui.theme.FaIcon
 import com.roman.zemzeme.ui.theme.FaIcons
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /**
  * Main ChatScreen - REFACTORED to use component-based architecture
@@ -88,6 +90,8 @@ fun ChatScreen(viewModel: ChatViewModel, isBluetoothEnabled: Boolean = true, onB
     var initialViewerIndex by remember { mutableStateOf(0) }
     var forceScrollToBottom by remember { mutableStateOf(false) }
     var isScrolledUp by remember { mutableStateOf(false) }
+    var chatRefreshing by remember { mutableStateOf(false) }
+    val refreshScope = rememberCoroutineScope()
 
     // Show password dialog when needed
     LaunchedEffect(showPasswordPrompt) {
@@ -173,6 +177,17 @@ fun ChatScreen(viewModel: ChatViewModel, isBluetoothEnabled: Boolean = true, onB
                 meshService = viewModel.meshService,
                 modifier = Modifier.weight(1f),
                 forceScrollToBottom = forceScrollToBottom,
+                isRefreshing = chatRefreshing,
+                onRefresh = {
+                    if (!chatRefreshing) {
+                        chatRefreshing = true
+                        viewModel.refreshAll()
+                        refreshScope.launch {
+                            delay(800)
+                            chatRefreshing = false
+                        }
+                    }
+                },
                 onScrolledUpChanged = { isUp -> isScrolledUp = isUp },
                 onNicknameClick = { fullSenderName ->
                     // Single click - mention user in text input

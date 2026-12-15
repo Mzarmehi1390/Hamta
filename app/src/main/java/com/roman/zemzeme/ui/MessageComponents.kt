@@ -11,6 +11,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 
 import androidx.compose.material3.*
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -64,7 +65,7 @@ import com.roman.zemzeme.ui.theme.extendedColors
  * Extracted from ChatScreen.kt for better organization
  */
 
-@OptIn(ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun MessagesList(
     messages: List<ZemzemeMessage>,
@@ -72,6 +73,8 @@ fun MessagesList(
     meshService: BluetoothMeshService,
     modifier: Modifier = Modifier,
     forceScrollToBottom: Boolean = false,
+    isRefreshing: Boolean = false,
+    onRefresh: (() -> Unit)? = null,
     onScrolledUpChanged: ((Boolean) -> Unit)? = null,
     onNicknameClick: ((String) -> Unit)? = null,
     onMessageLongPress: ((ZemzemeMessage) -> Unit)? = null,
@@ -118,15 +121,22 @@ fun MessagesList(
         }
     }
 
+    val orderedMessages = remember(messages) { messages.asReversed() }
+
+    PullToRefreshBox(
+        isRefreshing = isRefreshing,
+        onRefresh = { onRefresh?.invoke() },
+        modifier = modifier.fillMaxSize()
+    ) {
     LazyColumn(
         state = listState,
         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
-        modifier = modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize(),
         reverseLayout = true
     ) {
         items(
-            items = messages.asReversed(),
+            items = orderedMessages,
             key = { it.id }
         ) { message ->
             Box(modifier = Modifier.animateItem()) {
@@ -142,6 +152,7 @@ fun MessagesList(
                 )
             }
         }
+    }
     }
 }
 

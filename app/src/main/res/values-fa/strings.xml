@@ -749,6 +749,7 @@
 
     <!-- کپی / دسترسی‌پذیری -->
     <string name="copied_to_clipboard">کپی شد</string>
+    <string name="contact_new_chat_hint">گفتگوی جدید — سلام کن</string>
     <string name="cd_copy_id">کپی شناسهٔ گروه</string>
     <string name="cd_copy_peer_id">کپی شناسهٔ همتا</string>
     <string name="cd_copy_fingerprint">کپی اثر انگشت</string>

@@ -856,6 +856,7 @@
 
     <!-- Copy / accessibility -->
     <string name="copied_to_clipboard">Copied</string>
+    <string name="contact_new_chat_hint">New chat — say hello</string>
     <string name="cd_copy_id">Copy the group ID</string>
     <string name="cd_copy_peer_id">Copy the peer ID</string>
     <string name="cd_copy_fingerprint">Copy the fingerprint</string>

@@ -41,6 +41,7 @@ import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.QrCodeScanner
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.*
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -80,6 +81,8 @@ import com.roman.zemzeme.ui.theme.claySurface
 import com.roman.zemzeme.ui.theme.extendedColors
 import java.text.SimpleDateFormat
 import java.util.Locale
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 // ── State holders for long-press flow ──
 
@@ -93,7 +96,7 @@ private enum class PendingAction { DELETE, CLEAR, RENAME }
 
 // ── HomeScreen ──
 
-@OptIn(ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     chatViewModel: ChatViewModel,
@@ -167,6 +170,10 @@ fun HomeScreen(
 
     // Refresh account confirmation dialog
     var showRefreshDialog by remember { mutableStateOf(false) }
+
+    // Pull-to-refresh: restarts discovery and reloads contacts/connections
+    var isRefreshing by remember { mutableStateOf(false) }
+    val refreshScope = rememberCoroutineScope()
 
     // Mesh intro dialog (first-time only)
     val meshIntroPrefs = remember { context.getSharedPreferences("mesh_intro", android.content.Context.MODE_PRIVATE) }
@@ -372,6 +379,20 @@ fun HomeScreen(
                 .padding(padding),
             contentAlignment = Alignment.TopCenter
         ) {
+            PullToRefreshBox(
+                isRefreshing = isRefreshing,
+                onRefresh = {
+                    if (!isRefreshing) {
+                        isRefreshing = true
+                        chatViewModel.refreshAll()
+                        refreshScope.launch {
+                            delay(800)
+                            isRefreshing = false
+                        }
+                    }
+                },
+                modifier = Modifier.fillMaxSize()
+            ) {
             LazyColumn(
                 Modifier
                     .widthIn(max = 680.dp)
@@ -508,6 +529,7 @@ fun HomeScreen(
                             myPeerID = myPeerID,
                             myNickname = nickname,
                             unreadCount = unread,
+                            emptyHint = stringResource(R.string.contact_new_chat_hint),
                             onClick = {
                                 chatViewModel.navigateToContact(peerID)
                                 onGroupSelected()
@@ -518,6 +540,7 @@ fun HomeScreen(
                 }
             }
 
+            }
         }
         }
     }
@@ -791,6 +814,7 @@ private fun GroupRow(
     unreadCount: Int = 0,
     connectionData: ConnectionDisplayData.ChannelConnection? = null,
     rowAlpha: Float = 1f,
+    emptyHint: String? = null,
     onClick: () -> Unit,
     onLongPress: (() -> Unit)? = null
 ) {
@@ -905,6 +929,12 @@ private fun GroupRow(
                             )
                         )
                     }
+                } else if (emptyHint != null) {
+                    Text(
+                        emptyHint,
+                        style = MaterialTheme.typography.bodySmall.copy(color = extended.textSecondary),
+                        maxLines = 1, overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
     }

@@ -76,7 +76,7 @@ class BluetoothConnectionManager(
         context, connectionScope, connectionTracker, permissionManager, powerManager, componentDelegate, myPeerID
     )
     private val clientManager = BluetoothGattClientManager(
-        context, connectionScope, connectionTracker, permissionManager, powerManager, componentDelegate
+        context, connectionScope, connectionTracker, permissionManager, powerManager, componentDelegate, myPeerID
     )
     
     // Service state
@@ -384,9 +384,30 @@ class BluetoothConnectionManager(
     fun disconnectAddress(address: String) { connectionTracker.disconnectDevice(address) }
 
 
-    // Optionally disconnect all connections (server and client)
-    fun disconnectAll() {
+    /**
+     * Manual refresh (pull-to-refresh): start a fresh scan burst and advertise again
+     * so nearby phones are found immediately, without dropping healthy connections.
+     */
+    fun refreshDiscovery() {
+        if (!isActive) return
         connectionScope.launch {
+            try {
+                powerManager.restartScanCycle()
+                val dbg = try { com.roman.zemzeme.ui.debug.DebugSettingsManager.getInstance() } catch (_: Exception) { null }
+                if (dbg?.gattClientEnabled?.value != false) {
+                    clientManager.restartScanning()
+                }
+                if (dbg?.gattServerEnabled?.value != false) {
+                    serverManager.restartAdvertising()
+                }
+            } catch (e: Exception) {
+                Log.w(TAG, "refreshDiscovery failed: ${e.message}")
+            }
+        }
+    }
+
+    // Optionally disconnect all connections (server and client)
+    fun disconnectAll() {        connectionScope.launch {
             // Stop and restart to force disconnects
             clientManager.stop()
             serverManager.stop()

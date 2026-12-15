@@ -28,7 +28,8 @@ class BluetoothGattClientManager(
     private val connectionTracker: BluetoothConnectionTracker,
     private val permissionManager: BluetoothPermissionManager,
     private val powerManager: PowerManager,
-    private val delegate: BluetoothConnectionManagerDelegate?
+    private val delegate: BluetoothConnectionManagerDelegate?,
+    private val myPeerID: String = ""
 ) {
     
     companion object {
@@ -357,10 +358,19 @@ class BluetoothGattClientManager(
         }
 
         if (peerID != null) {
-            // Log.v(TAG, "Found peerID $peerID in scan record for $deviceAddress")
-            if (connectionTracker.isPeerConnected(peerID)) {
-                 Log.d(TAG, "Deduplication: Peer $peerID is already connected (ignoring $deviceAddress)")
-                 return
+            // Already linked to this peer (either as client, or as server once its
+            // announce mapped the address)? Then never dial a second link.
+            if (connectionTracker.isPeerConnected(peerID) ||
+                connectionTracker.addressPeerMap.containsValue(peerID)) {
+                Log.d(TAG, "Deduplication: Peer $peerID is already connected (ignoring $deviceAddress)")
+                return
+            }
+
+            // Deterministic initiator: only the peer with the smaller ID dials out, the
+            // other one advertises and accepts. Without this both phones connect to each
+            // other in turn, each new link replacing the previous one in a loop.
+            if (myPeerID.isNotEmpty() && myPeerID.compareTo(peerID, ignoreCase = true) >= 0) {
+                return
             }
         }
 
@@ -475,6 +485,7 @@ class BluetoothGattClientManager(
                     removeConnectingGatt(deviceAddress, gatt)
                     connectionTracker.cleanupDeviceConnection(deviceAddress)
                     connectionTracker.removePendingConnection(deviceAddress)
+                    connectionTracker.noteConnectionEnded(deviceAddress)
 
                     // Notify higher layers about device disconnection to update direct flags
                     delegate?.onDeviceDisconnected(gatt.device)
@@ -635,6 +646,7 @@ class BluetoothGattClientManager(
         removeConnectingGatt(deviceAddress, gatt)
         connectionTracker.cleanupDeviceConnection(deviceAddress)
         connectionTracker.removePendingConnection(deviceAddress)
+        connectionTracker.noteConnectionEnded(deviceAddress)
         try { gatt.disconnect() } catch (_: Exception) { }
         connectionScope.launch {
             delay(300)

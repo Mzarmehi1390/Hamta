@@ -158,6 +158,7 @@ class MessageManager(private val state: ChatState) {
     }
     
     fun initializePrivateChat(peerID: String) {
+        try { com.roman.zemzeme.services.AppStateStore.ensurePrivateChat(peerID) } catch (_: Exception) { }
         if (state.getPrivateChatsValue().containsKey(peerID)) return
         
         val updatedChats = state.getPrivateChatsValue().toMutableMap()

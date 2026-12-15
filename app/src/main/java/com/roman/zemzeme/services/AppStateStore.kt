@@ -113,8 +113,18 @@ object AppStateStore {
         persistAsync()
     }
 
-    fun addPrivateMessage(peerID: String, msg: ZemzemeMessage) {
+    /** Ensure an (possibly empty) private chat exists for [peerID], e.g. after a QR scan. */
+    fun ensurePrivateChat(peerID: String) {
         synchronized(this) {
+            if (_privateMessages.value.containsKey(peerID)) return
+            val map = _privateMessages.value.toMutableMap()
+            map[peerID] = emptyList()
+            _privateMessages.value = map
+        }
+        persistAsync()
+    }
+
+    fun addPrivateMessage(peerID: String, msg: ZemzemeMessage) {        synchronized(this) {
             if (msg.timestamp.time < resetTimestamp) return
             if (seenMessageIds.contains(msg.id)) return
             markSeenLocked(msg.id)

@@ -141,7 +141,7 @@ class PowerManager(private val context: Context) : LifecycleEventObserver {
         }
     }
 
-    private fun restartScanCycle() {
+    fun restartScanCycle() {
         if (shouldUseDutyCycle()) {
             startDutyCycle()
         } else {

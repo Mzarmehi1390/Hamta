@@ -30,7 +30,8 @@ class VerificationHandler(
     private val identityManager: SecureIdentityStateManager,
     private val state: ChatState,
     private val notificationManager: NotificationManager,
-    private val messageManager: MessageManager
+    private val messageManager: MessageManager,
+    private val onContactFromQr: (peerID: String, nickname: String) -> Unit = { _, _ -> }
 ) {
     // Helper to get current mesh service (may change after panic clear)
     private val meshService: BluetoothMeshService
@@ -69,10 +70,21 @@ class VerificationHandler(
 
     fun beginQRVerification(qr: VerificationService.VerificationQR): Boolean {
         val targetNoise = qr.noiseKeyHex.lowercase()
+
+        // The peer ID is the first 16 hex chars of SHA-256(noise static public key), which
+        // is exactly what the QR carries. That lets us add the scanned person to contacts
+        // (with an empty chat) even before any radio connection exists.
+        val fingerprint = fingerprintFromNoiseHex(targetNoise) ?: return false
+        val derivedPeerID = fingerprint.take(16)
+        identityManager.cacheFingerprintNickname(fingerprint, qr.nickname)
+        identityManager.cacheNoiseFingerprint(targetNoise, fingerprint)
+        identityManager.cachePeerNoiseKey(derivedPeerID, targetNoise)
+        onContactFromQr(derivedPeerID, qr.nickname)
+
         val peerID = state.getConnectedPeersValue().firstOrNull { pid ->
             val noiseKeyHex = meshService.getPeerInfo(pid)?.noisePublicKey?.hexEncodedString()?.lowercase()
             noiseKeyHex == targetNoise
-        } ?: return false
+        } ?: return true // Contact added; verification challenge starts once they connect.
 
         if (pendingQRVerifications.containsKey(peerID)) return true
         val nonce = ByteArray(16)
@@ -85,11 +97,6 @@ class VerificationHandler(
             pendingQRVerifications[peerID] = pending.copy(sent = true)
         } else {
             meshService.initiateNoiseHandshake(peerID)
-        }
-        fingerprintFromNoiseHex(qr.noiseKeyHex)?.let { fp ->
-            identityManager.cacheFingerprintNickname(fp, qr.nickname)
-            identityManager.cacheNoiseFingerprint(qr.noiseKeyHex, fp)
-            identityManager.cachePeerNoiseKey(peerID, qr.noiseKeyHex)
         }
         return true
     }

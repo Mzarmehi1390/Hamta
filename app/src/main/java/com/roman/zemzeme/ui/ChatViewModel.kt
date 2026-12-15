@@ -191,7 +191,8 @@ class ChatViewModel(
         identityManager = identityManager,
         state = state,
         notificationManager = notificationManager,
-        messageManager = messageManager
+        messageManager = messageManager,
+        onContactFromQr = { peerID, nickname -> addContactFromQr(peerID, nickname) }
     )
     val verifiedFingerprints = verificationHandler.verifiedFingerprints
 
@@ -1662,6 +1663,21 @@ class ChatViewModel(
         }
     }
 
+    /**
+     * Adds a person scanned from their QR code to contacts immediately and creates an
+     * empty chat for them, even before any radio link exists.
+     */
+    private fun addContactFromQr(peerID: String, nickname: String) {
+        if (nickname.isNotBlank()) {
+            val nicks = state.peerNicknames.value.toMutableMap()
+            nicks[peerID] = nickname
+            state.setPeerNicknames(nicks)
+            dataManager.saveContactNickname(peerID, nickname)
+        }
+        addContactIfNeeded(peerID)
+        messageManager.initializePrivateChat(peerID)
+    }
+
     fun removeContact(peerID: String) {
         val current = state.getContactsValue().toMutableSet()
         current.remove(peerID)
@@ -1742,6 +1758,47 @@ class ChatViewModel(
      */
     fun colorForNostrPubkey(pubkeyHex: String, isDark: Boolean): androidx.compose.ui.graphics.Color {
         return geohashViewModel.colorForNostrPubkey(pubkeyHex, isDark)
+    }
+
+    /**
+     * Pull-to-refresh: reload contacts and nicknames from disk, kick a fresh BLE discovery
+     * burst, refresh P2P peers and reconnect Nostr relays. Safe to call repeatedly.
+     */
+    fun refreshAll() {
+        // Contacts + saved nicknames
+        try {
+            val diskContacts = dataManager.loadContacts()
+            val merged = state.getContactsValue() + diskContacts
+            if (merged != state.getContactsValue()) {
+                state.setContacts(merged)
+            }
+            val savedNicks = dataManager.loadContactNicknames()
+            if (savedNicks.isNotEmpty()) {
+                val current = state.peerNicknames.value.toMutableMap()
+                var changed = false
+                savedNicks.forEach { (peerID, nick) ->
+                    if (!current.containsKey(peerID)) {
+                        current[peerID] = nick
+                        changed = true
+                    }
+                }
+                if (changed) state.setPeerNicknames(current)
+            }
+        } catch (_: Exception) { }
+
+        // BLE discovery burst + announce
+        try { meshService.refreshDiscovery() } catch (_: Exception) { }
+
+        // P2P peer discovery / DHT recovery
+        try { refreshP2PConnection() } catch (_: Exception) { }
+
+        // Nostr relays
+        try {
+            val config = com.roman.zemzeme.p2p.P2PConfig(getApplication())
+            if (config.nostrEnabled) {
+                com.roman.zemzeme.nostr.NostrRelayManager.getInstance(getApplication()).connect()
+            }
+        } catch (_: Exception) { }
     }
 
     /**

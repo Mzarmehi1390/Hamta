@@ -1467,6 +1467,19 @@ class BluetoothMeshService(private val context: Context) {
     /**
      * Send broadcast announce with TLV-encoded identity announcement - exactly like iOS
      */
+    /**
+     * Manual discovery refresh from pull-to-refresh: restart the scan burst, advertise
+     * again and re-announce so nearby phones appear right away.
+     */
+    fun refreshDiscovery() {
+        if (terminated) return
+        serviceScope.launch {
+            try { connectionManager.refreshDiscovery() } catch (_: Exception) { }
+            try { sendBroadcastAnnounce() } catch (_: Exception) { }
+            try { peerManager.refreshPeerList() } catch (_: Exception) { }
+        }
+    }
+
     fun sendBroadcastAnnounce() {
         if (!bleTransportRunning) {
             Log.d(TAG, "Skipping broadcast announce: BLE transport is not running")

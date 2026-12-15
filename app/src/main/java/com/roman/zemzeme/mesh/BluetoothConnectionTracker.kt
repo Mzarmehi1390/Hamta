@@ -24,6 +24,7 @@ class BluetoothConnectionTracker(
         private const val MAX_CONNECTION_ATTEMPTS = com.roman.zemzeme.util.AppConstants.Mesh.MAX_CONNECTION_ATTEMPTS
         private const val CLEANUP_DELAY = com.roman.zemzeme.util.AppConstants.Mesh.CONNECTION_CLEANUP_DELAY_MS
         private const val CLEANUP_INTERVAL = com.roman.zemzeme.util.AppConstants.Mesh.CONNECTION_CLEANUP_INTERVAL_MS // 30 seconds
+        private const val DISCONNECT_COOLDOWN_MS = 2500L
     }
     
     // Connection tracking - reduced memory footprint
@@ -35,6 +36,10 @@ class BluetoothConnectionTracker(
     
     // Connection attempt tracking with automatic cleanup
     private val pendingConnections = ConcurrentHashMap<String, ConnectionAttempt>()
+
+    // Short cool-down after a connection ends, so a dropping link is not redialled
+    // on the very next scan result (which is what caused reconnect storms).
+    private val disconnectCooldownUntil = ConcurrentHashMap<String, Long>()
     
     // State management
     private var isActive = false
@@ -91,6 +96,7 @@ class BluetoothConnectionTracker(
         Log.d(TAG, "Tracker: Adding device connection for $deviceAddress (isClient: ${deviceConn.isClient}")
         connectedDevices[deviceAddress] = deviceConn
         pendingConnections.remove(deviceAddress)
+        disconnectCooldownUntil.remove(deviceAddress)
     }
     
     /**
@@ -179,10 +185,23 @@ class BluetoothConnectionTracker(
      * Check if connection attempt is allowed
      */
     fun isConnectionAttemptAllowed(deviceAddress: String): Boolean {
+        val cooldownUntil = disconnectCooldownUntil[deviceAddress]
+        if (cooldownUntil != null) {
+            if (System.currentTimeMillis() < cooldownUntil) return false
+            disconnectCooldownUntil.remove(deviceAddress)
+        }
         val existingAttempt = pendingConnections[deviceAddress]
         return existingAttempt?.let { 
             it.isExpired() || it.shouldRetry() 
         } ?: true
+    }
+
+    /**
+     * Remember that a connection to [deviceAddress] just ended, so discovery waits a
+     * moment before dialling it again.
+     */
+    fun noteConnectionEnded(deviceAddress: String) {
+        disconnectCooldownUntil[deviceAddress] = System.currentTimeMillis() + DISCONNECT_COOLDOWN_MS
     }
     
     /**
@@ -334,6 +353,7 @@ class BluetoothConnectionTracker(
         addressPeerMap.clear()
         pendingConnections.clear()
         scanRSSI.clear()
+        disconnectCooldownUntil.clear()
     }
 
     /**
@@ -350,6 +370,10 @@ class BluetoothConnectionTracker(
                     // Clean up expired pending connections
                     val expiredConnections = pendingConnections.filter { it.value.isExpired() }
                     expiredConnections.keys.forEach { pendingConnections.remove(it) }
+
+                    // Drop expired disconnect cool-downs
+                    val now = System.currentTimeMillis()
+                    disconnectCooldownUntil.entries.removeAll { it.value <= now }
                     
                     // Log cleanup if any
                     if (expiredConnections.isNotEmpty()) {
