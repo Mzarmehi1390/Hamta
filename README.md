@@ -18,7 +18,7 @@ Hamta is a continuation of [Zemzeme](https://zemzeme.app), which is a fork of [b
   - Cleartext traffic is disabled at the manifest level (`usesCleartextTraffic="false"`).
   - Channel encryption no longer keeps plaintext channel passwords in memory; key commitments are compared in constant time.
   - BouncyCastle updated to 1.78.1 (`bcprov-jdk18on`).
-- **Minimal Claymorphism UI.** A soft, calm redesign with a warm stone / indigo palette, dual-shadow clay surfaces, consistent rounded shapes, light/dark themes and reduced-motion support. Applied across the home list, chat input and bubbles, bottom sheets, app lock and numeric keypad.
+- **Neo-morphic UI with WhatsApp palette.** A soft, 3D "neo-morphism" look built from bevel strokes instead of blurred shadows (light top-left, dark bottom-right), Windows 11-style rounded corners, a WhatsApp-like green/charcoal palette, Font Awesome icons, light/dark themes and animations that follow the system animation scale. Applied across the home list, chat input and bubbles, bottom sheets, app lock and numeric keypad.
 - **Hamta identity.** New application id `app.hamta.messenger`, app label "Hamta" (display name updated in English and Persian), and project name.
 - **Encrypted local message archive.** Chat history is now persisted to a private app file encrypted with AES-256-GCM using a key held in the Android Keystore, hydrated at startup and cleared together with in-memory state on panic clear.
 
@@ -65,7 +65,7 @@ All transports can run simultaneously. Hamta routes through whichever paths are 
 ```
 ┌──────────────────────────────────────────────────────────┐
 │                    Jetpack Compose UI                    │
-│              (Minimal Claymorphism theme)                │
+│              (Neo-morphism theme)                       │
 ├──────────────────────────────────────────────────────────┤
 │                      ChatViewModel                       │
 ├───────────────────┬──────────────────┬───────────────────┤
@@ -205,7 +205,7 @@ app/src/main/java/com/roman/zemzeme/
 ├── services/          Routing, verification, retention
 ├── sync/              Gossip sync and GCS filter
 ├── ui/                Jetpack Compose screens and sheets
-│   └── theme/         Minimal Claymorphism palette, shapes, Clay surfaces
+│   └── theme/         Neo-morphism palette, shapes, Clay surfaces, Font Awesome icons
 ├── update/            GitHub release updater with SHA-256 check
 └── MainActivity.kt    Entry point, navigation, lifecycle
 ```
@@ -218,6 +218,7 @@ app/src/main/java/com/roman/zemzeme/
 |---|---|
 | UI | Jetpack Compose + Material 3 |
 | Font | Nunito (SIL OFL) |
+| Icons | Font Awesome Free 6 Solid (SIL OFL) |
 | BLE | Nordic Semiconductor BLE 2.6.1 |
 | P2P | libp2p (Go via gomobile · golib.aar) |
 | Nostr | Custom Kotlin client over OkHttp WebSocket |
