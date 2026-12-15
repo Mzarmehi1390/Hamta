@@ -820,7 +820,6 @@
     <string name="update_ready">Update ready</string>
     <string name="update_downloaded_version">Version %1$s downloaded</string>
     <string name="update_later">Later</string>
-    <string name="update_install">Install</string>
     <string name="update_installing">Installing update…</string>
     <string name="update_failed">Update failed</string>
     <string name="update_dismiss">Dismiss</string>

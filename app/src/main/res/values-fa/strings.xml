@@ -713,7 +713,6 @@
     <string name="update_ready">به‌روزرسانی آماده است</string>
     <string name="update_downloaded_version">نسخه %1$s دانلود شد</string>
     <string name="update_later">بعداً</string>
-    <string name="update_install">نصب</string>
     <string name="update_installing">در حال نصب به‌روزرسانی…</string>
     <string name="update_failed">به‌روزرسانی ناموفق بود</string>
     <string name="update_dismiss">بستن</string>
