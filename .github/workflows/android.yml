@@ -59,7 +59,16 @@ jobs:
           done || true
 
       - name: Assemble debug APK
-        run: ./gradlew assembleDebug --stacktrace
+        run: |
+          set -o pipefail
+          ./gradlew assembleDebug --stacktrace --console=plain 2>&1 | tee gradle-assemble.log
+
+      - name: Report build errors
+        if: failure()
+        run: |
+          grep -Eh "([Dd]uplicate|found with path|error:|FAILED|Execution failed|> Task .* FAILED|2 files found|More than one file)" gradle-test.log gradle-assemble.log 2>/dev/null | head -n 60 | while IFS= read -r line; do
+            echo "::error::$line"
+          done || true
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
