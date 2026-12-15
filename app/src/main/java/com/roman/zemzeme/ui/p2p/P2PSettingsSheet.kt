@@ -155,7 +155,7 @@ fun P2PSettingsSheet(
                                     ) {
                                         val statusColor = when {
                                             isUnhealthy -> Color(0xFFFF9500) // Orange for unhealthy
-                                            nodeStatus == P2PNodeStatus.RUNNING -> if (isDark) Color(0xFF00F5FF) else Color(0xFF248A3D)
+                                            nodeStatus == P2PNodeStatus.RUNNING -> if (isDark) com.roman.zemzeme.ui.theme.HamtaSageLight else com.roman.zemzeme.ui.theme.HamtaSageDark
                                             nodeStatus == P2PNodeStatus.STARTING -> Color(0xFFFF9500)
                                             else -> Color(0xFFFF3B30)
                                         }
@@ -555,7 +555,7 @@ private fun SettingsToggleRow(
             enabled = enabled,
             colors = SwitchDefaults.colors(
                 checkedThumbColor = Color.White,
-                checkedTrackColor = if (isDark) Color(0xFF00F5FF) else Color(0xFF248A3D),
+                checkedTrackColor = if (isDark) com.roman.zemzeme.ui.theme.HamtaSageLight else com.roman.zemzeme.ui.theme.HamtaSageDark,
                 uncheckedThumbColor = Color.White,
                 uncheckedTrackColor = colorScheme.surfaceVariant
             )
@@ -581,7 +581,7 @@ fun P2PStatusIndicator(
     
     val statusColor = when (nodeStatus) {
         P2PNodeStatus.RUNNING -> if (connectedPeers.isNotEmpty()) {
-            if (isDark) Color(0xFF00F5FF) else Color(0xFF248A3D)
+            if (isDark) com.roman.zemzeme.ui.theme.HamtaSageLight else com.roman.zemzeme.ui.theme.HamtaSageDark
         } else {
             Color(0xFFFF9500)
         }
@@ -647,7 +647,7 @@ fun TransportBadge(
     
     val (icon, label, color) = when (transport.lowercase()) {
         "ble" -> Triple(Icons.Default.Bluetooth, "BLE", if (isDark) Color(0xFF5AC8FA) else Color(0xFF007AFF))
-        "p2p" -> Triple(Icons.Default.Wifi, "P2P", if (isDark) Color(0xFF00F5FF) else Color(0xFF248A3D))
+        "p2p" -> Triple(Icons.Default.Wifi, "P2P", if (isDark) com.roman.zemzeme.ui.theme.HamtaSageLight else com.roman.zemzeme.ui.theme.HamtaSageDark)
         "nostr" -> Triple(Icons.Default.Cloud, "Nostr", if (isDark) Color(0xFFFF9500) else Color(0xFFE65100))
         else -> Triple(Icons.Default.QuestionMark, "?", colorScheme.onSurface.copy(alpha = 0.5f))
     }

@@ -32,6 +32,10 @@ import com.roman.zemzeme.mesh.BluetoothMeshService
 import com.roman.zemzeme.model.ZemzemeMessage
 import com.roman.zemzeme.model.ZemzemeMessageType
 import androidx.compose.material3.ColorScheme
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -79,7 +83,14 @@ fun ImageMessageItem(
         )
 
         val context = LocalContext.current
-        val bmp = remember(path) { try { android.graphics.BitmapFactory.decodeFile(path) } catch (_: Exception) { null } }
+        // Decode off the main thread with sampling so large chat images don't jank the list
+        val bmpState by produceState<ImageLoadState>(ImageLoadState.Loading, path) {
+            value = withContext(Dispatchers.IO) {
+                val decoded = decodeImageScaled(path, 1080)
+                if (decoded != null) ImageLoadState.Success(decoded) else ImageLoadState.Failed
+            }
+        }
+        val bmp: Bitmap? = (bmpState as? ImageLoadState.Success)?.bitmap
 
         // Collect all image paths from messages for swipe navigation
         val imagePaths = remember(messages) {
@@ -87,7 +98,9 @@ fun ImageMessageItem(
                 .map { it.content.trim() }
         }
 
-        if (bmp != null) {
+        if (bmpState is ImageLoadState.Loading) {
+            Box(modifier = Modifier.height(80.dp))
+        } else if (bmp != null) {
             val img = bmp.asImageBitmap()
             val aspect = (bmp.width.toFloat() / bmp.height.toFloat()).takeIf { it.isFinite() && it > 0 } ?: 1f
             val progressFraction: Float? = when (val st = message.deliveryStatus) {
@@ -148,5 +161,30 @@ fun ImageMessageItem(
         } else {
             Text(text = stringResource(com.roman.zemzeme.R.string.image_unavailable), fontFamily = NunitoFontFamily, color = Color.Gray)
         }
+    }
+}
+
+
+private sealed class ImageLoadState {
+    object Loading : ImageLoadState()
+    data class Success(val bitmap: Bitmap) : ImageLoadState()
+    object Failed : ImageLoadState()
+}
+
+private fun decodeImageScaled(path: String, maxDim: Int): Bitmap? {
+    return try {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(path, bounds)
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+        var sample = 1
+        while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= maxDim) {
+            sample *= 2
+        }
+        val options = BitmapFactory.Options().apply { inSampleSize = sample }
+        BitmapFactory.decodeFile(path, options)
+    } catch (_: Exception) {
+        null
+    } catch (_: OutOfMemoryError) {
+        null
     }
 }

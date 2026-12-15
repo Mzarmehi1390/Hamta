@@ -16,8 +16,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.roman.zemzeme.R
 
 @Composable
 fun UpdateBanner(modifier: Modifier = Modifier) {
@@ -62,12 +64,12 @@ private fun DownloadingBanner(progress: Float, versionName: String, contentColor
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Default.Download, null, tint = contentColor, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(8.dp))
-            Text("Downloading $versionName", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, color = contentColor)
+            Text(stringResource(R.string.update_downloading, versionName), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, color = contentColor)
             Spacer(Modifier.weight(1f))
             if (progress >= 0) Text("${(progress * 100).toInt()}%", style = MaterialTheme.typography.bodySmall, color = contentColor.copy(alpha = 0.7f))
             Spacer(Modifier.width(8.dp))
             IconButton(onClick = onCancel, modifier = Modifier.size(24.dp)) {
-                Icon(Icons.Default.Close, "Cancel", tint = contentColor.copy(alpha = 0.7f), modifier = Modifier.size(18.dp))
+                Icon(Icons.Default.Close, stringResource(R.string.update_cancel), tint = contentColor.copy(alpha = 0.7f), modifier = Modifier.size(18.dp))
             }
         }
         Spacer(Modifier.height(8.dp))
@@ -85,11 +87,11 @@ private fun ReadyBanner(versionName: String, contentColor: Color, onInstall: () 
         Icon(Icons.Default.SystemUpdate, null, tint = contentColor, modifier = Modifier.size(24.dp))
         Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Text("Update ready", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = contentColor)
-            Text("Version $versionName downloaded", style = MaterialTheme.typography.bodySmall, color = contentColor.copy(alpha = 0.7f))
+            Text(stringResource(R.string.update_ready), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = contentColor)
+            Text(stringResource(R.string.update_downloaded_version, versionName), style = MaterialTheme.typography.bodySmall, color = contentColor.copy(alpha = 0.7f))
         }
-        TextButton(onClick = onDismiss) { Text("Later", color = contentColor.copy(alpha = 0.7f)) }
-        Button(onClick = onInstall, colors = ButtonDefaults.buttonColors(containerColor = contentColor, contentColor = MaterialTheme.colorScheme.primaryContainer)) { Text("Install") }
+        TextButton(onClick = onDismiss) { Text(stringResource(R.string.update_later), color = contentColor.copy(alpha = 0.7f)) }
+        Button(onClick = onInstall, colors = ButtonDefaults.buttonColors(containerColor = contentColor, contentColor = MaterialTheme.colorScheme.primaryContainer)) { Text(stringResource(R.string.update_install)) }
     }
 }
 
@@ -98,7 +100,7 @@ private fun InstallingBanner(contentColor: Color) {
     Row(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
         CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, color = contentColor)
         Spacer(Modifier.width(12.dp))
-        Text("Installing update...", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, color = contentColor)
+        Text(stringResource(R.string.update_installing), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, color = contentColor)
     }
 }
 
@@ -106,10 +108,10 @@ private fun InstallingBanner(contentColor: Color) {
 private fun ErrorBanner(message: String, contentColor: Color, onRetry: () -> Unit, onDismiss: () -> Unit) {
     Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(modifier = Modifier.weight(1f)) {
-            Text("Update failed", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = contentColor)
+            Text(stringResource(R.string.update_failed), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = contentColor)
             Text(message, style = MaterialTheme.typography.bodySmall, color = contentColor.copy(alpha = 0.7f), maxLines = 1)
         }
-        TextButton(onClick = onDismiss) { Text("Dismiss", color = contentColor.copy(alpha = 0.7f)) }
-        Button(onClick = onRetry, colors = ButtonDefaults.buttonColors(containerColor = contentColor, contentColor = MaterialTheme.colorScheme.errorContainer)) { Text("Retry") }
+        TextButton(onClick = onDismiss) { Text(stringResource(R.string.update_dismiss), color = contentColor.copy(alpha = 0.7f)) }
+        Button(onClick = onRetry, colors = ButtonDefaults.buttonColors(containerColor = contentColor, contentColor = MaterialTheme.colorScheme.errorContainer)) { Text(stringResource(R.string.update_retry)) }
     }
 }

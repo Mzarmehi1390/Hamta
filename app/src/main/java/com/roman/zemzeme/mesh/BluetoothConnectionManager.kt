@@ -80,7 +80,9 @@ class BluetoothConnectionManager(
     )
     
     // Service state
+    @Volatile
     private var isActive = false
+    private var stopJob: Job? = null
     
     // Delegate for callbacks
     var delegate: BluetoothConnectionManagerDelegate? = null
@@ -175,6 +177,10 @@ class BluetoothConnectionManager(
         }
         
         try {
+            if (!connectionScope.isActive) {
+                Log.e(TAG, "ConnectionManager scope is cancelled; cannot start")
+                return false
+            }
             isActive = true
             Log.d(TAG, "ConnectionManager activated (permissions and adapter OK)")
 
@@ -188,8 +194,13 @@ class BluetoothConnectionManager(
         //     Log.e(TAG, "Missing BLUETOOTH_CONNECT permission to set adapter name.", se)
         // }
 
+            val previousStop = stopJob
             // Start all component managers
             connectionScope.launch {
+                // Wait for any in-flight stop to complete so stop/start never interleave
+                try { previousStop?.join() } catch (_: Exception) { }
+                if (!isActive) return@launch
+
                 // Start connection tracker first
                 connectionTracker.start()
                 
@@ -234,6 +245,11 @@ class BluetoothConnectionManager(
             return false
         }
     }
+
+    /**
+     * Whether the connection manager is currently active (not stopped).
+     */
+    fun isRunning(): Boolean = isActive
     
     /**
      * Stop all Bluetooth services with proper cleanup.
@@ -244,8 +260,19 @@ class BluetoothConnectionManager(
         Log.i(TAG, "Stopping power-optimized Bluetooth services (cancelScope=$cancelScope)")
         
         isActive = false
-        
-        connectionScope.launch {
+
+        if (!connectionScope.isActive) {
+            // Scope already cancelled (final teardown); stop components best-effort
+            try { clientManager.stop() } catch (_: Exception) { }
+            try { serverManager.stop() } catch (_: Exception) { }
+            try { powerManager.stop() } catch (_: Exception) { }
+            try { connectionTracker.stop() } catch (_: Exception) { }
+            return
+        }
+
+        val previousStop = stopJob
+        stopJob = connectionScope.launch {
+            try { previousStop?.join() } catch (_: Exception) { }
             Log.d(TAG, "Stopping client/server and power components...")
             // Stop component managers
             clientManager.stop()
@@ -262,6 +289,7 @@ class BluetoothConnectionManager(
                 connectionScope.cancel()
                 Log.i(TAG, "All Bluetooth services stopped and scope cancelled")
             } else {
+                delay(250)
                 Log.i(TAG, "All Bluetooth services stopped; scope kept alive for restart")
             }
         }

@@ -810,4 +810,47 @@
     <string name="debug_connection_failed">connection failed</string>
     <string name="debug_error_fmt">error: %1$s</string>
 
+    <!-- App lock -->
+    <string name="app_lock_continue">Continue</string>
+    <string name="placeholder_pin_length">4–6 digits</string>
+
+    <!-- Updates -->
+    <string name="update_downloading">Downloading %1$s</string>
+    <string name="update_cancel">Cancel</string>
+    <string name="update_ready">Update ready</string>
+    <string name="update_downloaded_version">Version %1$s downloaded</string>
+    <string name="update_later">Later</string>
+    <string name="update_install">Install</string>
+    <string name="update_installing">Installing update…</string>
+    <string name="update_failed">Update failed</string>
+    <string name="update_dismiss">Dismiss</string>
+    <string name="update_retry">Retry</string>
+    <string name="update_ready_title">Update Ready</string>
+    <string name="update_downloaded_message">Version %1$s has been downloaded</string>
+    <string name="update_install_now">Install Now</string>
+
+    <!-- Home / onboarding -->
+    <string name="home_locating">Locating…</string>
+    <string name="home_unknown_user">User</string>
+    <string name="onboarding_permissions_revoked_error">Some permissions were revoked. Please grant all permissions to continue.</string>
+    <string name="onboarding_initialization_failed_error">Failed to initialize the app: %1$s</string>
+
+    <!-- Command responses -->
+    <string name="cmd_joined_channel">Joined channel %1$s</string>
+    <string name="cmd_join_usage">Usage: /join &lt;channel&gt;</string>
+    <string name="cmd_private_chat_started">Started private chat with %1$s</string>
+    <string name="cmd_user_not_found">User \'%1$s\' not found. They may be offline or using a different nickname.</string>
+    <string name="cmd_msg_usage">Usage: /msg &lt;nickname&gt; [message]</string>
+    <string name="cmd_pass_need_channel">You must be in a channel to set a password.</string>
+    <string name="cmd_pass_need_creator">You must be the channel creator to set a password.</string>
+    <string name="cmd_pass_changed">Password changed for channel %1$s</string>
+    <string name="cmd_pass_usage">Usage: /pass &lt;password&gt;</string>
+    <string name="cmd_unblock_usage">Usage: /unblock &lt;nickname&gt;</string>
+    <string name="cmd_unknown">Unknown command: %1$s. Type / to see available commands.</string>
+    <string name="cmd_online_users">Online users</string>
+    <string name="cmd_participants_in">Participants in %1$s</string>
+    <string name="cmd_no_one_around">No one else is around right now.</string>
+    <string name="cmd_no_channels">No channels joined</string>
+    <string name="cmd_joined_channels">Joined channels: %1$s</string>
+
 </resources>

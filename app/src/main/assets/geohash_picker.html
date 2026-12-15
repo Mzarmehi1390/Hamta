@@ -3,6 +3,8 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta http-equiv="Content-Security-Policy"
+          content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.basemaps.cartocdn.com; font-src 'self'; base-uri 'none'; form-action 'none'" />
     <style>
       :root { --text: #333; }
       html, body, #map { height: 100%; margin: 0; padding: 0; background: #ffffff; }
@@ -25,12 +27,12 @@
         color: #00C851 !important;
       }
     </style>
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="leaflet/leaflet.css" />
   </head>
   <body>
     <div id="map"></div>
 
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="leaflet/leaflet.js"></script>
     <script>
       // Minimal geohash (bounds/encode/adjacent)
       (function () {

@@ -177,7 +177,7 @@ class ChatViewModel(
     }
 
     val privateChatManager = PrivateChatManager(state, messageManager, dataManager, noiseSessionDelegate)
-    private val commandProcessor = CommandProcessor(state, messageManager, channelManager, privateChatManager)
+    private val commandProcessor = CommandProcessor(state, messageManager, channelManager, privateChatManager, application)
     private val notificationManager = NotificationManager(
       application.applicationContext,
       NotificationManagerCompat.from(application.applicationContext),
@@ -835,6 +835,16 @@ class ChatViewModel(
                 )
 
                 if (currentChannelValue != null) {
+                    // Password-protected channel with no key in memory (e.g. after app restart):
+                    // ask for the password instead of silently sending plaintext.
+                    if (channelManager.isChannelPasswordProtected(currentChannelValue) &&
+                        !channelManager.hasChannelKey(currentChannelValue)
+                    ) {
+                        state.setPasswordPromptChannel(currentChannelValue)
+                        state.setShowPasswordPrompt(true)
+                        Log.w(TAG, "Password required for channel $currentChannelValue; message not sent")
+                        return
+                    }
                     DebugLogger.log(
                         action = "SEND",
                         msgId = message.id,
@@ -847,22 +857,15 @@ class ChatViewModel(
                     )
                     channelManager.addChannelMessage(currentChannelValue, message, meshService.myPeerID)
 
-                    // Check if encrypted channel
+                    // Password-protected channels: encrypt before broadcasting so
+                    // only channel members with the derived key can read it.
                     if (channelManager.hasChannelKey(currentChannelValue)) {
-                        channelManager.sendEncryptedChannelMessage(
-                            content,
-                            mentions,
-                            currentChannelValue,
-                            state.getNicknameValue(),
-                            meshService.myPeerID,
-                            onEncryptedPayload = { encryptedData ->
-                                // This would need proper mesh service integration
-                                meshService.sendMessage(content, mentions, currentChannelValue)
-                            },
-                            onFallback = {
-                                meshService.sendMessage(content, mentions, currentChannelValue)
-                            }
-                        )
+                        val encryptedWire = channelManager.createEncryptedWirePayload(content, currentChannelValue)
+                        if (encryptedWire != null) {
+                            meshService.sendMessage(encryptedWire, mentions, currentChannelValue)
+                        } else {
+                            Log.e(TAG, "Failed to encrypt message for channel $currentChannelValue; refusing to send plaintext")
+                        }
                     } else {
                         meshService.sendMessage(content, mentions, currentChannelValue)
                     }
@@ -1201,6 +1204,10 @@ class ChatViewModel(
 
     override fun didReceiveVerifyResponse(peerID: String, payload: ByteArray, timestampMs: Long) {
         verificationHandler.didReceiveVerifyResponse(peerID, payload)
+    }
+
+    override fun onChannelMetadataReceived(channel: String, keyCommitment: String) {
+        meshDelegateHandler.onChannelMetadataReceived(channel, keyCommitment)
     }
     
     override fun decryptChannelMessage(encryptedContent: ByteArray, channel: String): String? {

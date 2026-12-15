@@ -385,7 +385,7 @@ fun ForceDirectedMeshGraph(
                 }
 
                 drawCircle(
-                    color = Color(0xFF00F5FF),
+                    color = com.roman.zemzeme.ui.theme.HamtaSageLight,
                     radius = 16f + (pulse * 4f), // Slight scale up
                     center = center
                 )

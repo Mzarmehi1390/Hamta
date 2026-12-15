@@ -65,24 +65,46 @@ object NostrProtocol {
         Log.v(TAG, "Starting decryption of gift wrap: ${giftWrap.id.take(16)}...")
         
         return try {
+            // 0. Authenticate the outer gift wrap (signed by the ephemeral wrap key)
+            if (giftWrap.kind != NostrKind.GIFT_WRAP || !giftWrap.isValidSignature()) {
+                Log.w(TAG, "❌ Rejecting gift wrap with invalid kind/signature")
+                return null
+            }
+
             // 1. Unwrap the gift wrap
             val seal = unwrapGiftWrap(giftWrap, recipientIdentity.privateKeyHex)
                 ?: run {
                     Log.w(TAG, "❌ Failed to unwrap gift wrap")
                     return null
                 }
-            
+
+            // 1b. The seal must be a valid signed kind-13 event
+            if (seal.kind != NostrKind.SEAL || !seal.isValidSignature()) {
+                Log.w(TAG, "❌ Rejecting seal with invalid kind/signature")
+                return null
+            }
+
             Log.v(TAG, "Successfully unwrapped gift wrap from: ${seal.pubkey.take(16)}...")
-            
+
             // 2. Open the seal
             val rumor = openSeal(seal, recipientIdentity.privateKeyHex)
                 ?: run {
                     Log.w(TAG, "❌ Failed to open seal")
                     return null
                 }
-            
+
+            // 2b. Rumor must be a DM/file message attributed to the sealed sender
+            if (rumor.kind != NostrKind.DIRECT_MESSAGE && rumor.kind != NostrKind.FILE_MESSAGE) {
+                Log.w(TAG, "❌ Rejecting rumor with unexpected kind ${rumor.kind}")
+                return null
+            }
+            if (!rumor.pubkey.equals(seal.pubkey, ignoreCase = true)) {
+                Log.w(TAG, "❌ Rejecting rumor whose pubkey does not match seal sender")
+                return null
+            }
+
             Log.v(TAG, "Successfully opened seal")
-            
+
             Triple(rumor.content, rumor.pubkey, rumor.createdAt)
         } catch (e: Exception) {
             Log.w(TAG, "Failed to decrypt private message: ${e.message}")

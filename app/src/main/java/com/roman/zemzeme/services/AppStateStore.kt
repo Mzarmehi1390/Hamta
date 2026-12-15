@@ -23,8 +23,32 @@ object AppStateStore {
     @Volatile
     private var secureStore: SecureMessageStore? = null
 
-    // Global de-dup set by message id to avoid duplicate keys in Compose lists
-    private val seenMessageIds = mutableSetOf<String>()
+    // Keep in-memory history bounded (same cap as the encrypted on-disk archive)
+    private const val MAX_MESSAGES_PER_CONVERSATION = 500
+    private const val MAX_SEEN_IDS = 5000
+
+    // Global de-dup set by message id to avoid duplicate keys in Compose lists.
+    // Insertion-ordered so the oldest ids are evicted once the cap is reached.
+    private val seenMessageIds = LinkedHashSet<String>()
+
+    private fun markSeenLocked(id: String) {
+        seenMessageIds.add(id)
+        while (seenMessageIds.size > MAX_SEEN_IDS) {
+            val iterator = seenMessageIds.iterator()
+            if (!iterator.hasNext()) break
+            iterator.next()
+            iterator.remove()
+        }
+    }
+
+    private fun <T> appendCapped(list: List<T>, item: T): List<T> {
+        val base = if (list.size >= MAX_MESSAGES_PER_CONVERSATION) {
+            list.takeLast(MAX_MESSAGES_PER_CONVERSATION - 1)
+        } else {
+            list
+        }
+        return base + item
+    }
     // Connected peer IDs (mesh ephemeral IDs)
     private val _peers = MutableStateFlow<List<String>>(emptyList())
     val peers: StateFlow<List<String>> = _peers.asStateFlow()
@@ -56,12 +80,16 @@ object AppStateStore {
             secureStore = store
             val snapshot = runCatching { store.load() }
                 .getOrDefault(MessageSnapshot())
-            _publicMessages.value = snapshot.publicMessages
-            _privateMessages.value = snapshot.privateMessages
-            _channelMessages.value = snapshot.channelMessages
-            snapshot.publicMessages.forEach { seenMessageIds.add(it.id) }
-            snapshot.privateMessages.values.forEach { list -> list.forEach { seenMessageIds.add(it.id) } }
-            snapshot.channelMessages.values.forEach { list -> list.forEach { seenMessageIds.add(it.id) } }
+            _publicMessages.value = snapshot.publicMessages.takeLast(MAX_MESSAGES_PER_CONVERSATION)
+            _privateMessages.value = snapshot.privateMessages.mapValues { (_, list) ->
+                list.takeLast(MAX_MESSAGES_PER_CONVERSATION)
+            }
+            _channelMessages.value = snapshot.channelMessages.mapValues { (_, list) ->
+                list.takeLast(MAX_MESSAGES_PER_CONVERSATION)
+            }
+            snapshot.publicMessages.forEach { markSeenLocked(it.id) }
+            snapshot.privateMessages.values.forEach { list -> list.forEach { markSeenLocked(it.id) } }
+            snapshot.channelMessages.values.forEach { list -> list.forEach { markSeenLocked(it.id) } }
         }
     }
 
@@ -79,8 +107,8 @@ object AppStateStore {
         synchronized(this) {
             if (msg.timestamp.time < resetTimestamp) return
             if (seenMessageIds.contains(msg.id)) return
-            seenMessageIds.add(msg.id)
-            _publicMessages.value = _publicMessages.value + msg
+            markSeenLocked(msg.id)
+            _publicMessages.value = appendCapped(_publicMessages.value, msg)
         }
         persistAsync()
     }
@@ -89,10 +117,9 @@ object AppStateStore {
         synchronized(this) {
             if (msg.timestamp.time < resetTimestamp) return
             if (seenMessageIds.contains(msg.id)) return
-            seenMessageIds.add(msg.id)
+            markSeenLocked(msg.id)
             val map = _privateMessages.value.toMutableMap()
-            val list = (map[peerID] ?: emptyList()) + msg
-            map[peerID] = list
+            map[peerID] = appendCapped(map[peerID] ?: emptyList(), msg)
             _privateMessages.value = map
         }
         persistAsync()
@@ -136,10 +163,9 @@ object AppStateStore {
         synchronized(this) {
             if (msg.timestamp.time < resetTimestamp) return
             if (seenMessageIds.contains(msg.id)) return
-            seenMessageIds.add(msg.id)
+            markSeenLocked(msg.id)
             val map = _channelMessages.value.toMutableMap()
-            val list = (map[channel] ?: emptyList()) + msg
-            map[channel] = list
+            map[channel] = appendCapped(map[channel] ?: emptyList(), msg)
             _channelMessages.value = map
         }
         persistAsync()

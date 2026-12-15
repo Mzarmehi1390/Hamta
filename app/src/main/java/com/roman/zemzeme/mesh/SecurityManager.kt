@@ -168,7 +168,7 @@ class SecurityManager(private val encryptionService: EncryptionService, private 
                 Log.e(TAG, "Failed to verify signature from $peerID: ${e.message}")
                 false
             }
-        } ?: true // No signature means verification passes
+        } ?: false // Missing signature must never be treated as valid
     }
     
     /**

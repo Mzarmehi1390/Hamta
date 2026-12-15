@@ -27,9 +27,52 @@ class MediaSendingManager(
     // Helper to get current mesh service (may change after panic clear)
     private val meshService: BluetoothMeshService
         get() = getMeshService()
+
+    // File reads / packet building happen off the main thread; state updates stay on main.
+    private val ioExecutor = java.util.concurrent.Executors.newSingleThreadExecutor { runnable ->
+        Thread(runnable, "hamta-media-send").apply { isDaemon = true }
+    }
+    private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
+
     companion object {
         private const val TAG = "MediaSendingManager"
         private const val MAX_FILE_SIZE = com.roman.zemzeme.util.AppConstants.Media.MAX_FILE_SIZE_BYTES // 50MB limit
+    }
+
+    /**
+     * Validate the file on the caller thread, then read/build the packet on a
+     * background thread to avoid blocking the UI (large files can be up to 50MB).
+     */
+    private fun prepareAndSend(
+        filePath: String,
+        buildPacket: (java.io.File) -> ZemzemeFilePacket,
+        onPrepared: (ZemzemeFilePacket) -> Unit
+    ) {
+        val file = java.io.File(filePath)
+        if (!file.exists()) {
+            Log.e(TAG, "❌ File does not exist: $filePath")
+            return
+        }
+        if (file.length() > MAX_FILE_SIZE) {
+            Log.e(TAG, "❌ File too large: ${file.length()} bytes (max: $MAX_FILE_SIZE)")
+            return
+        }
+        ioExecutor.execute {
+            try {
+                val packet = buildPacket(file)
+                mainHandler.post {
+                    try {
+                        onPrepared(packet)
+                    } catch (e: Exception) {
+                        Log.e(TAG, "❌ Media send failed after preparation", e)
+                    }
+                }
+            } catch (e: OutOfMemoryError) {
+                Log.e(TAG, "❌ Media file too large to load into memory: $filePath", e)
+            } catch (e: Exception) {
+                Log.e(TAG, "❌ Failed to prepare media file: $filePath", e)
+            }
+        }
     }
 
     // Track in-flight transfer progress: transferId -> messageId and reverse
@@ -40,33 +83,23 @@ class MediaSendingManager(
      * Send a voice note (audio file)
      */
     fun sendVoiceNote(toPeerIDOrNull: String?, channelOrNull: String?, filePath: String) {
-        try {
-            val file = java.io.File(filePath)
-            if (!file.exists()) {
-                Log.e(TAG, "❌ File does not exist: $filePath")
-                return
+        prepareAndSend(
+            filePath = filePath,
+            buildPacket = { file ->
+                Log.d(TAG, "📁 File exists: size=${file.length()} bytes, name=${file.name}")
+                ZemzemeFilePacket(
+                    fileName = file.name,
+                    fileSize = file.length(),
+                    mimeType = "audio/mp4",
+                    content = file.readBytes()
+                )
             }
-            Log.d(TAG, "📁 File exists: size=${file.length()} bytes, name=${file.name}")
-            
-            if (file.length() > MAX_FILE_SIZE) {
-                Log.e(TAG, "❌ File too large: ${file.length()} bytes (max: $MAX_FILE_SIZE)")
-                return
-            }
-
-            val filePacket = ZemzemeFilePacket(
-                fileName = file.name,
-                fileSize = file.length(),
-                mimeType = "audio/mp4",
-                content = file.readBytes()
-            )
-
+        ) { filePacket ->
             if (toPeerIDOrNull != null) {
                 sendPrivateFile(toPeerIDOrNull, filePacket, filePath, ZemzemeMessageType.Audio)
             } else {
                 sendPublicFile(channelOrNull, filePacket, filePath, ZemzemeMessageType.Audio)
             }
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to send voice note: ${e.message}")
         }
     }
 
@@ -74,37 +107,24 @@ class MediaSendingManager(
      * Send an image file
      */
     fun sendImageNote(toPeerIDOrNull: String?, channelOrNull: String?, filePath: String) {
-        try {
-            Log.d(TAG, "🔄 Starting image send: $filePath")
-            val file = java.io.File(filePath)
-            if (!file.exists()) {
-                Log.e(TAG, "❌ File does not exist: $filePath")
-                return
+        Log.d(TAG, "🔄 Starting image send: $filePath")
+        prepareAndSend(
+            filePath = filePath,
+            buildPacket = { file ->
+                Log.d(TAG, "📁 File exists: size=${file.length()} bytes, name=${file.name}")
+                ZemzemeFilePacket(
+                    fileName = file.name,
+                    fileSize = file.length(),
+                    mimeType = "image/jpeg",
+                    content = file.readBytes()
+                )
             }
-            Log.d(TAG, "📁 File exists: size=${file.length()} bytes, name=${file.name}")
-            
-            if (file.length() > MAX_FILE_SIZE) {
-                Log.e(TAG, "❌ File too large: ${file.length()} bytes (max: $MAX_FILE_SIZE)")
-                return
-            }
-
-            val filePacket = ZemzemeFilePacket(
-                fileName = file.name,
-                fileSize = file.length(),
-                mimeType = "image/jpeg",
-                content = file.readBytes()
-            )
-
+        ) { filePacket ->
             if (toPeerIDOrNull != null) {
                 sendPrivateFile(toPeerIDOrNull, filePacket, filePath, ZemzemeMessageType.Image)
             } else {
                 sendPublicFile(channelOrNull, filePacket, filePath, ZemzemeMessageType.Image)
             }
-        } catch (e: Exception) {
-            Log.e(TAG, "❌ CRITICAL: Image send failed completely", e)
-            Log.e(TAG, "❌ Image path: $filePath")
-            Log.e(TAG, "❌ Error details: ${e.message}")
-            Log.e(TAG, "❌ Error type: ${e.javaClass.simpleName}")
         }
     }
 
@@ -112,62 +132,48 @@ class MediaSendingManager(
      * Send a generic file
      */
     fun sendFileNote(toPeerIDOrNull: String?, channelOrNull: String?, filePath: String) {
-        try {
-            Log.d(TAG, "🔄 Starting file send: $filePath")
-            val file = java.io.File(filePath)
-            if (!file.exists()) {
-                Log.e(TAG, "❌ File does not exist: $filePath")
-                return
-            }
-            Log.d(TAG, "📁 File exists: size=${file.length()} bytes, name=${file.name}")
-            
-            if (file.length() > MAX_FILE_SIZE) {
-                Log.e(TAG, "❌ File too large: ${file.length()} bytes (max: $MAX_FILE_SIZE)")
-                return
-            }
+        Log.d(TAG, "🔄 Starting file send: $filePath")
+        prepareAndSend(
+            filePath = filePath,
+            buildPacket = { file ->
+                Log.d(TAG, "📁 File exists: size=${file.length()} bytes, name=${file.name}")
 
-            // Use the real MIME type based on extension; fallback to octet-stream
-            val mimeType = try { 
-                com.roman.zemzeme.features.file.FileUtils.getMimeTypeFromExtension(file.name) 
-            } catch (_: Exception) { 
-                "application/octet-stream" 
+                // Use the real MIME type based on extension; fallback to octet-stream
+                val mimeType = try {
+                    com.roman.zemzeme.features.file.FileUtils.getMimeTypeFromExtension(file.name)
+                } catch (_: Exception) {
+                    "application/octet-stream"
+                }
+                Log.d(TAG, "🏷️ MIME type: $mimeType")
+
+                // Try to preserve the original file name if our copier prefixed it earlier
+                val originalName = run {
+                    val name = file.name
+                    val base = name.substringBeforeLast('.')
+                    val ext = name.substringAfterLast('.', "").let { if (it.isNotBlank()) ".${it}" else "" }
+                    val stripped = Regex("^send_\\d+_(.+)$").matchEntire(base)?.groupValues?.getOrNull(1) ?: base
+                    stripped + ext
+                }
+                Log.d(TAG, "📝 Original filename: $originalName")
+
+                ZemzemeFilePacket(
+                    fileName = originalName,
+                    fileSize = file.length(),
+                    mimeType = mimeType,
+                    content = file.readBytes()
+                )
             }
-            Log.d(TAG, "🏷️ MIME type: $mimeType")
-
-            // Try to preserve the original file name if our copier prefixed it earlier
-            val originalName = run {
-                val name = file.name
-                val base = name.substringBeforeLast('.')
-                val ext = name.substringAfterLast('.', "").let { if (it.isNotBlank()) ".${it}" else "" }
-                val stripped = Regex("^send_\\d+_(.+)$").matchEntire(base)?.groupValues?.getOrNull(1) ?: base
-                stripped + ext
-            }
-            Log.d(TAG, "📝 Original filename: $originalName")
-
-            val filePacket = ZemzemeFilePacket(
-                fileName = originalName,
-                fileSize = file.length(),
-                mimeType = mimeType,
-                content = file.readBytes()
-            )
-            Log.d(TAG, "📦 Created file packet successfully")
-
+        ) { filePacket ->
             val messageType = when {
-                mimeType.lowercase().startsWith("image/") -> ZemzemeMessageType.Image
-                mimeType.lowercase().startsWith("audio/") -> ZemzemeMessageType.Audio
+                filePacket.mimeType.lowercase().startsWith("image/") -> ZemzemeMessageType.Image
+                filePacket.mimeType.lowercase().startsWith("audio/") -> ZemzemeMessageType.Audio
                 else -> ZemzemeMessageType.File
             }
-
             if (toPeerIDOrNull != null) {
                 sendPrivateFile(toPeerIDOrNull, filePacket, filePath, messageType)
             } else {
                 sendPublicFile(channelOrNull, filePacket, filePath, messageType)
             }
-        } catch (e: Exception) {
-            Log.e(TAG, "❌ CRITICAL: File send failed completely", e)
-            Log.e(TAG, "❌ File path: $filePath")
-            Log.e(TAG, "❌ Error details: ${e.message}")
-            Log.e(TAG, "❌ Error type: ${e.javaClass.simpleName}")
         }
     }
 

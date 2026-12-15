@@ -35,7 +35,11 @@ object ImageUtils {
             try { if (oriented !== original) original.recycle() } catch (_: Exception) {}
             try { if (scaled !== oriented) oriented.recycle() } catch (_: Exception) {}
             outFile.absolutePath
+        } catch (e: OutOfMemoryError) {
+            android.util.Log.e("ImageUtils", "Image too large to decode safely", e)
+            null
         } catch (e: Exception) {
+            android.util.Log.e("ImageUtils", "Failed to downscale picked image: ${e.message}")
             null
         }
     }
@@ -60,7 +64,11 @@ object ImageUtils {
             try { if (oriented !== original) original.recycle() } catch (_: Exception) {}
             try { if (scaled !== oriented) oriented.recycle() } catch (_: Exception) {}
             outFile.absolutePath
+        } catch (e: OutOfMemoryError) {
+            android.util.Log.e("ImageUtils", "Image too large to decode safely", e)
+            null
         } catch (e: Exception) {
+            android.util.Log.e("ImageUtils", "Failed to downscale image path: ${e.message}")
             null
         }
     }
@@ -75,11 +83,13 @@ object ImageUtils {
         }
     }
 
-    private const val MAX_SOURCE_PIXELS = 40_000_000L
-
     /**
-     * Decode a bitmap with inSampleSize so huge images (e.g. decompression bombs) cannot
-     * exhaust memory, while keeping enough resolution for the final downscale.
+     * Decode a bitmap with inSampleSize so huge images cannot exhaust memory,
+     * while keeping enough resolution for the final downscale.
+     *
+     * Modern 48–108 MP camera photos legitimately exceed the old pixel cap;
+     * sampling already bounds memory, so only reject unreadable bounds instead
+     * of silently dropping the user's photo.
      */
     private fun decodeSampledStream(context: Context, uri: Uri, maxDim: Int): Bitmap? {
         val resolver = context.contentResolver
@@ -100,7 +110,6 @@ object ImageUtils {
 
     private fun computeInSampleSize(width: Int, height: Int, maxDim: Int): Int? {
         if (width <= 0 || height <= 0) return null
-        if (width.toLong() * height.toLong() > MAX_SOURCE_PIXELS) return null
         var sample = 1
         val desired = maxOf(maxDim * 2, 1024)
         val maxSide = maxOf(width, height)

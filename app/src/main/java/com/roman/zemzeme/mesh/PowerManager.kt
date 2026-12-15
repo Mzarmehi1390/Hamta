@@ -56,10 +56,12 @@ class PowerManager(private val context: Context) : LifecycleEventObserver {
     private var isCharging = false
     private var batteryLevel = 100
     private var isAppInBackground = true
-    
-    private val powerScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    private var batteryReceiverRegistered = false
+    private var lifecycleObserverRegistered = false
+
+    private var powerScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     private var dutyCycleJob: Job? = null
-    
+
     var delegate: PowerManagerDelegate? = null
     
     // Battery monitoring
@@ -93,36 +95,58 @@ class PowerManager(private val context: Context) : LifecycleEventObserver {
     
     init {
         registerBatteryReceiver()
-        
-        // Register for process lifecycle events on the main thread
-        Handler(Looper.getMainLooper()).post {
-            try {
-                ProcessLifecycleOwner.get().lifecycle.addObserver(this)
-            } catch (e: Exception) {
-                Log.e(TAG, "Failed to register lifecycle observer: ${e.message}")
-            }
-        }
-        
+        registerLifecycleObserver()
         updatePowerMode()
     }
     
     fun start() {
         Log.i(TAG, "Starting power management")
-        startDutyCycle()
+        if (powerScope.coroutineContext[Job]?.isActive != true) {
+            powerScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+        }
+        registerBatteryReceiver()
+        registerLifecycleObserver()
+        restartScanCycle()
     }
     
     fun stop() {
         Log.i(TAG, "Stopping power management")
+        stopDutyCycle()
         powerScope.cancel()
         unregisterBatteryReceiver()
-        
-        // Unregister lifecycle observer
+        unregisterLifecycleObserver()
+    }
+    
+    private fun registerLifecycleObserver() {
+        if (lifecycleObserverRegistered) return
+        Handler(Looper.getMainLooper()).post {
+            try {
+                ProcessLifecycleOwner.get().lifecycle.addObserver(this)
+                lifecycleObserverRegistered = true
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to register lifecycle observer: ${e.message}")
+            }
+        }
+    }
+
+    private fun unregisterLifecycleObserver() {
+        if (!lifecycleObserverRegistered) return
+        lifecycleObserverRegistered = false
         Handler(Looper.getMainLooper()).post {
             try {
                 ProcessLifecycleOwner.get().lifecycle.removeObserver(this)
             } catch (e: Exception) {
                  Log.e(TAG, "Failed to remove lifecycle observer: ${e.message}")
             }
+        }
+    }
+
+    private fun restartScanCycle() {
+        if (shouldUseDutyCycle()) {
+            startDutyCycle()
+        } else {
+            stopDutyCycle()
+            delegate?.onScanStateChanged(true)
         }
     }
     
@@ -132,6 +156,8 @@ class PowerManager(private val context: Context) : LifecycleEventObserver {
                 Log.d(TAG, "Process lifecycle: ON_START (App coming to foreground)")
                 isAppInBackground = false
                 updatePowerMode()
+                // Start a fresh scan burst immediately instead of waiting for an OFF phase
+                restartScanCycle()
             }
             Lifecycle.Event.ON_STOP -> {
                 Log.d(TAG, "Process lifecycle: ON_STOP (App going to background)")
@@ -156,9 +182,9 @@ class PowerManager(private val context: Context) : LifecycleEventObserver {
                 .setNumOfMatches(ScanSettings.MATCH_NUM_MAX_ADVERTISEMENT)
 
             PowerMode.BALANCED -> builder
-                .setScanMode(ScanSettings.SCAN_MODE_BALANCED)
+                .setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY)
                 .setMatchMode(ScanSettings.MATCH_MODE_AGGRESSIVE)
-                .setNumOfMatches(ScanSettings.MATCH_NUM_ONE_ADVERTISEMENT)
+                .setNumOfMatches(ScanSettings.MATCH_NUM_MAX_ADVERTISEMENT)
 
             PowerMode.POWER_SAVER -> builder
                 .setScanMode(ScanSettings.SCAN_MODE_LOW_POWER)
@@ -187,7 +213,7 @@ class PowerManager(private val context: Context) : LifecycleEventObserver {
                 .build()
                 
             PowerMode.BALANCED -> AdvertiseSettings.Builder()
-                .setAdvertiseMode(AdvertiseSettings.ADVERTISE_MODE_BALANCED)
+                .setAdvertiseMode(AdvertiseSettings.ADVERTISE_MODE_LOW_LATENCY)
                 .setTxPowerLevel(AdvertiseSettings.ADVERTISE_TX_POWER_MEDIUM)
                 .setConnectable(true)
                 .setTimeout(0)
@@ -226,10 +252,10 @@ class PowerManager(private val context: Context) : LifecycleEventObserver {
      */
     fun getRSSIThreshold(): Int {
         return when (currentMode) {
-            PowerMode.PERFORMANCE -> -95
-            PowerMode.BALANCED -> -85
-            PowerMode.POWER_SAVER -> -75
-            PowerMode.ULTRA_LOW_POWER -> -65
+            PowerMode.PERFORMANCE -> -100
+            PowerMode.BALANCED -> -92
+            PowerMode.POWER_SAVER -> -85
+            PowerMode.ULTRA_LOW_POWER -> -78
         }
     }
     
@@ -287,12 +313,8 @@ class PowerManager(private val context: Context) : LifecycleEventObserver {
             
             delegate?.onPowerModeChanged(currentMode)
             
-            // Restart duty cycle with new parameters
-            if (shouldUseDutyCycle()) {
-                startDutyCycle()
-            } else {
-                stopDutyCycle()
-            }
+            // Restart duty cycle with new parameters (or switch to continuous scan)
+            restartScanCycle()
         }
     }
     
@@ -336,6 +358,7 @@ class PowerManager(private val context: Context) : LifecycleEventObserver {
     }
     
     private fun registerBatteryReceiver() {
+        if (batteryReceiverRegistered) return
         try {
             val filter = IntentFilter().apply {
                 addAction(Intent.ACTION_BATTERY_CHANGED)
@@ -343,12 +366,15 @@ class PowerManager(private val context: Context) : LifecycleEventObserver {
                 addAction(Intent.ACTION_POWER_DISCONNECTED)
             }
             context.registerReceiver(batteryReceiver, filter)
+            batteryReceiverRegistered = true
         } catch (e: Exception) {
             Log.w(TAG, "Failed to register battery receiver: ${e.message}")
         }
     }
     
     private fun unregisterBatteryReceiver() {
+        if (!batteryReceiverRegistered) return
+        batteryReceiverRegistered = false
         try {
             context.unregisterReceiver(batteryReceiver)
         } catch (e: Exception) {

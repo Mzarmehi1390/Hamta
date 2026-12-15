@@ -319,13 +319,13 @@ fun ChatScreen(viewModel: ChatViewModel, isBluetoothEnabled: Boolean = true, onB
                 color = colorScheme.background,
                 tonalElevation = 3.dp,
                 shadowElevation = 6.dp,
-                border = BorderStroke(2.dp, Color(0xFF00F5FF))
+                border = BorderStroke(2.dp, colorScheme.primary)
             ) {
                 IconButton(onClick = { forceScrollToBottom = !forceScrollToBottom }) {
                     Icon(
                         imageVector = Icons.Filled.ArrowDownward,
                         contentDescription = stringResource(com.roman.zemzeme.R.string.cd_scroll_to_bottom),
-                        tint = Color(0xFF00F5FF)
+                        tint = colorScheme.primary
                     )
                 }
             }

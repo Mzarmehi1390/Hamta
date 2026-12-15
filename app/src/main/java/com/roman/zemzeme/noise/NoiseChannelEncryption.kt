@@ -186,54 +186,6 @@ class NoiseChannelEncryption {
         return diff == 0
     }
     
-    // MARK: - Channel Key Sharing
-    
-    /**
-     * Create channel key packet for sharing via Noise session
-     * Returns encrypted packet that can be sent to other peers
-     */
-    fun createChannelKeyPacket(password: String, channel: String): ByteArray? {
-        return try {
-            // Create key packet with channel and password
-            val packet = mapOf(
-                "channel" to channel,
-                "password" to password,
-                "timestamp" to System.currentTimeMillis()
-            )
-            
-            // Simple JSON encoding for now (could be replaced with more efficient format)
-            val json = com.google.gson.Gson().toJson(packet)
-            json.toByteArray(Charsets.UTF_8)
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to create channel key packet: ${e.message}")
-            null
-        }
-    }
-    
-    /**
-     * Process received channel key packet
-     * Returns (channel, password) if successful
-     */
-    fun processChannelKeyPacket(data: ByteArray): Pair<String, String>? {
-        return try {
-            val json = String(data, Charsets.UTF_8)
-            val packet = com.google.gson.Gson().fromJson(json, Map::class.java) as Map<String, Any>
-            
-            val channel = packet["channel"] as? String
-            val password = packet["password"] as? String
-            
-            if (channel != null && password != null) {
-                Pair(channel, password)
-            } else {
-                Log.w(TAG, "Invalid channel key packet format")
-                null
-            }
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to process channel key packet: ${e.message}")
-            null
-        }
-    }
-    
     // MARK: - Debug and Management
     
     /**

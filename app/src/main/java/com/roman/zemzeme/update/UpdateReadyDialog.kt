@@ -9,10 +9,12 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.roman.zemzeme.R
 
 @Composable
 fun UpdateReadyDialog(modifier: Modifier = Modifier) {
@@ -44,10 +46,10 @@ fun UpdateReadyDialog(modifier: Modifier = Modifier) {
                         tint = MaterialTheme.colorScheme.primary
                     )
                     Spacer(modifier = Modifier.height(16.dp))
-                    Text("Update Ready", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.update_ready_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        "Version ${readyState.info.versionName} has been downloaded",
+                        stringResource(R.string.update_downloaded_message, readyState.info.versionName),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -58,11 +60,11 @@ fun UpdateReadyDialog(modifier: Modifier = Modifier) {
                     Spacer(modifier = Modifier.height(24.dp))
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                         TextButton(onClick = { dismissedVersionCode = readyState.info.versionCode }) {
-                            Text("Later")
+                            Text(stringResource(R.string.update_later))
                         }
                         Spacer(modifier = Modifier.width(8.dp))
                         Button(onClick = { updateManager.installUpdate() }) {
-                            Text("Install Now")
+                            Text(stringResource(R.string.update_install_now))
                         }
                     }
                 }

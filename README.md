@@ -19,7 +19,7 @@ Hamta is a continuation of [Zemzeme](https://zemzeme.app), which is a fork of [b
   - Channel encryption no longer keeps plaintext channel passwords in memory; key commitments are compared in constant time.
   - BouncyCastle updated to 1.78.1 (`bcprov-jdk18on`).
 - **Minimal Claymorphism UI.** A soft, calm redesign with a warm stone / indigo palette, dual-shadow clay surfaces, consistent rounded shapes, light/dark themes and reduced-motion support. Applied across the home list, chat input and bubbles, bottom sheets, app lock and numeric keypad.
-- **Hamta identity.** New application id `app.hamta.messenger`, app label "Hamta" (display name updated in English and Persian), launcher alias and project name.
+- **Hamta identity.** New application id `app.hamta.messenger`, app label "Hamta" (display name updated in English and Persian), and project name.
 - **Encrypted local message archive.** Chat history is now persisted to a private app file encrypted with AES-256-GCM using a key held in the Android Keystore, hydrated at startup and cleared together with in-memory state on panic clear.
 
 ---
@@ -191,7 +191,6 @@ app/src/main/java/com/roman/zemzeme/
 ├── crypto/            Noise facade, Ed25519 identity
 ├── favorites/         Peer bookmarking & persistence
 ├── geohash/           Platform location, geohash channels
-├── iconswitch/        Launcher icon / name aliases
 ├── identity/          Encrypted identity storage
 ├── mesh/              BLE mesh engine (GATT, relay, store-and-forward)
 ├── model/             Message and packet models

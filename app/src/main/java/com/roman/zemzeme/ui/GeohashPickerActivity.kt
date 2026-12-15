@@ -101,7 +101,7 @@ class GeohashPickerActivity : OrientationAwareActivity() {
                 // iOS system-like colors used across app
                 val colorScheme = MaterialTheme.colorScheme
                 val isDark = colorScheme.background.red + colorScheme.background.green + colorScheme.background.blue < 1.5f
-                val standardGreen = if (isDark) Color(0xFF00F5FF) else Color(0xFF248A3D)
+                val standardGreen = if (isDark) com.roman.zemzeme.ui.theme.HamtaSageLight else com.roman.zemzeme.ui.theme.HamtaSageDark
 
                 Scaffold { padding ->
                     Box(Modifier.fillMaxSize()) {
@@ -109,7 +109,8 @@ class GeohashPickerActivity : OrientationAwareActivity() {
                             factory = { context ->
                                 WebView(context).apply {
                                     settings.javaScriptEnabled = true
-                                    settings.domStorageEnabled = true
+                                    // Leaflet is bundled locally; no DOM storage needed.
+                                    settings.domStorageEnabled = false
                                     settings.cacheMode = WebSettings.LOAD_DEFAULT
                                     // Keep local asset loading while blocking file/content access from scripts.
                                     settings.allowFileAccess = true

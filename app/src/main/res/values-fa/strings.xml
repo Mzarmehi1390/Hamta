@@ -703,4 +703,47 @@
     <string name="debug_connection_failed">اتصال ناموفق</string>
     <string name="debug_error_fmt">خطا: %1$s</string>
 
+    <!-- قفل برنامه -->
+    <string name="app_lock_continue">ادامه</string>
+    <string name="placeholder_pin_length">۴ تا ۶ رقم</string>
+
+    <!-- به‌روزرسانی -->
+    <string name="update_downloading">در حال دانلود %1$s</string>
+    <string name="update_cancel">لغو</string>
+    <string name="update_ready">به‌روزرسانی آماده است</string>
+    <string name="update_downloaded_version">نسخه %1$s دانلود شد</string>
+    <string name="update_later">بعداً</string>
+    <string name="update_install">نصب</string>
+    <string name="update_installing">در حال نصب به‌روزرسانی…</string>
+    <string name="update_failed">به‌روزرسانی ناموفق بود</string>
+    <string name="update_dismiss">بستن</string>
+    <string name="update_retry">تلاش مجدد</string>
+    <string name="update_ready_title">به‌روزرسانی آماده است</string>
+    <string name="update_downloaded_message">نسخه %1$s دانلود شده است</string>
+    <string name="update_install_now">همین حالا نصب کن</string>
+
+    <!-- صفحه اصلی / راه‌اندازی -->
+    <string name="home_locating">در حال مکان‌یابی…</string>
+    <string name="home_unknown_user">کاربر</string>
+    <string name="onboarding_permissions_revoked_error">برخی دسترسی‌ها لغو شده‌اند. برای ادامه همهٔ دسترسی‌ها را فعال کنید.</string>
+    <string name="onboarding_initialization_failed_error">راه‌اندازی برنامه ناموفق بود: %1$s</string>
+
+    <!-- پاسخ‌های دستورات -->
+    <string name="cmd_joined_channel">به کانال %1$s پیوستید</string>
+    <string name="cmd_join_usage">استفاده: ‎/join &lt;channel&gt;</string>
+    <string name="cmd_private_chat_started">چت خصوصی با %1$s شروع شد</string>
+    <string name="cmd_user_not_found">کاربر «%1$s» پیدا نشد. ممکن است آفلاین باشد یا نام دیگری داشته باشد.</string>
+    <string name="cmd_msg_usage">استفاده: ‎/msg &lt;nickname&gt; [message]</string>
+    <string name="cmd_pass_need_channel">برای تنظیم رمز باید داخل یک کانال باشید.</string>
+    <string name="cmd_pass_need_creator">برای تنظیم رمز باید سازندهٔ کانال باشید.</string>
+    <string name="cmd_pass_changed">رمز کانال %1$s تغییر کرد</string>
+    <string name="cmd_pass_usage">استفاده: ‎/pass &lt;password&gt;</string>
+    <string name="cmd_unblock_usage">استفاده: ‎/unblock &lt;nickname&gt;</string>
+    <string name="cmd_unknown">دستور ناشناخته: %1$s. برای دیدن دستورها / را تایپ کنید.</string>
+    <string name="cmd_online_users">کاربران آنلاین</string>
+    <string name="cmd_participants_in">افراد حاضر در %1$s</string>
+    <string name="cmd_no_one_around">در حال حاضر کسی اطراف نیست.</string>
+    <string name="cmd_no_channels">هیچ کانالی عضو نشده‌اید</string>
+    <string name="cmd_joined_channels">کانال‌های عضو: %1$s</string>
+
 </resources>

@@ -113,7 +113,7 @@ fun LocationChannelsSheet(
     // iOS system colors (matches iOS exactly)
     val colorScheme = MaterialTheme.colorScheme
     val isDark = colorScheme.background.red + colorScheme.background.green + colorScheme.background.blue < 1.5f
-    val standardGreen = if (isDark) Color(0xFF00F5FF) else Color(0xFF248A3D) // iOS green
+    val standardGreen = if (isDark) com.roman.zemzeme.ui.theme.HamtaSageLight else com.roman.zemzeme.ui.theme.HamtaSageDark // iOS green
     val standardBlue = Color(0xFF007AFF) // iOS blue
 
     if (isPresented) {
@@ -614,7 +614,7 @@ private fun ChannelRow(
                     Icon(
                         imageVector = Icons.Filled.Check,
                         contentDescription = stringResource(R.string.cd_selected),
-                        tint = Color(0xFF00F5FF), // iOS green for checkmark
+                        tint = com.roman.zemzeme.ui.theme.HamtaSageLight, // theme success color for checkmark
                         modifier = Modifier.size(20.dp)
                     )
                 }

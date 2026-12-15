@@ -91,6 +91,7 @@ private enum class PendingAction { DELETE, CLEAR, RENAME }
 
 // ── HomeScreen ──
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun HomeScreen(
     chatViewModel: ChatViewModel,
@@ -421,7 +422,7 @@ fun HomeScreen(
                     infiniteRepeatable(tween(800), RepeatMode.Reverse),
                     label = "geo_alpha"
                 )
-                val geoDisplayName = if (ready) (geoName ?: geoChannel!!.displayName) else "Locating..."
+                val geoDisplayName = if (ready) (geoName ?: geoChannel!!.displayName) else stringResource(R.string.home_locating)
                 val geoLastMsg = if (ready) channelMessages["geo:${geoChannel!!.geohash}"]?.lastOrNull() else null
                 GroupRow(
                     name = geoDisplayName,
@@ -448,21 +449,23 @@ fun HomeScreen(
                 item(key = "geogroups_header") { SectionHeader(stringResource(R.string.section_geographic_groups)) }
 
                 items(geoGroupItems, key = { "geo_${it.second}" }) { (_, key, _) ->
-                    val nick = groupNicknames[key]
-                    val display = nick ?: key
-                    val groupLastMsg = channelMessages["geo:$key"]?.lastOrNull()
-                    GroupRow(
-                        name = display,
-                        lastMessage = groupLastMsg,
-                        avatarColor = extended.solarOrange,
-                        icon = Icons.Outlined.Map,
-                        myPeerID = myPeerID,
-                        myNickname = nickname,
-                        unreadCount = unreadChannelMessages["geo:$key"] ?: 0,
-                        connectionData = geohashConnectionData(key),
-                        onClick = { chatViewModel.navigateToGeohashGroup(key); onGroupSelected() },
-                        onLongPress = { actionTarget = ActionTarget("geographic", key, display) }
-                    )
+                    Box(modifier = Modifier.animateItem()) {
+                        val nick = groupNicknames[key]
+                        val display = nick ?: key
+                        val groupLastMsg = channelMessages["geo:$key"]?.lastOrNull()
+                        GroupRow(
+                            name = display,
+                            lastMessage = groupLastMsg,
+                            avatarColor = extended.solarOrange,
+                            icon = Icons.Outlined.Map,
+                            myPeerID = myPeerID,
+                            myNickname = nickname,
+                            unreadCount = unreadChannelMessages["geo:$key"] ?: 0,
+                            connectionData = geohashConnectionData(key),
+                            onClick = { chatViewModel.navigateToGeohashGroup(key); onGroupSelected() },
+                            onLongPress = { actionTarget = ActionTarget("geographic", key, display) }
+                        )
+                    }
                 }
             }
 
@@ -471,20 +474,22 @@ fun HomeScreen(
                 item(key = "mygroups_header") { SectionHeader(stringResource(R.string.section_my_groups)) }
 
                 items(myGroupItems, key = { "group_${it.second}" }) { (_, key, _) ->
-                    val nick = groupNicknames[key]
-                    val display = nick ?: key
-                    val groupLastMsg = channelMessages["geo:$key"]?.lastOrNull()
-                    GroupRow(
-                        name = display,
-                        lastMessage = groupLastMsg,
-                        avatarColor = extended.neonPurple,
-                        myPeerID = myPeerID,
-                        myNickname = nickname,
-                        unreadCount = unreadChannelMessages["geo:$key"] ?: 0,
-                        connectionData = geohashConnectionData(key),
-                        onClick = { chatViewModel.navigateToGeohashGroup(key); onGroupSelected() },
-                        onLongPress = { actionTarget = ActionTarget("group", key, display) }
-                    )
+                    Box(modifier = Modifier.animateItem()) {
+                        val nick = groupNicknames[key]
+                        val display = nick ?: key
+                        val groupLastMsg = channelMessages["geo:$key"]?.lastOrNull()
+                        GroupRow(
+                            name = display,
+                            lastMessage = groupLastMsg,
+                            avatarColor = extended.neonPurple,
+                            myPeerID = myPeerID,
+                            myNickname = nickname,
+                            unreadCount = unreadChannelMessages["geo:$key"] ?: 0,
+                            connectionData = geohashConnectionData(key),
+                            onClick = { chatViewModel.navigateToGeohashGroup(key); onGroupSelected() },
+                            onLongPress = { actionTarget = ActionTarget("group", key, display) }
+                        )
+                    }
                 }
             }
 
@@ -493,23 +498,25 @@ fun HomeScreen(
                 item(key = "contacts_header") { SectionHeader(stringResource(R.string.section_contacts)) }
 
                 items(contactItems, key = { "dm_${it.first}" }) { (peerID, lastMsg, _) ->
-                    val displayName = peerNicknames[peerID]
-                        ?: com.roman.zemzeme.p2p.P2PAliasRegistry.getDisplayName(peerID)
-                        ?: "User"
-                    val unread = if (peerID in unreadPrivateMessages) 1 else 0
-                    GroupRow(
-                        name = displayName,
-                        lastMessage = lastMsg,
-                        avatarColor = extended.contactGreen,
-                        myPeerID = myPeerID,
-                        myNickname = nickname,
-                        unreadCount = unread,
-                        onClick = {
-                            chatViewModel.navigateToContact(peerID)
-                            onGroupSelected()
-                        },
-                        onLongPress = { actionTarget = ActionTarget("dm", peerID, displayName) }
-                    )
+                    Box(modifier = Modifier.animateItem()) {
+                        val displayName = peerNicknames[peerID]
+                            ?: com.roman.zemzeme.p2p.P2PAliasRegistry.getDisplayName(peerID)
+                            ?: stringResource(R.string.home_unknown_user)
+                        val unread = if (peerID in unreadPrivateMessages) 1 else 0
+                        GroupRow(
+                            name = displayName,
+                            lastMessage = lastMsg,
+                            avatarColor = extended.contactGreen,
+                            myPeerID = myPeerID,
+                            myNickname = nickname,
+                            unreadCount = unread,
+                            onClick = {
+                                chatViewModel.navigateToContact(peerID)
+                                onGroupSelected()
+                            },
+                            onLongPress = { actionTarget = ActionTarget("dm", peerID, displayName) }
+                        )
+                    }
                 }
             }
 

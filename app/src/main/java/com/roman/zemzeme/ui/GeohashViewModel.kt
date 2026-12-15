@@ -458,41 +458,61 @@ class GeohashViewModel(
                     return@launch
                 }
 
-                // Embed as bitchat1: base64url in Nostr ephemeral event content
-                val b64 = android.util.Base64.encodeToString(
-                    fileBytes, android.util.Base64.URL_SAFE or android.util.Base64.NO_WRAP
-                )
-                val eventContent = "bitchat1:$b64"
+                // Split large payloads (photos) so each topic message / Nostr event stays
+                // below relay size limits instead of being dropped in full.
+                val chunks = com.roman.zemzeme.features.media.MediaChunkCodec.encode(fileBytes)
+                Log.d(TAG, "📤 Sending geohash media: ${file.name} (${fileBytes.size} bytes, ${chunks.size} message(s))")
 
-                // Try P2P topic first (primary transport for geohash channels)
-                var sentViaP2P = false
-                if (p2pConfig.p2pEnabled &&
-                    p2pTransport.p2pRepository.nodeStatus.value == P2PNodeStatus.RUNNING) {
+                val canUseP2P = p2pConfig.p2pEnabled &&
+                    p2pTransport.p2pRepository.nodeStatus.value == P2PNodeStatus.RUNNING
+                val canUseNostr = p2pConfig.nostrEnabled
+                val topicName = p2pMainTopicName(channel.geohash)
+                val identity = if (canUseNostr) {
                     try {
-                        val topicName = p2pMainTopicName(channel.geohash)
-                        p2pTopicsRepository.publishToTopic(topicName, eventContent, nickname)
-                        Log.d(TAG, "📤 Published geohash media via P2P topic: ${file.name} (${fileBytes.size} bytes)")
-                        sentViaP2P = true
+                        NostrIdentityBridge.deriveIdentity(forGeohash = channel.geohash, context = getApplication())
                     } catch (e: Exception) {
-                        Log.w(TAG, "P2P topic media publish failed, trying Nostr: ${e.message}")
+                        Log.w(TAG, "sendGeohashMedia: failed to derive Nostr identity: ${e.message}")
+                        null
                     }
+                } else null
+                val teleported = state.isTeleported.value
+                val relayManager = if (identity != null) NostrRelayManager.getInstance(getApplication()) else null
+
+                var sentViaP2P = false
+                for ((index, chunk) in chunks.withIndex()) {
+                    if (canUseP2P) {
+                        try {
+                            val result = p2pTopicsRepository.publishToTopic(topicName, chunk, nickname)
+                            if (result.isSuccess) {
+                                sentViaP2P = true
+                            } else {
+                                Log.w(TAG, "P2P topic media chunk $index/${chunks.size} failed: ${result.exceptionOrNull()?.message}")
+                            }
+                        } catch (e: Exception) {
+                            Log.w(TAG, "P2P topic media publish failed: ${e.message}")
+                        }
+                    }
+
+                    if (identity != null && relayManager != null) {
+                        try {
+                            val event = NostrProtocol.createEphemeralGeohashEvent(
+                                chunk, channel.geohash, identity, nickname, teleported
+                            )
+                            relayManager.sendEventToGeohash(event, channel.geohash, includeDefaults = false, nRelays = 5)
+                        } catch (e: Exception) {
+                            Log.w(TAG, "Nostr geohash media chunk $index/${chunks.size} failed: ${e.message}")
+                        }
+                    }
+
+                    // Small pacing gap avoids flooding relays/topic mesh with a burst.
+                    if (index != chunks.lastIndex) delay(120)
                 }
 
-                // Send via Nostr (as primary or fallback)
-                if (p2pConfig.nostrEnabled) {
-                    val identity = NostrIdentityBridge.deriveIdentity(
-                        forGeohash = channel.geohash,
-                        context = getApplication()
-                    )
-                    val teleported = state.isTeleported.value
-                    val event = NostrProtocol.createEphemeralGeohashEvent(
-                        eventContent, channel.geohash, identity, nickname, teleported
-                    )
-                    val relayManager = NostrRelayManager.getInstance(getApplication())
-                    relayManager.sendEventToGeohash(event, channel.geohash, includeDefaults = false, nRelays = 5)
-                    if (!sentViaP2P) Log.d(TAG, "📤 Sent geohash media via Nostr only: ${file.name}")
-                } else if (!sentViaP2P) {
-                    Log.w(TAG, "sendGeohashMedia: no transport available")
+                when {
+                    sentViaP2P && identity != null -> Log.d(TAG, "📤 Sent geohash media via P2P + Nostr: ${file.name}")
+                    sentViaP2P -> Log.d(TAG, "📤 Sent geohash media via P2P only: ${file.name}")
+                    identity != null -> Log.d(TAG, "📤 Sent geohash media via Nostr only: ${file.name}")
+                    else -> Log.w(TAG, "sendGeohashMedia: no transport available")
                 }
             } catch (e: Exception) {
                 Log.e(TAG, "sendGeohashMedia failed: ${e.message}")
@@ -950,33 +970,38 @@ class GeohashViewModel(
         val displayName = resolveP2PDisplayName(rawPeerID, participantId)
         val messageId = buildP2PMessageId(rawPeerID, timestamp, rawContent)
 
-        // Handle media transfer embedded as bitchat1:<base64url>
-        if (rawContent.startsWith("bitchat1:")) {
-            val b64 = rawContent.removePrefix("bitchat1:")
-            val fileBytes = try {
-                val padded = b64.replace("-", "+").replace("_", "/")
-                    .let { it + "=".repeat((4 - it.length % 4) % 4) }
-                android.util.Base64.decode(padded, android.util.Base64.DEFAULT)
-            } catch (_: Exception) { null }
-            val filePacket = fileBytes?.let { com.roman.zemzeme.model.ZemzemeFilePacket.decode(it) }
-            if (filePacket != null) {
-                val savedPath = com.roman.zemzeme.features.file.FileUtils.saveIncomingFile(getApplication(), filePacket)
-                val msgType = com.roman.zemzeme.features.file.FileUtils.messageTypeForMime(filePacket.mimeType)
-                Log.d(TAG, "📥 Received P2P geohash media from $displayName: ${filePacket.fileName}")
-                val mediaMsg = com.roman.zemzeme.model.ZemzemeMessage(
-                    id = messageId,
-                    sender = displayName,
-                    content = savedPath,
-                    type = msgType,
-                    timestamp = Date(timestamp),
-                    isRelay = false,
-                    senderPeerID = "p2p:$rawPeerID",
-                    channel = "#$geohash"
-                )
-                withContext(Dispatchers.Main) { messageManager.addChannelMessage("geo:$geohash", mediaMsg) }
-                repo.updateParticipant(geohash, participantId, Date(timestamp))
-            } else {
-                Log.w(TAG, "Failed to decode P2P geohash media from $displayName")
+        // Handle media transfer embedded as bitchat1: (single) or bitchat1c: (chunks)
+        if (rawContent.startsWith(com.roman.zemzeme.features.media.MediaChunkCodec.SINGLE_PREFIX) ||
+            rawContent.startsWith(com.roman.zemzeme.features.media.MediaChunkCodec.CHUNK_PREFIX)) {
+            when (val decoded = com.roman.zemzeme.features.media.MediaChunkCodec.decodeOrReassemble(rawContent)) {
+                is com.roman.zemzeme.features.media.MediaChunkCodec.DecodeResult.Complete -> {
+                    val filePacket = com.roman.zemzeme.model.ZemzemeFilePacket.decode(decoded.bytes)
+                    if (filePacket != null) {
+                        val savedPath = com.roman.zemzeme.features.file.FileUtils.saveIncomingFile(getApplication(), filePacket)
+                        val msgType = com.roman.zemzeme.features.file.FileUtils.messageTypeForMime(filePacket.mimeType)
+                        Log.d(TAG, "📥 Received P2P geohash media from $displayName: ${filePacket.fileName}")
+                        val mediaMsg = com.roman.zemzeme.model.ZemzemeMessage(
+                            id = messageId,
+                            sender = displayName,
+                            content = savedPath,
+                            type = msgType,
+                            timestamp = Date(timestamp),
+                            isRelay = false,
+                            senderPeerID = "p2p:$rawPeerID",
+                            channel = "#$geohash"
+                        )
+                        withContext(Dispatchers.Main) { messageManager.addChannelMessage("geo:$geohash", mediaMsg) }
+                        repo.updateParticipant(geohash, participantId, Date(timestamp))
+                    } else {
+                        Log.w(TAG, "Failed to decode P2P geohash media from $displayName")
+                    }
+                }
+                is com.roman.zemzeme.features.media.MediaChunkCodec.DecodeResult.Pending -> {
+                    Log.d(TAG, "P2P geohash media chunk received, waiting for remaining chunks")
+                }
+                is com.roman.zemzeme.features.media.MediaChunkCodec.DecodeResult.Invalid -> {
+                    Log.w(TAG, "Invalid P2P geohash media message from $displayName")
+                }
             }
             return
         }

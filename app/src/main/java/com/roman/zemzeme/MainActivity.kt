@@ -7,6 +7,8 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -112,18 +114,12 @@ class MainActivity : OrientationAwareActivity() {
             )
         }
         
-        // Check if this is a quit request from the notification
-        if (intent.getBooleanExtra("ACTION_QUIT_APP", false)) {
-            android.util.Log.d("MainActivity", "Quit request received in onCreate, finishing activity")
-            finish()
-            return
-        }
-
         com.roman.zemzeme.service.AppShutdownCoordinator.cancelPendingShutdown()
 
         // Initialize app-lock preferences (needed before any lock state check)
         AppLockPreferenceManager.init(applicationContext)
         AppLockManager.initLockState()
+        applyScreenSecurity()
 
         // Enable edge-to-edge display for modern Android look
         enableEdgeToEdge()
@@ -335,43 +331,49 @@ class MainActivity : OrientationAwareActivity() {
                 } else {
                     val isInChat by mainViewModel.isInChat.collectAsState()
 
-                    if (isInChat) {
-                        BackHandler {
-                            // Let ChatViewModel handle internal navigation first (close sheets, exit channels)
-                            val handled = chatViewModel.handleBackPressed()
-                            if (!handled) {
-                                chatViewModel.setOnChatScreen(false)
-                                mainViewModel.exitChat()
-                            }
+                    BackHandler(enabled = isInChat) {
+                        // Let ChatViewModel handle internal navigation first (close sheets, exit channels)
+                        val handled = chatViewModel.handleBackPressed()
+                        if (!handled) {
+                            chatViewModel.setOnChatScreen(false)
+                            mainViewModel.exitChat()
                         }
-                        ChatScreen(
-                            viewModel = chatViewModel,
-                            isBluetoothEnabled = bluetoothStatus == BluetoothStatus.ENABLED,
-                            onBackToHome = { chatViewModel.setOnChatScreen(false); mainViewModel.exitChat() }
-                        )
-                    } else {
-                        HomeScreen(
-                            chatViewModel = chatViewModel,
-                            onGroupSelected = { chatViewModel.setOnChatScreen(true); mainViewModel.enterChat() },
-                            onSettingsClick = { chatViewModel.showAppInfo() },
-                            onRefreshAccount = { chatViewModel.panicClearAllData() },
-                            onCityChosen = { geohash ->
-                                // Reverse geocode the chosen geohash to get city name
-                                lifecycleScope.launch {
-                                    val cityName = try {
-                                        val (lat, lon) = com.roman.zemzeme.geohash.Geohash.decodeToCenter(geohash)
-                                        val geocoder = com.roman.zemzeme.geohash.GeocoderFactory.get(context)
-                                        val addresses = geocoder.getFromLocation(lat, lon, 1)
-                                        addresses.firstOrNull()?.locality
-                                            ?: addresses.firstOrNull()?.subAdminArea
-                                            ?: addresses.firstOrNull()?.adminArea
-                                            ?: addresses.firstOrNull()?.countryName
-                                    } catch (_: Exception) { null }
-                                    val nickname = cityName ?: geohash
-                                    chatViewModel.addGeographicGroup(geohash, nickname)
+                    }
+                    Crossfade(
+                        targetState = isInChat,
+                        animationSpec = tween(durationMillis = 180),
+                        label = "home_chat"
+                    ) { inChat ->
+                        if (inChat) {
+                            ChatScreen(
+                                viewModel = chatViewModel,
+                                isBluetoothEnabled = bluetoothStatus == BluetoothStatus.ENABLED,
+                                onBackToHome = { chatViewModel.setOnChatScreen(false); mainViewModel.exitChat() }
+                            )
+                        } else {
+                            HomeScreen(
+                                chatViewModel = chatViewModel,
+                                onGroupSelected = { chatViewModel.setOnChatScreen(true); mainViewModel.enterChat() },
+                                onSettingsClick = { chatViewModel.showAppInfo() },
+                                onRefreshAccount = { chatViewModel.panicClearAllData() },
+                                onCityChosen = { geohash ->
+                                    // Reverse geocode the chosen geohash to get city name
+                                    lifecycleScope.launch {
+                                        val cityName = try {
+                                            val (lat, lon) = com.roman.zemzeme.geohash.Geohash.decodeToCenter(geohash)
+                                            val geocoder = com.roman.zemzeme.geohash.GeocoderFactory.get(context)
+                                            val addresses = geocoder.getFromLocation(lat, lon, 1)
+                                            addresses.firstOrNull()?.locality
+                                                ?: addresses.firstOrNull()?.subAdminArea
+                                                ?: addresses.firstOrNull()?.adminArea
+                                                ?: addresses.firstOrNull()?.countryName
+                                        } catch (_: Exception) { null }
+                                        val nickname = cityName ?: geohash
+                                        chatViewModel.addGeographicGroup(geohash, nickname)
+                                    }
                                 }
-                            }
-                        )
+                            )
+                        }
                     }
                 }
             }
@@ -671,7 +673,7 @@ class MainActivity : OrientationAwareActivity() {
                 if (!permissionManager.areAllPermissionsGranted()) {
                     val missing = permissionManager.getMissingPermissions()
                     Log.w("MainActivity", "Permissions revoked during initialization: $missing")
-                    handleOnboardingFailed("Some permissions were revoked. Please grant all permissions to continue.")
+                    handleOnboardingFailed(getString(R.string.onboarding_permissions_revoked_error))
                     return@launch
                 }
 
@@ -698,7 +700,7 @@ class MainActivity : OrientationAwareActivity() {
                 }
             } catch (e: Exception) {
                 Log.e("MainActivity", "Failed to initialize app", e)
-                handleOnboardingFailed("Failed to initialize the app: ${e.message}")
+                handleOnboardingFailed(getString(R.string.onboarding_initialization_failed_error, e.message ?: "unknown"))
             }
         }
     }
@@ -706,13 +708,6 @@ class MainActivity : OrientationAwareActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        
-        // Check if this is a quit request from the notification
-        if (intent.getBooleanExtra("ACTION_QUIT_APP", false)) {
-            android.util.Log.d("MainActivity", "Quit request received, finishing activity")
-            finish()
-            return
-        }
 
         com.roman.zemzeme.service.AppShutdownCoordinator.cancelPendingShutdown()
         
@@ -725,10 +720,13 @@ class MainActivity : OrientationAwareActivity() {
     
     override fun onResume() {
         super.onResume()
+        applyScreenSecurity()
         // Check Bluetooth and Location status on resume and handle accordingly
         if (mainViewModel.onboardingState.value == OnboardingState.COMPLETE) {
             // Reattach mesh delegate to new ChatViewModel instance after Activity recreation
             try { meshService.delegate = chatViewModel } catch (_: Exception) { }
+            // Reconcile transports on foreground (recovers stale/stopped BLE or P2P state)
+            try { meshService.startServices() } catch (_: Exception) { }
 
             // Check if Bluetooth was disabled while app was backgrounded
             // Skip this check if BLE is disabled in config (for emulator testing)
@@ -804,7 +802,7 @@ class MainActivity : OrientationAwareActivity() {
                 val peerID = intent.getStringExtra(com.roman.zemzeme.ui.NotificationManager.EXTRA_PEER_ID)
                 val senderNickname = intent.getStringExtra(com.roman.zemzeme.ui.NotificationManager.EXTRA_SENDER_NICKNAME)
 
-                if (peerID != null) {
+                if (peerID != null && peerID.isNotBlank() && peerID.length <= 128 && peerID.none { it.isWhitespace() || it.isISOControl() }) {
                     Log.d("MainActivity", "Opening private chat with $senderNickname (peerID: $peerID) from notification")
 
                     // Navigate into chat and open the private chat sheet with this peer
@@ -821,7 +819,9 @@ class MainActivity : OrientationAwareActivity() {
             shouldOpenGeohashChat -> {
                 val geohash = intent.getStringExtra(com.roman.zemzeme.ui.NotificationManager.EXTRA_GEOHASH)
 
-                if (geohash != null) {
+                if (geohash != null && geohash.isNotBlank() && geohash.length <= 12 &&
+                    geohash.all { it in '0'..'9' || it in 'b'..'h' || it in 'j'..'k' || it in 'm'..'n' || it in 'p'..'z' }
+                ) {
                     Log.d("MainActivity", "Opening geohash chat #$geohash from notification")
 
                     // Navigate into chat
@@ -877,5 +877,20 @@ class MainActivity : OrientationAwareActivity() {
         }
         
         // Do not stop mesh here; ForegroundService owns lifecycle for background reliability
+    }
+
+    /**
+     * When App Lock is enabled, block screenshots / screen recording and blank
+     * out the recents thumbnail so locked or private chats are not captured.
+     */
+    private fun applyScreenSecurity() {
+        if (AppLockPreferenceManager.isEnabled()) {
+            window.setFlags(
+                android.view.WindowManager.LayoutParams.FLAG_SECURE,
+                android.view.WindowManager.LayoutParams.FLAG_SECURE
+            )
+        } else {
+            window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+        }
     }
 }

@@ -1,5 +1,7 @@
 package com.roman.zemzeme.ui
 
+import android.content.Context
+import com.roman.zemzeme.R
 import com.roman.zemzeme.mesh.BluetoothMeshService
 import com.roman.zemzeme.model.ZemzemeMessage
 import java.util.Date
@@ -11,8 +13,18 @@ class CommandProcessor(
     private val state: ChatState,
     private val messageManager: MessageManager,
     private val channelManager: ChannelManager,
-    private val privateChatManager: PrivateChatManager
+    private val privateChatManager: PrivateChatManager,
+    private val context: Context? = null
 ) {
+
+    private fun tr(resId: Int, fallback: String, vararg args: Any): String {
+        val ctx = context
+        return if (ctx != null) {
+            if (args.isEmpty()) ctx.getString(resId) else ctx.getString(resId, *args)
+        } else {
+            if (args.isEmpty()) fallback else String.format(fallback, *args)
+        }
+    }
     
     // Available commands list
     private val baseCommands = listOf(
@@ -37,7 +49,7 @@ class CommandProcessor(
             "/m", "/msg" -> handleMessageCommand(parts, meshService)
             "/w" -> handleWhoCommand(meshService, viewModel)
             "/clear" -> handleClearCommand()
-            "/pass" -> handlePassCommand(parts, myPeerID)
+            "/pass" -> handlePassCommand(parts, myPeerID, meshService)
             "/block" -> handleBlockCommand(parts, meshService)
             "/unblock" -> handleUnblockCommand(parts, meshService)
             "/channels" -> handleChannelsCommand()
@@ -56,7 +68,7 @@ class CommandProcessor(
             if (success) {
                 val systemMessage = ZemzemeMessage(
                     sender = "system",
-                    content = "joined channel $channel",
+                    content = tr(R.string.cmd_joined_channel, "joined channel %1\$s", channel),
                     timestamp = Date(),
                     isRelay = false
                 )
@@ -65,7 +77,7 @@ class CommandProcessor(
         } else {
             val systemMessage = ZemzemeMessage(
                 sender = "system",
-                content = "usage: /join <channel>",
+                content = tr(R.string.cmd_join_usage, "usage: /join <channel>"),
                 timestamp = Date(),
                 isRelay = false
             )
@@ -98,7 +110,7 @@ class CommandProcessor(
                     } else {
                         val systemMessage = ZemzemeMessage(
                             sender = "system",
-                            content = "started private chat with $targetName",
+                            content = tr(R.string.cmd_private_chat_started, "started private chat with %1\$s", targetName),
                             timestamp = Date(),
                             isRelay = false
                         )
@@ -108,7 +120,7 @@ class CommandProcessor(
             } else {
                 val systemMessage = ZemzemeMessage(
                     sender = "system",
-                    content = "user '$targetName' not found. they may be offline or using a different nickname.",
+                    content = tr(R.string.cmd_user_not_found, "user '%1\$s' not found. they may be offline or using a different nickname.", targetName),
                     timestamp = Date(),
                     isRelay = false
                 )
@@ -117,7 +129,7 @@ class CommandProcessor(
         } else {
             val systemMessage = ZemzemeMessage(
                 sender = "system",
-                content = "usage: /msg <nickname> [message]",
+                content = tr(R.string.cmd_msg_usage, "usage: /msg <nickname> [message]"),
                 timestamp = Date(),
                 isRelay = false
             )
@@ -154,7 +166,7 @@ class CommandProcessor(
                         }
                     }.joinToString(", ")
                     
-                    Pair(participantList, "participants in ${selectedChannel.channel.geohash}")
+                    Pair(participantList, tr(R.string.cmd_participants_in, "participants in %1\$s", selectedChannel.channel.geohash))
                 }
             }
         } else {
@@ -163,13 +175,13 @@ class CommandProcessor(
             val peerList = connectedPeers.joinToString(", ") { peerID ->
                 getPeerNickname(peerID, meshService)
             }
-            Pair(peerList, "online users")
+            Pair(peerList, tr(R.string.cmd_online_users, "online users"))
         }
         
         val systemMessage = ZemzemeMessage(
             sender = "system",
             content = if (peerList.isEmpty()) {
-                "no one else is around right now."
+                tr(R.string.cmd_no_one_around, "no one else is around right now.")
             } else {
                 "$contextDescription: $peerList"
             },
@@ -198,13 +210,13 @@ class CommandProcessor(
         }
     }
 
-    private fun handlePassCommand(parts: List<String>, peerID: String) {
+    private fun handlePassCommand(parts: List<String>, peerID: String, meshService: BluetoothMeshService) {
         val currentChannel = state.getCurrentChannelValue()
 
         if (currentChannel == null) {
             val systemMessage = ZemzemeMessage(
                 sender = "system",
-                content = "you must be in a channel to set a password.",
+                content = tr(R.string.cmd_pass_need_channel, "you must be in a channel to set a password."),
                 timestamp = Date(),
                 isRelay = false
             )
@@ -216,7 +228,7 @@ class CommandProcessor(
             if(!channelManager.isChannelCreator(channel = currentChannel, peerID = peerID)){
                 val systemMessage = ZemzemeMessage(
                     sender = "system",
-                    content = "you must be the channel creator to set a password.",
+                    content = tr(R.string.cmd_pass_need_creator, "you must be the channel creator to set a password."),
                     timestamp = Date(),
                     isRelay = false
                 )
@@ -224,10 +236,19 @@ class CommandProcessor(
                 return
             }
             val newPassword = parts[1]
-            channelManager.setChannelPassword(currentChannel, newPassword)
+            val commitment = channelManager.setChannelPassword(currentChannel, newPassword)
+            // Announce the password protection + key commitment so peers know to
+            // ask for the password when they join this channel.
+            if (commitment != null) {
+                try {
+                    meshService.sendMessage(
+                        ChannelManager.createChannelMetaPayload(currentChannel, commitment)
+                    )
+                } catch (_: Exception) { }
+            }
             val systemMessage = ZemzemeMessage(
                 sender = "system",
-                content = "password changed for channel $currentChannel",
+                content = tr(R.string.cmd_pass_changed, "password changed for channel %1\$s", currentChannel),
                 timestamp = Date(),
                 isRelay = false
             )
@@ -236,7 +257,7 @@ class CommandProcessor(
         else{
             val systemMessage = ZemzemeMessage(
                 sender = "system",
-                content = "usage: /pass <password>",
+                content = tr(R.string.cmd_pass_usage, "usage: /pass <password>"),
                 timestamp = Date(),
                 isRelay = false
             )
@@ -268,7 +289,7 @@ class CommandProcessor(
         } else {
             val systemMessage = ZemzemeMessage(
                 sender = "system",
-                content = "usage: /unblock <nickname>",
+                content = tr(R.string.cmd_unblock_usage, "usage: /unblock <nickname>"),
                 timestamp = Date(),
                 isRelay = false
             )
@@ -279,9 +300,9 @@ class CommandProcessor(
     private fun handleChannelsCommand() {
         val allChannels = channelManager.getJoinedChannelsList()
         val channelList = if (allChannels.isEmpty()) {
-            "no channels joined"
+            tr(R.string.cmd_no_channels, "no channels joined")
         } else {
-            "joined channels: ${allChannels.joinToString(", ")}"
+            tr(R.string.cmd_joined_channels, "joined channels: %1\$s", allChannels.joinToString(", "))
         }
         
         val systemMessage = ZemzemeMessage(
@@ -296,7 +317,7 @@ class CommandProcessor(
     private fun handleUnknownCommand(cmd: String) {
         val systemMessage = ZemzemeMessage(
             sender = "system",
-            content = "unknown command: $cmd. type / to see available commands.",
+            content = tr(R.string.cmd_unknown, "unknown command: %1\$s. type / to see available commands.", cmd),
             timestamp = Date(),
             isRelay = false
         )

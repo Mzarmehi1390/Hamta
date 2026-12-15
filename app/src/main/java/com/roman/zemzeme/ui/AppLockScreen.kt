@@ -4,6 +4,13 @@ import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG
 import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK
 import androidx.biometric.BiometricPrompt
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.keyframes
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -17,7 +24,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -30,7 +40,10 @@ import com.roman.zemzeme.security.AppLockPreferenceManager
 import com.roman.zemzeme.ui.theme.ClayIconButton
 import com.roman.zemzeme.ui.theme.ZemzemeElevation
 import com.roman.zemzeme.ui.theme.claySurface
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private val MAX_ATTEMPTS = AppLockPreferenceManager.MAX_PIN_ATTEMPTS
 private const val WARNING_ATTEMPTS = 3
@@ -48,6 +61,8 @@ fun AppLockScreen(
     var enteredPin by remember { mutableStateOf("") }
     var wrongAttempts by remember { mutableIntStateOf(AppLockPreferenceManager.getFailedPinAttempts()) }
     var showPinError by remember { mutableStateOf(false) }
+    var errorNonce by remember { mutableIntStateOf(0) }
+    var verifying by remember { mutableStateOf(false) }
     var cooldownEndTime by remember {
         mutableLongStateOf(System.currentTimeMillis() + AppLockPreferenceManager.getRemainingLockoutMs())
     }
@@ -55,6 +70,35 @@ fun AppLockScreen(
         mutableIntStateOf(((AppLockPreferenceManager.getRemainingLockoutMs() + 999) / 1000).toInt())
     }
     var showPinFallback by remember { mutableStateOf(false) }
+
+    val scope = rememberCoroutineScope()
+    val haptic = LocalHapticFeedback.current
+    val shake = remember { Animatable(0f) }
+    val lockIconScale = remember { Animatable(0.82f) }
+
+    LaunchedEffect(Unit) {
+        lockIconScale.animateTo(
+            targetValue = 1f,
+            animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow)
+        )
+    }
+
+    LaunchedEffect(errorNonce) {
+        if (errorNonce > 0) {
+            shake.animateTo(
+                targetValue = 0f,
+                animationSpec = keyframes {
+                    durationMillis = 360
+                    0f at 0
+                    -12f at 60
+                    12f at 120
+                    -8f at 180
+                    8f at 240
+                    0f at 300
+                }
+            )
+        }
+    }
 
     val biometricManager = remember { BiometricManager.from(context) }
     val canUseBiometric = remember {
@@ -116,24 +160,37 @@ fun AppLockScreen(
         }
     }
 
-    // Auto-submit when PIN reaches required length
+    // Auto-submit when PIN reaches required length.
+    // On a wrong PIN the dots are cleared immediately so the user can retry right
+    // away; the error state never blocks the numpad.
     LaunchedEffect(enteredPin) {
-        if (enteredPin.length == pinLength && remainingCooldown == 0) {
-            if (AppLockPreferenceManager.verifyPin(enteredPin)) {
+        if (enteredPin.length == pinLength && remainingCooldown == 0 && !verifying) {
+            verifying = true
+            val pinToCheck = enteredPin
+            val isCorrect = withContext(Dispatchers.Default) {
+                AppLockPreferenceManager.verifyPin(pinToCheck)
+            }
+            verifying = false
+            if (isCorrect) {
                 AppLockManager.unlock()
                 onUnlocked()
             } else {
                 val lockoutMs = AppLockPreferenceManager.recordFailedPin()
                 wrongAttempts = AppLockPreferenceManager.getFailedPinAttempts()
+                enteredPin = ""
                 showPinError = true
+                errorNonce++
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                 if (lockoutMs > 0L) {
                     wrongAttempts = 0
                     cooldownEndTime = System.currentTimeMillis() + lockoutMs
                     remainingCooldown = (lockoutMs / 1000).toInt().coerceAtLeast(1)
                 } else {
-                    delay(2500)
-                    enteredPin = ""
-                    showPinError = false
+                    val nonceAtFailure = errorNonce
+                    scope.launch {
+                        delay(1800)
+                        if (errorNonce == nonceAtFailure) showPinError = false
+                    }
                 }
             }
         }
@@ -155,6 +212,10 @@ fun AppLockScreen(
             Box(
                 modifier = Modifier
                     .size(88.dp)
+                    .graphicsLayer {
+                        scaleX = lockIconScale.value
+                        scaleY = lockIconScale.value
+                    }
                     .claySurface(
                         shape = CircleShape,
                         color = colorScheme.surface,
@@ -190,18 +251,35 @@ fun AppLockScreen(
                     // PIN dot indicators
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(14.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.graphicsLayer { translationX = shake.value }
                     ) {
                         repeat(pinLength) { i ->
                             val filled = i < enteredPin.length
-                            val dotColor = when {
-                                showPinError -> Color(0xFFFF3B30)
-                                filled -> colorScheme.primary
-                                else -> colorScheme.onBackground.copy(alpha = 0.25f)
-                            }
+                            val dotColor by animateColorAsState(
+                                targetValue = when {
+                                    showPinError -> Color(0xFFFF3B30)
+                                    filled -> colorScheme.primary
+                                    else -> colorScheme.onBackground.copy(alpha = 0.25f)
+                                },
+                                animationSpec = tween(durationMillis = 180),
+                                label = "pinDotColor"
+                            )
+                            val dotScale by animateFloatAsState(
+                                targetValue = if (filled) 1f else 0.82f,
+                                animationSpec = spring(
+                                    dampingRatio = Spring.DampingRatioMediumBouncy,
+                                    stiffness = Spring.StiffnessMedium
+                                ),
+                                label = "pinDotScale"
+                            )
                             Box(
                                 modifier = Modifier
                                     .size(14.dp)
+                                    .graphicsLayer {
+                                        scaleX = dotScale
+                                        scaleY = dotScale
+                                    }
                                     .background(dotColor, CircleShape)
                             )
                         }
@@ -248,12 +326,13 @@ fun AppLockScreen(
             if (showPinFallback && remainingCooldown == 0) {
                 PinNumpad(
                     onDigit = { digit ->
-                        if (enteredPin.length < pinLength) {
+                        if (enteredPin.length < pinLength && !verifying) {
+                            if (showPinError) showPinError = false
                             enteredPin += digit
                         }
                     },
                     onBackspace = {
-                        if (enteredPin.isNotEmpty()) {
+                        if (enteredPin.isNotEmpty() && !verifying) {
                             enteredPin = enteredPin.dropLast(1)
                         }
                     },

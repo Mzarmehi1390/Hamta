@@ -91,6 +91,8 @@ class P2PTopicsRepository private constructor(
     companion object {
         private const val TAG = "P2PTopicsRepository"
         private const val PREFS_NAME = "p2p_topics"
+        private const val ENSURE_SUBSCRIBE_INTERVAL_MS = 60_000L
+        private const val DISCOVERY_INTERVAL_MS = 20_000L
 
         @Volatile
         private var instance: P2PTopicsRepository? = null
@@ -125,6 +127,10 @@ class P2PTopicsRepository private constructor(
     // Per-topic refresh jobs - prevents orphaned coroutines when switching channels (memory leak fix)
     private val refreshJobs = ConcurrentHashMap<String, Job>()
     
+    // Per-topic throttle for DHT discovery / re-subscription on publish
+    private val lastDiscoveryAt = ConcurrentHashMap<String, Long>()
+    private val lastEnsureSubscribedAt = ConcurrentHashMap<String, Long>()
+
     // Presence tracking to prevent broadcast storms
     private val lastPresenceBroadcast = mutableMapOf<String, Long>() // topic -> timestamp
     private val respondedToPeers = mutableMapOf<String, Long>() // peerID -> timestamp
@@ -163,6 +169,29 @@ class P2PTopicsRepository private constructor(
                 if (status == P2PNodeStatus.RUNNING) {
                     Log.d(TAG, "P2P node is RUNNING - auto-calling onNodeStarted()")
                     onNodeStarted()
+                }
+            }
+        }
+
+        // Recover topic subscriptions/discovery quickly when connectivity returns
+        p2pLibraryRepository.onNetworkAvailable = { reconnectOnNetworkAvailable() }
+    }
+
+    private fun reconnectOnNetworkAvailable() {
+        val topics = _subscribedTopics.value
+        if (topics.isEmpty()) return
+        scope.launch {
+            Log.d(TAG, "Network available - refreshing ${topics.size} topic(s)")
+            val now = System.currentTimeMillis()
+            topics.forEach { topic ->
+                try {
+                    p2pLibraryRepository.subscribeTopic(topic.name)
+                    p2pLibraryRepository.refreshTopicPeers(topic.name)
+                    refreshTopicPeers(topic.name)
+                    lastDiscoveryAt[topic.name] = now
+                    lastEnsureSubscribedAt[topic.name] = now
+                } catch (e: Exception) {
+                    Log.w(TAG, "Failed to refresh topic ${topic.name} after network available: ${e.message}")
                 }
             }
         }
@@ -385,23 +414,31 @@ class P2PTopicsRepository private constructor(
                 return@withContext Result.failure(Exception("P2P node not running"))
             }
             
-            // ALWAYS ensure we're subscribed on the Go side before publishing
-            // This is necessary because:
-            // 1. Topics may be loaded from SharedPreferences but not subscribed in Go
-            // 2. The Go subscription might have been lost
-            // subscribeTopic handles idempotency (will succeed if already subscribed)
-            Log.d(TAG, "Ensuring subscription for $topicName before publishing...")
-            val subResult = p2pLibraryRepository.subscribeTopic(topicName)
-            if (subResult.isFailure) {
-                return@withContext Result.failure(
-                    Exception("Failed to subscribe to $topicName: ${subResult.exceptionOrNull()?.message}")
-                )
+            // Ensure we're subscribed on the Go side before publishing.
+            // Re-subscribing and triggering a DHT refresh on every single message
+            // caused a dial storm ("resource limit exceeded") on busy topics, so
+            // both are throttled per topic.
+            val now = System.currentTimeMillis()
+            val lastEnsure = lastEnsureSubscribedAt[topicName] ?: 0L
+            if (!isSubscribed(topicName) || now - lastEnsure > ENSURE_SUBSCRIBE_INTERVAL_MS) {
+                Log.d(TAG, "Ensuring subscription for $topicName before publishing...")
+                val subResult = p2pLibraryRepository.subscribeTopic(topicName)
+                lastEnsureSubscribedAt[topicName] = now
+                if (subResult.isFailure) {
+                    return@withContext Result.failure(
+                        Exception("Failed to subscribe to $topicName: ${subResult.exceptionOrNull()?.message}")
+                    )
+                }
             }
-            
-            // CRITICAL: Trigger DHT discovery to find other peers on this topic!
-            // Without this, we can subscribe and publish but won't receive messages from others.
-            Log.d(TAG, "Triggering DHT discovery for $topicName...")
-            p2pLibraryRepository.refreshTopicPeers(topicName)
+
+            // CRITICAL: Trigger DHT discovery to find other peers on this topic,
+            // but at most once per interval instead of once per message.
+            val lastDiscovery = lastDiscoveryAt[topicName] ?: 0L
+            if (now - lastDiscovery > DISCOVERY_INTERVAL_MS) {
+                Log.d(TAG, "Triggering DHT discovery for $topicName...")
+                lastDiscoveryAt[topicName] = now
+                p2pLibraryRepository.refreshTopicPeers(topicName)
+            }
             
             // Also ensure we track it in Kotlin
             val current = _subscribedTopics.value.toMutableList()

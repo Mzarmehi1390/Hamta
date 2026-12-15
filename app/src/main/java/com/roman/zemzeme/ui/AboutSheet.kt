@@ -692,7 +692,7 @@ fun AboutSheet(
                                             ),
                                             visualTransformation = PasswordVisualTransformation(),
                                             label = { Text(stringResource(R.string.app_lock_set_pin)) },
-                                            placeholder = { Text(stringResource(R.string.placeholder_6_digits)) },
+                                            placeholder = { Text(stringResource(R.string.placeholder_pin_length)) },
                                             isError = pinError != null,
                                             supportingText = pinError?.let {
                                                 { Text(it, color = MaterialTheme.colorScheme.error) }
@@ -702,7 +702,7 @@ fun AboutSheet(
                                 },
                                 confirmButton = {
                                     TextButton(onClick = {
-                                        if (pinInput.length != 6) {
+                                        if (pinInput.length !in 4..6) {
                                             pinError = errTooShort
                                         } else {
                                             newPinFirst = pinInput
@@ -748,7 +748,7 @@ fun AboutSheet(
                                 },
                                 confirmButton = {
                                     TextButton(onClick = {
-                                        if (pinInput == newPinFirst) {
+                                        if (pinInput.length in 4..6 && pinInput == newPinFirst) {
                                             AppLockPreferenceManager.savePin(pinInput)
                                             AppLockPreferenceManager.setEnabled(true)
                                             appLockEnabled = true
@@ -941,7 +941,7 @@ fun AboutSheet(
                                         statusIndicator = if (bleToggleState.isChecked) {
                                             {
                                                 val statusColor = if (bleRunning) {
-                                                    if (isDark) Color(0xFF00F5FF) else Color(0xFF248A3D)
+                                                    if (isDark) com.roman.zemzeme.ui.theme.HamtaSageLight else com.roman.zemzeme.ui.theme.HamtaSageDark
                                                 } else {
                                                     Color(0xFFFF9500)
                                                 }
@@ -977,130 +977,6 @@ fun AboutSheet(
                                 }
                             }
                             
-                        }
-                    }
-
-                    // Refresh Icon & Name
-                    item(key = "icon_switch") {
-                        Column(modifier = Modifier.padding(horizontal = 20.dp)) {
-                            Text(
-                                text = stringResource(R.string.icon_switch_section).uppercase(),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = colorScheme.onBackground.copy(alpha = 0.5f),
-                                letterSpacing = 0.5.sp,
-                                modifier = Modifier.padding(start = 16.dp, bottom = 8.dp)
-                            )
-                        }
-                        var pendingSwitch by remember {
-                            mutableStateOf<com.roman.zemzeme.iconswitch.IconSwitcher.SwitchResult?>(null)
-                        }
-
-                        Column(modifier = Modifier.padding(horizontal = 20.dp)) {
-                            Surface(
-                                modifier = Modifier.fillMaxWidth(),
-                                color = colorScheme.surface,
-                                shape = RoundedCornerShape(16.dp)
-                            ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clickable {
-                                            pendingSwitch = com.roman.zemzeme.iconswitch.IconSwitcher.pickNext(context)
-                                        }
-                                        .padding(16.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Filled.Refresh,
-                                        contentDescription = stringResource(R.string.icon_switch_title),
-                                        tint = colorScheme.primary,
-                                        modifier = Modifier.size(24.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(16.dp))
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = stringResource(R.string.icon_switch_title),
-                                            style = MaterialTheme.typography.bodyLarge.copy(
-                                                fontFamily = NunitoFontFamily,
-                                                fontWeight = FontWeight.SemiBold
-                                            ),
-                                            color = colorScheme.onSurface
-                                        )
-                                        Text(
-                                            text = stringResource(R.string.icon_switch_subtitle),
-                                            style = MaterialTheme.typography.bodySmall.copy(
-                                                fontFamily = NunitoFontFamily
-                                            ),
-                                            color = colorScheme.onSurface.copy(alpha = 0.6f)
-                                        )
-                                    }
-                                }
-                            }
-                        }
-
-                        if (pendingSwitch != null) {
-                            val result = pendingSwitch!!
-                            val iconResId = if (result.index == 1) {
-                                R.mipmap.ic_launcher
-                            } else {
-                                context.resources.getIdentifier(
-                                    "ic_icon_${result.index}", "mipmap", context.packageName
-                                )
-                            }
-                            AlertDialog(
-                                onDismissRequest = { pendingSwitch = null },
-                                icon = if (iconResId != 0) {
-                                    {
-                                        val drawable = androidx.core.content.ContextCompat.getDrawable(context, iconResId)
-                                        if (drawable != null) {
-                                            val bitmap = android.graphics.Bitmap.createBitmap(128, 128, android.graphics.Bitmap.Config.ARGB_8888)
-                                            val canvas = android.graphics.Canvas(bitmap)
-                                            drawable.setBounds(0, 0, 128, 128)
-                                            drawable.draw(canvas)
-                                            androidx.compose.foundation.Image(
-                                                bitmap = bitmap.asImageBitmap(),
-                                                contentDescription = result.name,
-                                                modifier = Modifier.size(64.dp)
-                                            )
-                                        }
-                                    }
-                                } else null,
-                                title = {
-                                    Text(
-                                        text = result.name,
-                                        style = MaterialTheme.typography.headlineSmall.copy(
-                                            fontFamily = NunitoFontFamily,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                    )
-                                },
-                                text = {
-                                    Text(
-                                        text = stringResource(R.string.icon_switch_confirm),
-                                        style = MaterialTheme.typography.bodyMedium.copy(
-                                            fontFamily = NunitoFontFamily
-                                        )
-                                    )
-                                },
-                                confirmButton = {
-                                    TextButton(onClick = {
-                                        com.roman.zemzeme.iconswitch.IconSwitcher.applySwitch(context, result.index)
-                                        pendingSwitch = null
-                                        android.widget.Toast.makeText(
-                                            context,
-                                            context.getString(R.string.icon_switch_toast),
-                                            android.widget.Toast.LENGTH_SHORT
-                                        ).show()
-                                    }) {
-                                        Text(stringResource(R.string.icon_switch_apply))
-                                    }
-                                },
-                                dismissButton = {
-                                    TextButton(onClick = { pendingSwitch = null }) {
-                                        Text(stringResource(android.R.string.cancel))
-                                    }
-                                }
-                            )
                         }
                     }
 
@@ -1232,7 +1108,7 @@ fun AboutSheet(
                                             {
                                                 val statusColor = when {
                                                     !isNetworkAvailable -> Color(0xFFFF3B30)
-                                                    p2pRunning -> if (isDark) Color(0xFF00F5FF) else Color(0xFF248A3D)
+                                                    p2pRunning -> if (isDark) com.roman.zemzeme.ui.theme.HamtaSageLight else com.roman.zemzeme.ui.theme.HamtaSageDark
                                                     p2pStatus == P2PNodeStatus.STARTING -> Color(0xFFFF9500)
                                                     else -> Color(0xFFFF3B30)
                                                 }
@@ -1290,7 +1166,7 @@ fun AboutSheet(
                                             {
                                                 val statusColor = when {
                                                     !isNetworkAvailable -> Color(0xFFFF3B30)
-                                                    effectiveNostrConnected -> if (isDark) Color(0xFF00F5FF) else Color(0xFF248A3D)
+                                                    effectiveNostrConnected -> if (isDark) com.roman.zemzeme.ui.theme.HamtaSageLight else com.roman.zemzeme.ui.theme.HamtaSageDark
                                                     else -> Color(0xFFFF9500)
                                                 }
                                                 Surface(
@@ -1335,7 +1211,7 @@ fun AboutSheet(
                                         statusIndicator = if (torMode == TorMode.ON) {
                                             {
                                                 val statusColor = when {
-                                                    torStatus.running && torStatus.bootstrapPercent >= 100 -> if (isDark) Color(0xFF00F5FF) else Color(0xFF248A3D)
+                                                    torStatus.running && torStatus.bootstrapPercent >= 100 -> if (isDark) com.roman.zemzeme.ui.theme.HamtaSageLight else com.roman.zemzeme.ui.theme.HamtaSageDark
                                                     torStatus.running -> Color(0xFFFF9500)
                                                     else -> Color(0xFFFF3B30)
                                                 }
@@ -1393,7 +1269,7 @@ fun AboutSheet(
                                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                                         ) {
                                             val statusColor = when {
-                                                torStatus.running && torStatus.bootstrapPercent >= 100 -> if (isDark) Color(0xFF00F5FF) else Color(0xFF248A3D)
+                                                torStatus.running && torStatus.bootstrapPercent >= 100 -> if (isDark) com.roman.zemzeme.ui.theme.HamtaSageLight else com.roman.zemzeme.ui.theme.HamtaSageDark
                                                 torStatus.running -> Color(0xFFFF9500)
                                                 else -> Color(0xFFFF3B30)
                                             }

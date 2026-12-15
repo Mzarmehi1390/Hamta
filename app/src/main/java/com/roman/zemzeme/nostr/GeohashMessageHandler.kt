@@ -27,12 +27,6 @@ class GeohashMessageHandler(
 ) {
     companion object {
         private const val TAG = "GeohashMessageHandler"
-
-        private fun decodeBase64Url(input: String): ByteArray? = try {
-            val padded = input.replace("-", "+").replace("_", "/")
-                .let { it + "=".repeat((4 - it.length % 4) % 4) }
-            android.util.Base64.decode(padded, android.util.Base64.DEFAULT)
-        } catch (_: Exception) { null }
     }
 
     // Simple event deduplication
@@ -105,31 +99,39 @@ class GeohashMessageHandler(
 
                 val senderName = repo.displayNameForNostrPubkeyUI(event.pubkey)
 
-                // Media transfer embedded as bitchat1:<base64url> in event content
-                if (event.content.startsWith("bitchat1:")) {
-                    val b64 = event.content.removePrefix("bitchat1:")
-                    val fileBytes = decodeBase64Url(b64)
-                    if (fileBytes != null) {
-                        val filePacket = com.roman.zemzeme.model.ZemzemeFilePacket.decode(fileBytes)
-                        if (filePacket != null) {
-                            val savedPath = com.roman.zemzeme.features.file.FileUtils.saveIncomingFile(application, filePacket)
-                            val msgType = com.roman.zemzeme.features.file.FileUtils.messageTypeForMime(filePacket.mimeType)
-                            val mediaMsg = ZemzemeMessage(
-                                id = event.id,
-                                sender = senderName,
-                                content = savedPath,
-                                type = msgType,
-                                timestamp = Date(event.createdAt * 1000L),
-                                isRelay = false,
-                                originalSender = repo.displayNameForNostrPubkey(event.pubkey),
-                                senderPeerID = "nostr:${event.pubkey.take(8)}",
-                                channel = "#$subscribedGeohash"
-                            )
-                            withContext(Dispatchers.Main) { messageManager.addChannelMessage("geo:$subscribedGeohash", mediaMsg) }
-                            return@launch
+                // Media transfer embedded as bitchat1: (single) or bitchat1c: (chunks)
+                val mediaCodec = com.roman.zemzeme.features.media.MediaChunkCodec
+                if (event.content.startsWith(mediaCodec.SINGLE_PREFIX) ||
+                    event.content.startsWith(mediaCodec.CHUNK_PREFIX)) {
+                    when (val decoded = mediaCodec.decodeOrReassemble(event.content)) {
+                        is mediaCodec.DecodeResult.Complete -> {
+                            val filePacket = com.roman.zemzeme.model.ZemzemeFilePacket.decode(decoded.bytes)
+                            if (filePacket != null) {
+                                val savedPath = com.roman.zemzeme.features.file.FileUtils.saveIncomingFile(application, filePacket)
+                                val msgType = com.roman.zemzeme.features.file.FileUtils.messageTypeForMime(filePacket.mimeType)
+                                val mediaMsg = ZemzemeMessage(
+                                    id = event.id,
+                                    sender = senderName,
+                                    content = savedPath,
+                                    type = msgType,
+                                    timestamp = Date(event.createdAt * 1000L),
+                                    isRelay = false,
+                                    originalSender = repo.displayNameForNostrPubkey(event.pubkey),
+                                    senderPeerID = "nostr:${event.pubkey.take(8)}",
+                                    channel = "#$subscribedGeohash"
+                                )
+                                withContext(Dispatchers.Main) { messageManager.addChannelMessage("geo:$subscribedGeohash", mediaMsg) }
+                            } else {
+                                Log.w(TAG, "Failed to decode geohash media event ${event.id.take(8)}")
+                            }
+                        }
+                        is mediaCodec.DecodeResult.Pending -> {
+                            Log.d(TAG, "Geohash media chunk received, waiting for remaining chunks")
+                        }
+                        is mediaCodec.DecodeResult.Invalid -> {
+                            Log.w(TAG, "Invalid geohash media event ${event.id.take(8)}")
                         }
                     }
-                    Log.w(TAG, "Failed to decode geohash media event ${event.id.take(8)}")
                     return@launch
                 }
 

@@ -156,6 +156,10 @@ class P2PLibraryRepository(
     }
 
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
+
+    // Invoked when the default network becomes available again (e.g. after reconnect)
+    @Volatile
+    var onNetworkAvailable: (() -> Unit)? = null
     
     // State flows
     private val _nodeStatus = MutableStateFlow(P2PNodeStatus.STOPPED)
@@ -1126,6 +1130,23 @@ class P2PLibraryRepository(
                 scope.launch {
                     configureAndroidDNSForNetwork(network)
                     updateMeteredModeForNetwork(network)
+                    // Give the new network a moment, then refresh DHT routes and re-announce so
+                    // peers can be found again quickly after a disconnect/reconnect.
+                    delay(300)
+                    val currentNode = node
+                    if (_nodeStatus.value == P2PNodeStatus.RUNNING && currentNode != null) {
+                        try {
+                            currentNode.refreshDHT()
+                            currentNode.announce()
+                        } catch (e: Exception) {
+                            Log.w(TAG, "Failed to refresh DHT on network available: ${e.message}")
+                        }
+                    }
+                    try {
+                        onNetworkAvailable?.invoke()
+                    } catch (e: Exception) {
+                        Log.w(TAG, "onNetworkAvailable callback failed: ${e.message}")
+                    }
                 }
             }
 

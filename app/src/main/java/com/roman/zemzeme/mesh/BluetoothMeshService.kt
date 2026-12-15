@@ -1,7 +1,12 @@
 package com.roman.zemzeme.mesh
 
+import android.bluetooth.BluetoothAdapter
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.util.Log
+import androidx.core.content.ContextCompat
 import com.roman.zemzeme.crypto.EncryptionService
 import com.roman.zemzeme.model.ZemzemeMessage
 import com.roman.zemzeme.protocol.MessagePadding
@@ -99,6 +104,22 @@ class BluetoothMeshService(private val context: Context) {
     @Volatile
     private var bleTransportRunning = false
 
+    private var bluetoothStateReceiverRegistered = false
+    private val bluetoothStateReceiver = object : BroadcastReceiver() {
+        override fun onReceive(ctx: Context?, intent: Intent?) {
+            if (intent?.action != BluetoothAdapter.ACTION_STATE_CHANGED) return
+            val state = intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, BluetoothAdapter.ERROR)
+            val enabled = when (state) {
+                BluetoothAdapter.STATE_ON -> true
+                BluetoothAdapter.STATE_TURNING_OFF, BluetoothAdapter.STATE_OFF -> false
+                else -> return
+            }
+            serviceScope.launch {
+                handleBluetoothAdapterStateChanged(enabled)
+            }
+        }
+    }
+
     @Volatile
     private var desiredTransportToggles: P2PConfig.TransportToggles = p2pConfig.getTransportToggles()
 
@@ -187,6 +208,30 @@ class BluetoothMeshService(private val context: Context) {
         }
         
         Log.d(TAG, "Delegates set up; GossipSyncManager initialized")
+        registerBluetoothStateReceiver()
+    }
+
+    private fun registerBluetoothStateReceiver() {
+        if (bluetoothStateReceiverRegistered) return
+        try {
+            ContextCompat.registerReceiver(
+                context.applicationContext,
+                bluetoothStateReceiver,
+                IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED),
+                ContextCompat.RECEIVER_NOT_EXPORTED
+            )
+            bluetoothStateReceiverRegistered = true
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to register Bluetooth state receiver: ${e.message}")
+        }
+    }
+
+    private fun unregisterBluetoothStateReceiver() {
+        if (!bluetoothStateReceiverRegistered) return
+        try {
+            context.applicationContext.unregisterReceiver(bluetoothStateReceiver)
+        } catch (_: Exception) { }
+        bluetoothStateReceiverRegistered = false
     }
     
     /**
@@ -268,7 +313,11 @@ class BluetoothMeshService(private val context: Context) {
         val p2pShouldRun = target.p2pEnabled && p2pConfig.autoStart
         val p2pRunning = isP2PEnabledAtRuntime()
 
-        val bleConverged = if (target.bleEnabled) bleTransportRunning else !bleTransportRunning
+        val bleConverged = if (target.bleEnabled) {
+            bleTransportRunning && connectionManager.isRunning()
+        } else {
+            !bleTransportRunning
+        }
         val p2pConverged = if (p2pShouldRun) p2pRunning else !p2pRunning
         val nostrConverged = com.roman.zemzeme.nostr.NostrRelayManager.isEnabled == target.nostrEnabled
 
@@ -321,7 +370,14 @@ class BluetoothMeshService(private val context: Context) {
             return false
         }
         if (bleTransportRunning) {
-            return true
+            if (connectionManager.isRunning()) {
+                return true
+            }
+            // Underlying managers were stopped without a full transport stop; recover cleanly
+            Log.w(TAG, "BLE transport marked running but connection manager stopped; restarting")
+            stopPeriodicBroadcastAnnounce()
+            runCatching { gossipSyncManager.stop() }
+            bleTransportRunning = false
         }
 
         val started = connectionManager.startServices()
@@ -335,6 +391,36 @@ class BluetoothMeshService(private val context: Context) {
             Log.w(TAG, "BLE transport failed to start (Bluetooth may be unavailable)")
         }
         return started
+    }
+
+    private suspend fun handleBluetoothAdapterStateChanged(enabled: Boolean) = withContext(Dispatchers.IO) {
+        transportMutationLock.withLock {
+            if (terminated) return@withLock
+            Log.i(TAG, "Bluetooth adapter state changed: enabled=$enabled (bleTransportRunning=$bleTransportRunning)")
+
+            if (enabled) {
+                if (desiredTransportToggles.bleEnabled && p2pConfig.bleEnabled) {
+                    if (bleTransportRunning) {
+                        // Rebuild the BLE stack cleanly after the adapter came back up
+                        stopBleTransportLocked(sendLeave = false, cancelScope = false)
+                        delay(250)
+                    }
+                    if (startBleTransportLocked()) {
+                        sendBroadcastAnnounce()
+                    }
+                }
+            } else {
+                val wasRunning = bleTransportRunning
+                stopBleTransportLocked(sendLeave = false, cancelScope = false)
+                if (!wasRunning) {
+                    // Ensure any stale component state from before the adapter turned off is cleared
+                    connectionManager.stopServices(cancelScope = false)
+                }
+            }
+
+            updateActiveStateLocked(desiredTransportToggles)
+            publishTransportRuntimeStateLocked(isApplying = false)
+        }
     }
 
     private suspend fun stopBleTransportLocked(sendLeave: Boolean, cancelScope: Boolean) {
@@ -631,36 +717,89 @@ class BluetoothMeshService(private val context: Context) {
             
             // Callbacks
             override fun onMessageReceived(message: ZemzemeMessage) {
+                // Unwrap channel/mentions envelopes, decrypt password-protected
+                // channel payloads and handle channel metadata control packets.
+                val effectiveMessage = unwrapAndDecryptMessage(message) ?: return
                 // Always reflect into process-wide store so UI can hydrate after recreation
                 try {
                     when {
-                        message.isPrivate -> {
-                            val peer = message.senderPeerID ?: ""
-                            if (peer.isNotEmpty()) com.roman.zemzeme.services.AppStateStore.addPrivateMessage(peer, message)
+                        effectiveMessage.isPrivate -> {
+                            val peer = effectiveMessage.senderPeerID ?: ""
+                            if (peer.isNotEmpty()) com.roman.zemzeme.services.AppStateStore.addPrivateMessage(peer, effectiveMessage)
                         }
-                        message.channel != null -> {
-                            com.roman.zemzeme.services.AppStateStore.addChannelMessage(message.channel, message)
+                        effectiveMessage.channel != null -> {
+                            com.roman.zemzeme.services.AppStateStore.addChannelMessage(effectiveMessage.channel, effectiveMessage)
                         }
                         else -> {
-                            com.roman.zemzeme.services.AppStateStore.addPublicMessage(message)
+                            com.roman.zemzeme.services.AppStateStore.addPublicMessage(effectiveMessage)
                         }
                     }
                 } catch (_: Exception) { }
                 // And forward to UI delegate if attached
-                delegate?.didReceiveMessage(message)
+                delegate?.didReceiveMessage(effectiveMessage)
 
                 // If no UI delegate attached (app closed), show DM notification via service manager
-                if (delegate == null && message.isPrivate) {
+                if (delegate == null && effectiveMessage.isPrivate) {
                     try {
-                        val senderPeerID = message.senderPeerID
+                        val senderPeerID = effectiveMessage.senderPeerID
                         if (senderPeerID != null) {
                             val nick = try { peerManager.getPeerNickname(senderPeerID) } catch (_: Exception) { null } ?: senderPeerID
-                            val preview = com.roman.zemzeme.ui.NotificationTextUtils.buildPrivateMessagePreview(message)
+                            val preview = com.roman.zemzeme.ui.NotificationTextUtils.buildPrivateMessagePreview(effectiveMessage)
                             serviceNotificationManager.setAppBackgroundState(true)
                             serviceNotificationManager.showPrivateMessageNotification(senderPeerID, nick, preview)
                         }
                     } catch (_: Exception) { }
                 }
+            }
+
+            /**
+             * Returns the message ready for storage/UI, or null when the packet is
+             * an internal control message that should not appear in any timeline.
+             */
+            fun unwrapAndDecryptMessage(message: ZemzemeMessage): ZemzemeMessage? {
+                if (message.isPrivate) return message
+
+                var raw = message.content
+                var channel = message.channel
+                var mentions = message.mentions
+
+                // Channel metadata control packet (password-protected announcement)
+                com.roman.zemzeme.ui.ChannelManager.parseChannelMetaPayload(raw)?.let { (ch, commitment) ->
+                    delegate?.onChannelMetadataReceived(ch, commitment)
+                    return null
+                }
+
+                // Outer envelope carrying channel + mentions
+                com.roman.zemzeme.ui.ChannelManager.parseMessageEnvelope(raw)?.let { env ->
+                    raw = env.content
+                    if (!env.channel.isNullOrBlank()) channel = env.channel
+                    if (env.mentions.isNotEmpty()) mentions = env.mentions
+                }
+
+                // Encrypted password-protected channel payload
+                if (raw.startsWith(com.roman.zemzeme.ui.ChannelManager.ENCRYPTED_WIRE_PREFIX)) {
+                    val parsed = com.roman.zemzeme.ui.ChannelManager.parseEncryptedWirePayload(raw)
+                    if (parsed != null) {
+                        val effectiveChannel = parsed.first.ifBlank { channel ?: "" }
+                        if (effectiveChannel.isNotBlank()) channel = effectiveChannel
+                        val plain = try {
+                            decryptChannelMessage(parsed.second, effectiveChannel)
+                        } catch (_: Exception) {
+                            null
+                        }
+                        raw = if (plain != null) {
+                            plain
+                        } else {
+                            if (effectiveChannel.isNotBlank()) {
+                                // Let the UI mark this channel as password-protected
+                                delegate?.onChannelMetadataReceived(effectiveChannel, "")
+                            }
+                            "[encrypted message]"
+                        }
+                    }
+                }
+
+                return message.copy(channel = channel, mentions = mentions, content = raw)
             }
             
             override fun onChannelLeave(channel: String, fromPeer: String) {
@@ -707,8 +846,8 @@ class BluetoothMeshService(private val context: Context) {
                 return SpecialRecipients.BROADCAST
             }
             
-            override fun handleNoiseHandshake(routed: RoutedPacket): Boolean {
-                return runBlocking { securityManager.handleNoiseHandshake(routed) }
+            override suspend fun handleNoiseHandshake(routed: RoutedPacket): Boolean {
+                return securityManager.handleNoiseHandshake(routed)
             }
             
             override fun handleNoiseEncrypted(routed: RoutedPacket) {
@@ -965,6 +1104,7 @@ class BluetoothMeshService(private val context: Context) {
         }
 
         Log.i(TAG, "Stopping Bluetooth mesh service")
+        unregisterBluetoothStateReceiver()
 
         serviceScope.launch {
             transportMutationLock.withLock {
@@ -1008,7 +1148,15 @@ class BluetoothMeshService(private val context: Context) {
      */
     fun sendMessage(content: String, mentions: List<String> = emptyList(), channel: String? = null) {
         if (content.isEmpty()) return
-        
+
+        // Carry channel + mentions on the wire so receivers can route messages into
+        // the right channel and trigger mention notifications.
+        val wireContent = com.roman.zemzeme.ui.ChannelManager.wrapMessageEnvelope(
+            content = content,
+            channel = channel,
+            mentions = mentions
+        )
+
         serviceScope.launch {
             val packet = ZemzemePacket(
                 version = 1u,
@@ -1016,7 +1164,7 @@ class BluetoothMeshService(private val context: Context) {
                 senderID = hexStringToByteArray(myPeerID),
                 recipientID = SpecialRecipients.BROADCAST,
                 timestamp = System.currentTimeMillis().toULong(),
-                payload = content.toByteArray(Charsets.UTF_8),
+                payload = wireContent.toByteArray(Charsets.UTF_8),
                 signature = null,
                 ttl = MAX_TTL
             )
@@ -1734,5 +1882,8 @@ interface BluetoothMeshDelegate {
     fun decryptChannelMessage(encryptedContent: ByteArray, channel: String): String?
     fun getNickname(): String?
     fun isFavorite(peerID: String): Boolean
+    /** Called when a channel announces itself as password-protected (or an encrypted
+     *  channel message is seen without a key). Default no-op for older delegates. */
+    fun onChannelMetadataReceived(channel: String, keyCommitment: String) {}
     // registerPeerPublicKey REMOVED - fingerprints now handled centrally in PeerManager
 }

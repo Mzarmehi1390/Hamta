@@ -241,6 +241,11 @@ class MeshDelegateHandler(
     override fun decryptChannelMessage(encryptedContent: ByteArray, channel: String): String? {
         return channelManager.decryptChannelMessage(encryptedContent, channel)
     }
+
+    override fun onChannelMetadataReceived(channel: String, keyCommitment: String) {
+        // Remember that this channel requires a password so joining prompts for it
+        channelManager.markChannelProtected(channel)
+    }
     
     override fun getNickname(): String? = state.getNicknameValue()
     

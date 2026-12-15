@@ -11,6 +11,7 @@ import android.util.Log
 import com.roman.zemzeme.protocol.ZemzemePacket
 import com.roman.zemzeme.util.AppConstants
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.*
@@ -42,6 +43,9 @@ class BluetoothGattServerManager(
     private var gattServer: BluetoothGattServer? = null
     private var characteristic: BluetoothGattCharacteristic? = null
     private var advertiseCallback: AdvertiseCallback? = null
+    private var advertiseRetryJob: Job? = null
+    private var advertising = false
+    private var advertiseRetryAttempts = 0
     
     // State management
     private var isActive = false
@@ -103,6 +107,8 @@ class BluetoothGattServerManager(
      * Stop GATT server
      */
     fun stop() {
+        advertiseRetryJob?.cancel()
+        advertiseRetryJob = null
         if (!isActive) {
             // Idempotent stop
             stopAdvertising()
@@ -149,7 +155,7 @@ class BluetoothGattServerManager(
      * Setup GATT server with proper sequencing
      */
     @Suppress("DEPRECATION")
-    private fun setupGattServer() {
+    private suspend fun setupGattServer() {
         if (!permissionManager.hasBluetoothPermissions()) return
         
         val serverCallback = object : BluetoothGattServerCallback() {
@@ -280,8 +286,8 @@ class BluetoothGattServerManager(
             }
         }
         
-        // Small delay to ensure cleanup is complete
-        Thread.sleep(100)
+        // Small delay to ensure cleanup is complete (without blocking a thread)
+        delay(100)
         
         if (!isActive) {
             Log.d(TAG, "Service inactive, skipping GATT server creation")
@@ -371,9 +377,22 @@ class BluetoothGattServerManager(
             .setIncludeTxPowerLevel(false)
             .setIncludeDeviceName(false)
             .build()
+
+        // Cancel any pending retry and stop the previous callback directly (without cancelling
+        // a retry that may currently be running this method)
+        val previousCallback = advertiseCallback
+        advertiseCallback = null
+        advertiseRetryJob?.cancel()
+        advertiseRetryJob = null
+        previousCallback?.let { cb ->
+            try { bleAdvertiser.stopAdvertising(cb) } catch (_: Exception) { }
+        }
+        advertising = false
         
         advertiseCallback = object : AdvertiseCallback() {
             override fun onStartSuccess(settingsInEffect: AdvertiseSettings) {
+                advertising = true
+                advertiseRetryAttempts = 0
                 val mode = try {
                     powerManager.getPowerInfo().split("Current Mode: ")[1].split("\n")[0]
                 } catch (_: Exception) { "unknown" }
@@ -381,7 +400,20 @@ class BluetoothGattServerManager(
             }
             
             override fun onStartFailure(errorCode: Int) {
+                advertising = false
                 Log.e(TAG, "Advertising failed: $errorCode")
+                when (errorCode) {
+                    AdvertiseCallback.ADVERTISE_FAILED_DATA_TOO_LARGE,
+                    AdvertiseCallback.ADVERTISE_FAILED_FEATURE_UNSUPPORTED -> {
+                        Log.e(TAG, "Advertising not supported with current payload; not retrying")
+                    }
+                    AdvertiseCallback.ADVERTISE_FAILED_ALREADY_STARTED -> scheduleAdvertisingRetry(250L)
+                    AdvertiseCallback.ADVERTISE_FAILED_TOO_MANY_ADVERTISERS -> scheduleAdvertisingRetry(2000L)
+                    else -> {
+                        val delayMs = (1000L * advertiseRetryAttempts.coerceAtLeast(1)).coerceIn(1000L, 5000L)
+                        scheduleAdvertisingRetry(delayMs)
+                    }
+                }
             }
         }
         
@@ -391,6 +423,20 @@ class BluetoothGattServerManager(
             Log.e(TAG, "SecurityException starting advertising (missing permission?): ${se.message}")
         } catch (e: Exception) {
             Log.e(TAG, "Exception starting advertising: ${e.message}")
+            scheduleAdvertisingRetry(2000L)
+        }
+    }
+
+    private fun scheduleAdvertisingRetry(delayMs: Long) {
+        val enabled = try { com.roman.zemzeme.ui.debug.DebugSettingsManager.getInstance().gattServerEnabled.value } catch (_: Exception) { true }
+        if (!isActive || !enabled) return
+        advertiseRetryAttempts++
+        advertiseRetryJob?.cancel()
+        advertiseRetryJob = connectionScope.launch {
+            delay(delayMs)
+            if (isActive && !advertising) {
+                startAdvertising()
+            }
         }
     }
     
@@ -399,9 +445,14 @@ class BluetoothGattServerManager(
      */
     @Suppress("DEPRECATION")
     private fun stopAdvertising() {
+        advertiseRetryJob?.cancel()
+        advertiseRetryJob = null
+        advertising = false
+        val callback = advertiseCallback
+        advertiseCallback = null
         if (!permissionManager.hasBluetoothPermissions() || bleAdvertiser == null) return
         try {
-            advertiseCallback?.let { cb -> bleAdvertiser.stopAdvertising(cb) }
+            callback?.let { cb -> bleAdvertiser.stopAdvertising(cb) }
         } catch (e: Exception) {
             Log.w(TAG, "Error stopping advertising: ${e.message}")
         }
@@ -420,7 +471,7 @@ class BluetoothGattServerManager(
 
         connectionScope.launch {
             stopAdvertising()
-            delay(100)
+            delay(150)
             startAdvertising()
         }
     }

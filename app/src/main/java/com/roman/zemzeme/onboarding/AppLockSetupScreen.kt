@@ -277,12 +277,13 @@ fun AppLockSetupScreen(
 
                     Spacer(Modifier.weight(1f))
 
-                    // 6 PIN dots
+                    // PIN dots (6 slots while choosing a 4–6 digit PIN, exact length on confirm)
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(16.dp),
                         modifier = Modifier.padding(bottom = 12.dp)
                     ) {
-                        repeat(6) { i ->
+                        val dotCount = if (isConfirm) firstPin.length.coerceAtLeast(1) else 6
+                        repeat(dotCount) { i ->
                             val filled = i < enteredPin.length
                             Box(
                                 modifier = Modifier
@@ -312,29 +313,49 @@ fun AppLockSetupScreen(
                         }
                     }
 
+                    // "Continue" lets 4–5 digit PINs be confirmed (6 digits auto-advance)
+                    Box(modifier = Modifier.height(36.dp), contentAlignment = Alignment.Center) {
+                        if (!isConfirm && enteredPin.length in 4..5) {
+                            TextButton(
+                                onClick = {
+                                    firstPin = enteredPin
+                                    enteredPin = ""
+                                    pinError = null
+                                    subStep = SetupSubStep.CONFIRM_PIN
+                                }
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.app_lock_continue),
+                                    color = colorScheme.primary,
+                                    fontFamily = NunitoFontFamily,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                        }
+                    }
+
                     Spacer(Modifier.weight(1f))
 
                     // Numpad
                     SetupNumpad(
                         onDigit = { digit ->
-                            if (enteredPin.length < 6) {
+                            val maxLen = if (isConfirm) firstPin.length else 6
+                            if (enteredPin.length < maxLen) {
                                 enteredPin += digit
                                 pinError = null
-                                if (enteredPin.length == 6) {
-                                    if (isConfirm) {
-                                        if (enteredPin == firstPin) {
-                                            AppLockPreferenceManager.savePin(enteredPin)
-                                            AppLockPreferenceManager.setEnabled(true)
-                                            onComplete()
-                                        } else {
-                                            pinError = errMismatch
-                                            enteredPin = ""
-                                        }
+                                if (isConfirm && enteredPin.length == firstPin.length) {
+                                    if (enteredPin == firstPin) {
+                                        AppLockPreferenceManager.savePin(enteredPin)
+                                        AppLockPreferenceManager.setEnabled(true)
+                                        onComplete()
                                     } else {
-                                        firstPin = enteredPin
+                                        pinError = errMismatch
                                         enteredPin = ""
-                                        subStep = SetupSubStep.CONFIRM_PIN
                                     }
+                                } else if (!isConfirm && enteredPin.length == 6) {
+                                    firstPin = enteredPin
+                                    enteredPin = ""
+                                    subStep = SetupSubStep.CONFIRM_PIN
                                 }
                             }
                         },

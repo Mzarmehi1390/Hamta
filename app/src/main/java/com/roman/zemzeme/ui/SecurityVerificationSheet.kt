@@ -187,10 +187,10 @@ private fun buildStatusInfo(
         else -> Icons.Outlined.NoEncryption
     }
     val tint = when {
-        isVerified -> Color(0xFF00F5FF)
+        isVerified -> com.roman.zemzeme.ui.theme.HamtaSageLight
         sessionState == "failed" -> Color(0xFFFF3B30)
         sessionState == "handshaking" -> Color(0xFFFF9500)
-        sessionState == "established" -> Color(0xFF00F5FF)
+        sessionState == "established" -> com.roman.zemzeme.ui.theme.HamtaSageLight
         else -> accent.copy(alpha = 0.6f)
     }
     return SecurityStatusInfo(text, icon, tint)
@@ -267,9 +267,9 @@ private fun SecurityVerificationActions(
     if (isVerified) {
         VerificationStatusRow(
             icon = Icons.Filled.Verified,
-            iconTint = Color(0xFF00F5FF),
+            iconTint = com.roman.zemzeme.ui.theme.HamtaSageLight,
             text = stringResource(R.string.fingerprint_verified_label),
-            textTint = Color(0xFF00F5FF)
+            textTint = com.roman.zemzeme.ui.theme.HamtaSageLight
         )
         Text(
             text = stringResource(R.string.fingerprint_verified_message),

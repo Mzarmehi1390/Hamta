@@ -63,7 +63,7 @@ fun TorStatusDot(
     if (torStatus.mode != TorMode.OFF) {
         val dotColor = when {
             torStatus.running && torStatus.bootstrapPercent < 100 -> Color(0xFFFF9500) // Orange - bootstrapping
-            torStatus.running && torStatus.bootstrapPercent >= 100 -> Color(0xFF00F5FF) // Green - connected
+            torStatus.running && torStatus.bootstrapPercent >= 100 -> com.roman.zemzeme.ui.theme.HamtaSageLight // Green - connected
             else -> Color.Red // Red - error/disconnected
         }
         Canvas(
@@ -176,7 +176,7 @@ fun P2PConnectionDot(
 ) {
     val dotColor = when (connectionState) {
         TopicConnectionState.CONNECTING -> Color(0xFFFF9500) // Orange
-        TopicConnectionState.CONNECTED -> Color(0xFF00F5FF) // Green
+        TopicConnectionState.CONNECTED -> com.roman.zemzeme.ui.theme.HamtaSageLight // Green
         TopicConnectionState.NO_PEERS -> Color(0xFFFF9500)
         TopicConnectionState.ERROR -> Color.Red
     }

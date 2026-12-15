@@ -62,6 +62,7 @@ import com.roman.zemzeme.ui.theme.extendedColors
  * Extracted from ChatScreen.kt for better organization
  */
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun MessagesList(
     messages: List<ZemzemeMessage>,
@@ -126,6 +127,7 @@ fun MessagesList(
             items = messages.asReversed(),
             key = { it.id }
         ) { message ->
+            Box(modifier = Modifier.animateItem()) {
                 MessageItem(
                     message = message,
                     messages = messages,
@@ -136,6 +138,7 @@ fun MessagesList(
                     onCancelTransfer = onCancelTransfer,
                     onImageClick = onImageClick
                 )
+            }
         }
     }
 }

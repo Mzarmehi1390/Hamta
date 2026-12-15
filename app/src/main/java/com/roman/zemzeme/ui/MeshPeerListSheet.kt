@@ -696,7 +696,7 @@ private fun PeerItem(
                     imageVector = Icons.Filled.Verified,
                     contentDescription = null,
                     modifier = Modifier.size(14.dp),
-                    tint = Color(0xFF00F5FF) // iOS Green
+                    tint = com.roman.zemzeme.ui.theme.HamtaSageLight // theme success color
                 )
             }
 

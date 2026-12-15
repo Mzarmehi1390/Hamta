@@ -728,6 +728,12 @@ class NostrRelayManager private constructor() {
                     
                     // DEDUPLICATION: Check if we've already processed this event
                     val wasProcessed = eventDeduplicator.processEvent(response.event) { event ->
+                        // Relays are untrusted: every event must carry a valid BIP-340
+                        // signature for the pubkey it claims to come from.
+                        if (!event.isValidSignature()) {
+                            Log.w(TAG, "🚫 Dropping event ${event.id.take(16)}... from $relayUrl: invalid signature")
+                            return@processEvent
+                        }
                         // Only log non-gift-wrap events to reduce noise
                         if (event.kind != NostrKind.GIFT_WRAP) {
                             val originGeo = activeSubscriptions[response.subscriptionId]?.originGeohash
