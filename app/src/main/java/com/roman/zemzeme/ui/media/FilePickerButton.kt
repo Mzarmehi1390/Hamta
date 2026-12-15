@@ -17,6 +17,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import com.roman.zemzeme.R
 import com.roman.zemzeme.features.file.FileUtils
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
+import com.roman.zemzeme.ui.theme.ClayIconButton
+import com.roman.zemzeme.ui.theme.FaIcon
+import com.roman.zemzeme.ui.theme.FaIcons
 
 @Composable
 fun FilePickerButton(
@@ -37,18 +42,22 @@ fun FilePickerButton(
         }
     }
 
-    IconButton(
+    ClayIconButton(
         onClick = {
             // Allow any MIME type; user asked to choose between image or file at higher level UI
             filePicker.launch(arrayOf("*/*"))
         },
-        modifier = modifier.size(32.dp)
+        modifier = modifier,
+        size = 40.dp,
+        shape = CircleShape,
+        containerColor = MaterialTheme.colorScheme.surface,
+        contentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f)
     ) {
-        Icon(
-            imageVector = Icons.Filled.Attachment,
+        FaIcon(
+            glyph = FaIcons.Paperclip,
             contentDescription = stringResource(R.string.cd_pick_file),
-            tint = Color.Gray,
-            modifier = Modifier.size(20.dp).rotate(90f)
+            size = 18.dp,
+            tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f)
         )
     }
 }

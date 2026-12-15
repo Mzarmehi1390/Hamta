@@ -38,6 +38,8 @@ import com.roman.zemzeme.onboarding.NetworkStatus
 import com.roman.zemzeme.onboarding.NetworkStatusManager
 import com.roman.zemzeme.ui.media.FullScreenImageViewer
 import com.roman.zemzeme.ui.theme.extendedColors
+import com.roman.zemzeme.ui.theme.FaIcon
+import com.roman.zemzeme.ui.theme.FaIcons
 
 /**
  * Main ChatScreen - REFACTORED to use component-based architecture
@@ -322,9 +324,11 @@ fun ChatScreen(viewModel: ChatViewModel, isBluetoothEnabled: Boolean = true, onB
                 containerColor = colorScheme.background,
                 contentColor = colorScheme.primary
             ) {
-                Icon(
-                    imageVector = Icons.Filled.ArrowDownward,
-                    contentDescription = stringResource(com.roman.zemzeme.R.string.cd_scroll_to_bottom)
+                FaIcon(
+                    glyph = FaIcons.ArrowDown,
+                    contentDescription = stringResource(com.roman.zemzeme.R.string.cd_scroll_to_bottom),
+                    tint = colorScheme.primary,
+                    size = 18.dp
                 )
             }
         }
@@ -424,11 +428,11 @@ private fun BleMeshBanner(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Icon(
-                imageVector = Icons.Filled.BluetoothDisabled,
+            FaIcon(
+                glyph = FaIcons.Bluetooth,
                 contentDescription = null,
                 tint = bannerColor,
-                modifier = Modifier.size(16.dp)
+                size = 16.dp
             )
             Text(
                 text = bannerText,
@@ -480,7 +484,7 @@ private fun NetworkBanner(
     val context = LocalContext.current
 
     val bannerText: String
-    val bannerIcon: androidx.compose.ui.graphics.vector.ImageVector
+    val bannerIcon: String
     val onActionClick: () -> Unit
     val bannerColor: Color
 
@@ -489,14 +493,14 @@ private fun NetworkBanner(
         !isP2PEnabled && !isNostrEnabled -> {
             bannerColor = MaterialTheme.extendedColors.solarOrange
             bannerText = stringResource(com.roman.zemzeme.R.string.network_banner_transports_disabled)
-            bannerIcon = Icons.Filled.CloudOff
+            bannerIcon = FaIcons.Ban
             onActionClick = onOpenAppSettings
         }
         // Airplane mode on — error tone, open airplane mode settings directly
         isAirplaneModeOn -> {
             bannerColor = MaterialTheme.colorScheme.error
             bannerText = stringResource(com.roman.zemzeme.R.string.network_banner_airplane_mode)
-            bannerIcon = Icons.Filled.AirplanemodeActive
+            bannerIcon = FaIcons.Plane
             onActionClick = {
                 try {
                     context.startActivity(Intent(Settings.ACTION_AIRPLANE_MODE_SETTINGS))
@@ -509,7 +513,7 @@ private fun NetworkBanner(
         networkStatus == NetworkStatus.DISCONNECTED -> {
             bannerColor = MaterialTheme.colorScheme.error
             bannerText = stringResource(com.roman.zemzeme.R.string.network_banner_disconnected)
-            bannerIcon = Icons.Filled.WifiOff
+            bannerIcon = FaIcons.Wifi
             onActionClick = {
                 try {
                     context.startActivity(Intent(android.provider.Settings.Panel.ACTION_INTERNET_CONNECTIVITY))
@@ -522,7 +526,7 @@ private fun NetworkBanner(
         else -> {
             bannerColor = MaterialTheme.colorScheme.error
             bannerText = stringResource(com.roman.zemzeme.R.string.network_banner_no_internet)
-            bannerIcon = Icons.Filled.WifiOff
+            bannerIcon = FaIcons.Wifi
             onActionClick = {
                 try {
                     context.startActivity(Intent(android.provider.Settings.Panel.ACTION_INTERNET_CONNECTIVITY))
@@ -544,11 +548,11 @@ private fun NetworkBanner(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Icon(
-                imageVector = bannerIcon,
+            FaIcon(
+                glyph = bannerIcon,
                 contentDescription = null,
                 tint = bannerColor,
-                modifier = Modifier.size(16.dp)
+                size = 16.dp
             )
             Text(
                 text = bannerText,

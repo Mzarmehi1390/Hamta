@@ -42,6 +42,8 @@ import com.roman.zemzeme.ui.media.VoiceNotePlayer
 import androidx.compose.material3.Icon
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import com.roman.zemzeme.ui.theme.FaIcon
+import com.roman.zemzeme.ui.theme.FaIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.CircleShape
@@ -618,11 +620,11 @@ private fun RenderFileMessage(
                         .clickable { onCancelTransfer?.invoke(message) },
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        imageVector = Icons.Filled.Close,
+                    FaIcon(
+                        glyph = FaIcons.Close,
                         contentDescription = stringResource(R.string.cd_cancel),
                         tint = MaterialTheme.colorScheme.surface,
-                        modifier = Modifier.size(14.dp)
+                        size = 12.dp
                     )
                 }
             }
@@ -775,7 +777,7 @@ private fun RenderFileMessage(
                                     .clickable { onCancelTransfer?.invoke(message) },
                                 contentAlignment = Alignment.Center
                             ) {
-                                Icon(imageVector = Icons.Filled.Close, contentDescription = stringResource(R.string.cd_cancel), tint = Color.White, modifier = Modifier.size(14.dp))
+                                FaIcon(glyph = FaIcons.Close, contentDescription = stringResource(R.string.cd_cancel), tint = Color.White, size = 12.dp)
                             }
                         }
                     } else {

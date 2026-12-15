@@ -33,6 +33,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.roman.zemzeme.ui.theme.ClayIconButton
+import com.roman.zemzeme.ui.theme.FaIcon
+import com.roman.zemzeme.ui.theme.FaIcons
+import com.roman.zemzeme.ui.theme.ZemzemeShapes
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import com.roman.zemzeme.R
 import com.roman.zemzeme.core.ui.utils.singleOrTripleClickable
 import com.roman.zemzeme.geohash.ChannelID
@@ -381,11 +387,11 @@ private fun ChannelHeader(
                 onClick = onBackClick,
                 size = 40.dp
             ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                FaIcon(
+                    glyph = FaIcons.ArrowLeft,
                     contentDescription = stringResource(R.string.back),
-                    modifier = Modifier.size(22.dp),
-                    tint = colorScheme.primary
+                    tint = colorScheme.primary,
+                    size = 18.dp
                 )
             }
 
@@ -486,11 +492,11 @@ private fun MainHeader(
                 onClick = onBackToHome,
                 size = 40.dp
             ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                FaIcon(
+                    glyph = FaIcons.ArrowLeft,
                     contentDescription = stringResource(R.string.back),
-                    modifier = Modifier.size(22.dp),
-                    tint = colorScheme.primary
+                    tint = colorScheme.primary,
+                    size = 18.dp
                 )
             }
 
@@ -645,16 +651,17 @@ private fun LocationChannelsButton(
             // P2P refresh button (visible only on error)
             if (needsRefresh) {
                 Spacer(modifier = Modifier.width(4.dp))
-                Icon(
-                    imageVector = Icons.Default.Refresh,
+                FaIcon(
+                    glyph = FaIcons.ArrowsRotate,
                     contentDescription = stringResource(R.string.cd_refresh_p2p),
                     modifier = Modifier
-                        .size(22.dp)
+                        .clip(CircleShape)
                         .clickable {
                             Log.d("ChatHeader", "P2P refresh button clicked")
                             viewModel.refreshP2PConnection()
                         },
-                    tint = colorScheme.secondary // Orange to indicate action needed
+                    tint = colorScheme.secondary,
+                    size = 18.dp
                 )
             }
         }
@@ -665,13 +672,35 @@ private fun LocationChannelsButton(
             val topicState = p2pTopicStates[geohash]
             val people by viewModel.geohashPeople.collectAsStateWithLifecycle()
 
-            // Show geohash ID between title and connection indicator
-            Text(
-                text = stringResource(R.string.label_group_id_fmt, geohash),
-                fontSize = 11.sp,
-                fontFamily = NunitoFontFamily,
-                color = colorScheme.onSurface.copy(alpha = if (isDark) 0.6f else 0.45f)
-            )
+            // Show geohash ID between title and connection indicator.
+            // Tapping it copies the ID: it is the one string people need to share.
+            val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
+            val copiedLabel = stringResource(R.string.copied_to_clipboard)
+            val context = androidx.compose.ui.platform.LocalContext.current
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(ZemzemeShapes.ChipRadius))
+                    .clickable {
+                        clipboard.setText(androidx.compose.ui.text.AnnotatedString(geohash))
+                        android.widget.Toast.makeText(context, copiedLabel, android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                    .padding(horizontal = 2.dp, vertical = 2.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.label_group_id_fmt, geohash),
+                    fontSize = 11.sp,
+                    fontFamily = NunitoFontFamily,
+                    color = colorScheme.onSurface.copy(alpha = if (isDark) 0.6f else 0.45f)
+                )
+                Spacer(Modifier.width(4.dp))
+                FaIcon(
+                    glyph = FaIcons.Copy,
+                    contentDescription = stringResource(R.string.cd_copy_id),
+                    tint = colorScheme.primary.copy(alpha = 0.8f),
+                    size = 12.dp
+                )
+            }
 
             // Deduplicate: same peer can appear via P2P and Nostr
             val uniquePeerIds = people.map { it.id }.toSet()

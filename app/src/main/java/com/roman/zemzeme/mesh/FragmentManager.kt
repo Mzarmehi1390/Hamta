@@ -185,6 +185,13 @@ class FragmentManager {
             
             // iOS: incomingFragments[fragmentID]?[index] = Data(fragmentData)
             incomingFragments[fragmentIDString]?.put(fragmentPayload.index, fragmentPayload.data)
+
+            // Refresh the inactivity stamp on every fragment. A photo sent over
+            // BLE arrives as hundreds of fragments over many seconds; expiring the
+            // whole set 30 s after its first fragment silently dropped big images.
+            fragmentMetadata[fragmentIDString]?.let { (type, total, _) ->
+                fragmentMetadata[fragmentIDString] = Triple(type, total, System.currentTimeMillis())
+            }
             
             // iOS: if let fragments = incomingFragments[fragmentID], fragments.count == total
             val fragmentMap = incomingFragments[fragmentIDString]

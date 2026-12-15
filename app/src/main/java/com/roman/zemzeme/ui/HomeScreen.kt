@@ -74,6 +74,8 @@ import com.roman.zemzeme.ui.connectioninfo.ConnectionIndicatorFactory
 import com.roman.zemzeme.ui.theme.ZemzemeElevation
 import com.roman.zemzeme.ui.theme.ZemzemeShapes
 import com.roman.zemzeme.ui.theme.ClayIconButton
+import com.roman.zemzeme.ui.theme.FaIcon
+import com.roman.zemzeme.ui.theme.FaIcons
 import com.roman.zemzeme.ui.theme.claySurface
 import com.roman.zemzeme.ui.theme.extendedColors
 import java.text.SimpleDateFormat
@@ -293,11 +295,11 @@ fun HomeScreen(
                                 onClick = { showRefreshDialog = true },
                                 size = 42.dp
                             ) {
-                                Icon(
-                                    Icons.Outlined.DeleteForever,
+                                FaIcon(
+                                    glyph = FaIcons.TrashCan,
                                     contentDescription = stringResource(R.string.cd_refresh_account),
                                     tint = colorScheme.onSurface.copy(alpha = 0.72f),
-                                    modifier = Modifier.size(22.dp)
+                                    size = 18.dp
                                 )
                             }
                             ClayIconButton(
@@ -305,11 +307,11 @@ fun HomeScreen(
                                 size = 42.dp,
                                 containerColor = colorScheme.primaryContainer
                             ) {
-                                Icon(
-                                    Icons.Outlined.Settings,
+                                FaIcon(
+                                    glyph = FaIcons.Gear,
                                     contentDescription = stringResource(R.string.cd_settings),
                                     tint = colorScheme.onPrimaryContainer,
-                                    modifier = Modifier.size(24.dp)
+                                    size = 19.dp
                                 )
                             }
                         }
@@ -324,11 +326,11 @@ fun HomeScreen(
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 AnimatedVisibility(fabExpanded, enter = fadeIn() + scaleIn(), exit = fadeOut() + scaleOut()) {
                     Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        FabMenuItem(stringResource(R.string.fab_scan_qr), Icons.Outlined.QrCodeScanner, colorScheme.tertiaryContainer) {
+                        FabMenuItem(stringResource(R.string.fab_scan_qr), FaIcons.Qrcode, colorScheme.tertiaryContainer) {
                             fabExpanded = false; showQrScanner = true
                         }
                         val canAdd = customGroups.size + geographicGroups.size < ChatViewModel.MAX_P2P_GROUPS
-                        FabMenuItem(stringResource(R.string.fab_choose_city), Icons.Outlined.LocationCity,
+                        FabMenuItem(stringResource(R.string.fab_choose_city), FaIcons.City,
                             if (canAdd) colorScheme.tertiaryContainer else colorScheme.surfaceVariant
                         ) {
                             if (canAdd) {
@@ -336,12 +338,12 @@ fun HomeScreen(
                                 geohashPickerLauncher.launch(Intent(context, GeohashPickerActivity::class.java))
                             }
                         }
-                        FabMenuItem(stringResource(R.string.fab_join_group), Icons.Outlined.GroupAdd,
+                        FabMenuItem(stringResource(R.string.fab_join_group), FaIcons.UserPlus,
                             if (canAdd) colorScheme.secondaryContainer else colorScheme.surfaceVariant
                         ) {
                             if (canAdd) { fabExpanded = false; showJoinDialog = true }
                         }
-                        FabMenuItem(stringResource(R.string.fab_create_group), Icons.Outlined.Group,
+                        FabMenuItem(stringResource(R.string.fab_create_group), FaIcons.Users,
                             if (canAdd) colorScheme.primaryContainer else colorScheme.surfaceVariant
                         ) {
                             if (canAdd) { fabExpanded = false; showCreateDialog = true }
@@ -355,9 +357,10 @@ fun HomeScreen(
                     containerColor = colorScheme.primary,
                     contentColor = colorScheme.onPrimary
                 ) {
-                    Icon(
-                        if (fabExpanded) Icons.Filled.Close else Icons.Filled.Add,
-                        contentDescription = null
+                    FaIcon(
+                        glyph = if (fabExpanded) FaIcons.Close else FaIcons.Plus,
+                        contentDescription = null,
+                        size = 22.dp
                     )
                 }
             }
@@ -393,7 +396,7 @@ fun HomeScreen(
                     name = "Bluetooth",
                     lastMessage = messages.lastOrNull(),
                     avatarColor = extended.electricCyan,
-                    icon = Icons.Outlined.Hub,
+                    icon = FaIcons.Sitemap,
                     myPeerID = myPeerID,
                     myNickname = nickname,
                     unreadCount = unreadMeshCount,
@@ -423,7 +426,7 @@ fun HomeScreen(
                     name = geoDisplayName,
                     lastMessage = geoLastMsg,
                     avatarColor = extended.electricCyan,
-                    icon = Icons.Outlined.LocationOn,
+                    icon = FaIcons.LocationDot,
                     myPeerID = myPeerID,
                     myNickname = nickname,
                     unreadCount = if (ready) (unreadChannelMessages["geo:${geoChannel!!.geohash}"] ?: 0) else 0,
@@ -452,7 +455,7 @@ fun HomeScreen(
                             name = display,
                             lastMessage = groupLastMsg,
                             avatarColor = extended.solarOrange,
-                            icon = Icons.Outlined.Map,
+                            icon = FaIcons.Map,
                             myPeerID = myPeerID,
                             myNickname = nickname,
                             unreadCount = unreadChannelMessages["geo:$key"] ?: 0,
@@ -733,7 +736,7 @@ private fun SectionHeader(title: String) {
 @Composable
 private fun FabMenuItem(
     label: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: String,
     containerColor: Color,
     onClick: () -> Unit
 ) {
@@ -771,7 +774,7 @@ private fun FabMenuItem(
             containerColor = containerColor,
             contentColor = contentColor
         ) {
-            Icon(icon, contentDescription = label)
+            FaIcon(glyph = icon, contentDescription = label, size = 18.dp)
         }
     }
 }
@@ -782,7 +785,7 @@ private fun GroupRow(
     name: String,
     lastMessage: ZemzemeMessage?,
     avatarColor: Color,
-    icon: ImageVector? = null,
+    icon: String? = null,
     myPeerID: String = "",
     myNickname: String = "",
     unreadCount: Int = 0,
@@ -819,11 +822,11 @@ private fun GroupRow(
                     contentAlignment = Alignment.Center
                 ) {
                     if (icon != null) {
-                        Icon(
-                            icon,
+                        FaIcon(
+                            glyph = icon,
                             contentDescription = null,
                             tint = avatarColor,
-                            modifier = Modifier.size(24.dp)
+                            size = 22.dp
                         )
                     } else {
                         Text(
@@ -969,11 +972,11 @@ private fun GroupActionSheet(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
-                            Icon(
-                                Icons.Outlined.Edit,
+                            FaIcon(
+                                glyph = FaIcons.PenToSquare,
                                 contentDescription = null,
                                 tint = colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(22.dp)
+                                size = 20.dp
                             )
                             Text(
                                 stringResource(R.string.dialog_title_rename_group),
@@ -999,11 +1002,11 @@ private fun GroupActionSheet(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
-                        Icon(
-                            Icons.Outlined.LayersClear,
+                        FaIcon(
+                            glyph = FaIcons.LayerGroup,
                             contentDescription = null,
                             tint = colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(22.dp)
+                            size = 20.dp
                         )
                         Text(
                             stringResource(R.string.dialog_clear_chat),
@@ -1029,11 +1032,11 @@ private fun GroupActionSheet(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
-                            Icon(
-                                Icons.Outlined.DeleteOutline,
+                            FaIcon(
+                                glyph = FaIcons.TrashCan,
                                 contentDescription = null,
                                 tint = colorScheme.error,
-                                modifier = Modifier.size(22.dp)
+                                size = 20.dp
                             )
                             Text(
                                 deleteLabel,

@@ -854,4 +854,10 @@
     <string name="cmd_no_channels">No channels joined</string>
     <string name="cmd_joined_channels">Joined channels: %1$s</string>
 
+    <!-- Copy / accessibility -->
+    <string name="copied_to_clipboard">Copied</string>
+    <string name="cd_copy_id">Copy the group ID</string>
+    <string name="cd_copy_peer_id">Copy the peer ID</string>
+    <string name="cd_copy_fingerprint">Copy the fingerprint</string>
+
 </resources>

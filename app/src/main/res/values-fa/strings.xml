@@ -747,4 +747,10 @@
     <string name="cmd_no_channels">هیچ کانالی عضو نشده‌اید</string>
     <string name="cmd_joined_channels">کانال‌های عضو: %1$s</string>
 
+    <!-- کپی / دسترسی‌پذیری -->
+    <string name="copied_to_clipboard">کپی شد</string>
+    <string name="cd_copy_id">کپی شناسهٔ گروه</string>
+    <string name="cd_copy_peer_id">کپی شناسهٔ همتا</string>
+    <string name="cd_copy_fingerprint">کپی اثر انگشت</string>
+
 </resources>

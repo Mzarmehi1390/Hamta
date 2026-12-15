@@ -26,6 +26,8 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import com.roman.zemzeme.features.media.ImageUtils
 import com.roman.zemzeme.ui.theme.ClayIconButton
+import com.roman.zemzeme.ui.theme.FaIcon
+import com.roman.zemzeme.ui.theme.FaIcons
 import java.io.File
 import java.util.concurrent.Executors
 
@@ -164,10 +166,11 @@ fun ImagePickerButton(
         containerColor = MaterialTheme.colorScheme.surface,
         contentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f)
     ) {
-        Icon(
-            imageVector = Icons.Filled.PhotoCamera,
+        FaIcon(
+            glyph = FaIcons.Camera,
             contentDescription = stringResource(com.roman.zemzeme.R.string.pick_image),
-            modifier = Modifier.size(20.dp)
+            size = 18.dp,
+            tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f)
         )
     }
 }

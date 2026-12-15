@@ -39,6 +39,8 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.withStyle
 import com.roman.zemzeme.ui.theme.BASE_FONT_SIZE
+import com.roman.zemzeme.ui.theme.FaIcon
+import com.roman.zemzeme.ui.theme.FaIcons
 import com.roman.zemzeme.ui.theme.ZemzemeElevation
 import com.roman.zemzeme.ui.theme.ZemzemeShapes
 import com.roman.zemzeme.ui.theme.claySurface
@@ -345,15 +347,15 @@ fun MessageInput(
                     .claySurface(
                         shape = CircleShape,
                         color = sendButtonColor,
-                        elevation = if (hasText) ZemzemeElevation.Medium else ZemzemeElevation.None
+                        elevation = if (hasText) ZemzemeElevation.Low else ZemzemeElevation.None
                     )
                     .clickable(enabled = hasText && enabled) {
                         if (hasText && enabled) onSend()
                     },
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = Icons.Filled.ArrowUpward,
+                FaIcon(
+                    glyph = FaIcons.PaperPlane,
                     contentDescription = stringResource(id = R.string.send_message),
                     modifier = Modifier.size(22.dp),
                     tint = sendIconColor
