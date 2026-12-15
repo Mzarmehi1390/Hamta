@@ -46,6 +46,8 @@ import com.roman.zemzeme.geohash.Geohash
 import com.roman.zemzeme.geohash.LocationChannelManager
 import com.roman.zemzeme.ui.theme.BASE_FONT_SIZE
 import com.roman.zemzeme.ui.theme.ZemzemeTheme
+import com.roman.zemzeme.ui.theme.FaIcon
+import com.roman.zemzeme.ui.theme.FaIcons
 
 @OptIn(ExperimentalMaterial3Api::class)
 class GeohashPickerActivity : OrientationAwareActivity() {
@@ -259,7 +261,7 @@ class GeohashPickerActivity : OrientationAwareActivity() {
                                     )
                                 ) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Icon(Icons.Filled.Remove, contentDescription = stringResource(R.string.cd_decrease_precision))
+                                        FaIcon(FaIcons.ChevronDown, contentDescription = stringResource(R.string.cd_decrease_precision), size = 16.dp)
                                     }
                                 }
 
@@ -275,7 +277,7 @@ class GeohashPickerActivity : OrientationAwareActivity() {
                                     )
                                 ) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.cd_increase_precision))
+                                        FaIcon(FaIcons.Plus, contentDescription = stringResource(R.string.cd_increase_precision), size = 16.dp)
                                     }
                                 }
 
@@ -300,7 +302,7 @@ class GeohashPickerActivity : OrientationAwareActivity() {
                                     )
                                 ) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Icon(Icons.Filled.Check, contentDescription = stringResource(R.string.cd_select_geohash))
+                                        FaIcon(FaIcons.Check, contentDescription = stringResource(R.string.cd_select_geohash), size = 16.dp)
                                         Spacer(Modifier.width(6.dp))
                                         Text(
                                             text = stringResource(R.string.select),

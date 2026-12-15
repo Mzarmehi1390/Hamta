@@ -74,6 +74,8 @@ import com.roman.zemzeme.R
 import com.roman.zemzeme.core.ui.component.button.CloseButton
 import com.roman.zemzeme.core.ui.component.sheet.ZemzemeBottomSheet
 import com.roman.zemzeme.ui.theme.ClayButton
+import com.roman.zemzeme.ui.theme.FaIcon
+import com.roman.zemzeme.ui.theme.FaIcons
 import com.roman.zemzeme.services.VerificationService
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.isGranted
@@ -517,10 +519,10 @@ private fun ScanTabContent(
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Icon(
-                    imageVector = Icons.Outlined.QrCodeScanner,
+                FaIcon(
+                    glyph = FaIcons.Qrcode,
                     contentDescription = null,
-                    modifier = Modifier.size(64.dp),
+                    size = 60.dp,
                     tint = accent
                 )
                 Spacer(modifier = Modifier.height(24.dp))

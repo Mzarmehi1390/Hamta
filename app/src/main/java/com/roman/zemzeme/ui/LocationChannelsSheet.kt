@@ -42,6 +42,8 @@ import com.roman.zemzeme.ui.theme.BASE_FONT_SIZE
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.roman.zemzeme.R
+import com.roman.zemzeme.ui.theme.FaIcon
+import com.roman.zemzeme.ui.theme.FaIcons
 import com.roman.zemzeme.core.ui.component.sheet.ZemzemeBottomSheet
 import com.roman.zemzeme.core.ui.component.sheet.ZemzemeSheetTopBar
 import com.roman.zemzeme.core.ui.component.sheet.ZemzemeSheetTitle
@@ -229,10 +231,11 @@ fun LocationChannelsSheet(
                                 titleBold = highlight,
                                 trailingContent = {
                                 IconButton(onClick = { bookmarksStore.toggle(channel.geohash) }) {
-                                    Icon(
-                                        imageVector = if (isBookmarked) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
+                                    FaIcon(
+                                        glyph = if (isBookmarked) FaIcons.Bookmark else FaIcons.Bookmark,
                                         contentDescription = if (isBookmarked) stringResource(R.string.cd_remove_bookmark) else stringResource(R.string.cd_add_bookmark),
-                                        tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
+                                        tint = if (isBookmarked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
+                                        size = 16.dp
                                     )
                                 }
                                 },
@@ -299,10 +302,11 @@ fun LocationChannelsSheet(
                                 titleBold = participantCount > 0,
                                 trailingContent = {
                                     IconButton(onClick = { bookmarksStore.toggle(gh) }) {
-                                        Icon(
-                                            imageVector = Icons.Filled.Bookmark,
+                                        FaIcon(
+                                            glyph = FaIcons.Bookmark,
                                             contentDescription = stringResource(R.string.cd_remove_bookmark),
-                                            tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            size = 16.dp
                                         )
                                     }
                                 },
@@ -406,10 +410,11 @@ fun LocationChannelsSheet(
                                     }
                                     mapPickerLauncher.launch(intent)
                                 }) {
-                                    Icon(
-                                        imageVector = Icons.Filled.Map,
+                                    FaIcon(
+                                        glyph = FaIcons.Map,
                                         contentDescription = stringResource(R.string.cd_open_map),
-                                        tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
+                                        tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
+                                        size = 18.dp
                                     )
                                 }
 
@@ -444,11 +449,11 @@ fun LocationChannelsSheet(
                                             fontSize = BASE_FONT_SIZE.sp,
                                             fontFamily = NunitoFontFamily
                                         )
-                                        Icon(
-                                            imageVector = Icons.Filled.PinDrop,
+                                        FaIcon(
+                                            glyph = FaIcons.LocationPin,
                                             contentDescription = stringResource(R.string.cd_teleport),
-                                            modifier = Modifier.size(14.dp),
-                                            tint = MaterialTheme.colorScheme.onSurface
+                                            size = 13.dp,
+                                            tint = MaterialTheme.colorScheme.onPrimary
                                         )
                                     }
                                 }
@@ -617,11 +622,11 @@ private fun ChannelRow(
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (isSelected) {
-                    Icon(
-                        imageVector = Icons.Filled.Check,
+                    FaIcon(
+                        glyph = FaIcons.Check,
                         contentDescription = stringResource(R.string.cd_selected),
                         tint = com.roman.zemzeme.ui.theme.HamtaSageLight, // theme success color for checkmark
-                        modifier = Modifier.size(20.dp)
+                        size = 18.dp
                     )
                 }
                 

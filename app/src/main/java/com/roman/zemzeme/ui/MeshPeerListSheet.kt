@@ -1,6 +1,8 @@
 package com.roman.zemzeme.ui
 
 import com.roman.zemzeme.R
+import com.roman.zemzeme.ui.theme.FaIcon
+import com.roman.zemzeme.ui.theme.FaIcons
 import android.util.Log
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.*
@@ -621,33 +623,33 @@ private fun PeerItem(
                 // Connection/status indicator
                 if (hasUnreadDM) {
                     // Show mail icon for unread DMs (iOS orange)
-                    Icon(
-                        imageVector = Icons.Filled.Email,
+                    FaIcon(
+                        glyph = FaIcons.Envelope,
                         contentDescription = stringResource(R.string.cd_unread_message),
-                        modifier = Modifier.size(16.dp),
+                        size = 14.dp,
                         tint = Color(0xFFFF9500) // iOS orange
                     )
                 } else if (showNostrGlobe) {
                     // Purple globe to indicate Nostr availability
-                    Icon(
-                        imageVector = Icons.Filled.Public,
+                    FaIcon(
+                        glyph = FaIcons.Globe,
                         contentDescription = stringResource(R.string.cd_reachable_via_nostr),
-                        modifier = Modifier.size(16.dp),
+                        size = 14.dp,
                         tint = Color(0xFF9C27B0) // Purple
                     )
                 } else if (!isDirect && isFavorite) {
-                    // Offline favorited user: show outlined circle icon
-                    Icon(
-                        imageVector = Icons.Outlined.Circle,
+                    // Offline favorited user: show hollow circle icon
+                    FaIcon(
+                        glyph = FaIcons.Circle,
                         contentDescription = stringResource(R.string.cd_offline_favorite),
-                        modifier = Modifier.size(16.dp),
+                        size = 13.dp,
                         tint = Color.Gray
                     )
                 } else {
-                    Icon(
-                        imageVector = if (isDirect) Icons.Outlined.Bluetooth else Icons.Filled.Route,
+                    FaIcon(
+                        glyph = if (isDirect) FaIcons.Bluetooth else FaIcons.Route,
                         contentDescription = if (isDirect) "Direct Bluetooth" else "Routed",
-                        modifier = Modifier.size(16.dp),
+                        size = 14.dp,
                         tint = colorScheme.onSurface.copy(alpha = 0.6f)
                     )
                 }
@@ -701,10 +703,10 @@ private fun PeerItem(
 
             if (isVerified) {
                 Spacer(modifier = Modifier.width(4.dp))
-                Icon(
-                    imageVector = Icons.Filled.Verified,
+                FaIcon(
+                    glyph = FaIcons.CheckCircle,
                     contentDescription = null,
-                    modifier = Modifier.size(14.dp),
+                    size = 13.dp,
                     tint = com.roman.zemzeme.ui.theme.HamtaSageLight // theme success color
                 )
             }
@@ -1021,29 +1023,29 @@ fun PrivateChatSheet(
                                 val p2pColor = if (isConnected) Color(0xFF4CAF50) else Color(0xFFFF9500)
                                 when {
                                     isP2PPeer -> {
-                                        Icon(
-                                            imageVector = if (isConnected) Icons.Filled.Wifi else Icons.Filled.WifiOff,
+                                        FaIcon(
+                                            glyph = if (isConnected) FaIcons.Wifi else FaIcons.Ban,
                                             contentDescription = stringResource(R.string.cd_p2p_connection),
-                                            modifier = Modifier.size(14.dp),
+                                            size = 13.dp,
                                             tint = p2pColor
                                         )
                                         ProtocolBadge(text = "P2P", color = p2pColor)
                                     }
                                     isNostrPeer -> {
-                                        Icon(
-                                            imageVector = Icons.Filled.Public,
+                                        FaIcon(
+                                            glyph = FaIcons.Globe,
                                             contentDescription = stringResource(R.string.cd_nostr_reachable),
-                                            modifier = Modifier.size(14.dp),
+                                            size = 13.dp,
                                             tint = Color(0xFF9C27B0)
                                         )
                                         ProtocolBadge(text = "NOS", color = Color(0xFF9C27B0))
                                     }
                                     isConnected -> {
                                         // BLE Mesh / Local
-                                        Icon(
-                                            imageVector = Icons.Filled.Route,
+                                        FaIcon(
+                                            glyph = FaIcons.Route,
                                             contentDescription = stringResource(R.string.cd_ready_for_handshake),
-                                            modifier = Modifier.size(14.dp),
+                                            size = 13.dp,
                                             tint = colorScheme.onSurface.copy(alpha = 0.6f)
                                         )
                                     }
@@ -1063,10 +1065,10 @@ fun PrivateChatSheet(
                                 )
 
                                 if (isVerified) {
-                                    Icon(
-                                        imageVector = Icons.Filled.VerifiedUser,
+                                    FaIcon(
+                                        glyph = FaIcons.CheckCircle,
                                         contentDescription = stringResource(R.string.cd_verified),
-                                        modifier = Modifier.size(16.dp),
+                                        size = 14.dp,
                                         tint = Color(0xFF4CAF50)
                                     )
                                 }

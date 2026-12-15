@@ -27,6 +27,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.roman.zemzeme.R
+import com.roman.zemzeme.ui.theme.FaIcon
+import com.roman.zemzeme.ui.theme.FaIcons
 import com.roman.zemzeme.core.ui.component.button.CloseButton
 import com.roman.zemzeme.core.ui.component.sheet.ZemzemeBottomSheet
 import com.roman.zemzeme.p2p.P2PConfig
@@ -108,11 +110,11 @@ fun P2PSettingsSheet(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.Wifi,
+                            FaIcon(
+                                glyph = FaIcons.Wifi,
                                 contentDescription = null,
                                 tint = colorScheme.primary,
-                                modifier = Modifier.size(48.dp)
+                                size = 44.dp
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
@@ -237,10 +239,10 @@ fun P2PSettingsSheet(
                                                 Spacer(modifier = Modifier.width(8.dp))
                                                 Text(stringResource(R.string.p2p_recovering))
                                             } else {
-                                                Icon(
-                                                    imageVector = Icons.Default.Refresh,
+                                                FaIcon(
+                                                    glyph = FaIcons.ArrowsRotate,
                                                     contentDescription = null,
-                                                    modifier = Modifier.size(16.dp)
+                                                    size = 15.dp
                                                 )
                                                 Spacer(modifier = Modifier.width(8.dp))
                                                 Text(stringResource(R.string.p2p_recover_connection))
@@ -270,7 +272,7 @@ fun P2PSettingsSheet(
                                 Column {
                                     // P2P Enabled Toggle
                                     SettingsToggleRow(
-                                        icon = Icons.Default.Wifi,
+                                        icon = FaIcons.Wifi,
                                         title = stringResource(R.string.p2p_enable),
                                         subtitle = stringResource(R.string.p2p_enable_desc),
                                         checked = p2pEnabled,
@@ -316,7 +318,7 @@ fun P2PSettingsSheet(
                                     
                                     // Default Bootstrap Nodes Toggle
                                     SettingsToggleRow(
-                                        icon = Icons.Default.Hub,
+                                        icon = FaIcons.Sitemap,
                                         title = stringResource(R.string.p2p_use_default_nodes),
                                         subtitle = stringResource(R.string.p2p_default_nodes_desc),
                                         checked = useDefaultBootstrap,
@@ -347,10 +349,11 @@ fun P2PSettingsSheet(
                                     modifier = Modifier.padding(start = 16.dp)
                                 )
                                 IconButton(onClick = { showAddNodeDialog = true }) {
-                                    Icon(
-                                        imageVector = Icons.Default.Add,
+                                    FaIcon(
+                                        glyph = FaIcons.Plus,
                                         contentDescription = stringResource(R.string.cd_add_node),
-                                        tint = colorScheme.primary
+                                        tint = colorScheme.primary,
+                                        size = 18.dp
                                     )
                                 }
                             }
@@ -388,11 +391,11 @@ fun P2PSettingsSheet(
                                     modifier = Modifier.padding(16.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Hub,
+                                    FaIcon(
+                                        glyph = FaIcons.Sitemap,
                                         contentDescription = null,
                                         tint = colorScheme.primary,
-                                        modifier = Modifier.size(20.dp)
+                                        size = 18.dp
                                     )
                                     Spacer(modifier = Modifier.width(12.dp))
                                     Text(
@@ -408,10 +411,11 @@ fun P2PSettingsSheet(
                                             customNodes = p2pConfig.customBootstrapNodes
                                         }
                                     ) {
-                                        Icon(
-                                            imageVector = Icons.Default.Delete,
+                                        FaIcon(
+                                            glyph = FaIcons.TrashCan,
                                             contentDescription = stringResource(R.string.cd_remove),
-                                            tint = colorScheme.error
+                                            tint = colorScheme.error,
+                                            size = 18.dp
                                         )
                                     }
                                 }
@@ -504,7 +508,7 @@ fun P2PSettingsSheet(
  */
 @Composable
 private fun SettingsToggleRow(
-    icon: ImageVector,
+    icon: String,
     title: String,
     subtitle: String,
     checked: Boolean,
@@ -520,11 +524,11 @@ private fun SettingsToggleRow(
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(
-            imageVector = icon,
+        FaIcon(
+            glyph = icon,
             contentDescription = null,
             tint = if (enabled) colorScheme.primary else colorScheme.onSurface.copy(alpha = 0.3f),
-            modifier = Modifier.size(22.dp)
+            size = 20.dp
         )
         
         Spacer(modifier = Modifier.width(14.dp))
@@ -646,10 +650,10 @@ fun TransportBadge(
     val isDark = colorScheme.background.red + colorScheme.background.green + colorScheme.background.blue < 1.5f
     
     val (icon, label, color) = when (transport.lowercase()) {
-        "ble" -> Triple(Icons.Default.Bluetooth, "BLE", if (isDark) Color(0xFF5AC8FA) else Color(0xFF007AFF))
-        "p2p" -> Triple(Icons.Default.Wifi, "P2P", if (isDark) com.roman.zemzeme.ui.theme.HamtaSageLight else com.roman.zemzeme.ui.theme.HamtaSageDark)
-        "nostr" -> Triple(Icons.Default.Cloud, "Nostr", if (isDark) Color(0xFFFF9500) else Color(0xFFE65100))
-        else -> Triple(Icons.Default.QuestionMark, "?", colorScheme.onSurface.copy(alpha = 0.5f))
+        "ble" -> Triple(FaIcons.Bluetooth, "BLE", if (isDark) Color(0xFF5AC8FA) else Color(0xFF007AFF))
+        "p2p" -> Triple(FaIcons.Wifi, "P2P", if (isDark) com.roman.zemzeme.ui.theme.HamtaSageLight else com.roman.zemzeme.ui.theme.HamtaSageDark)
+        "nostr" -> Triple(FaIcons.Cloud, "Nostr", if (isDark) Color(0xFFFF9500) else Color(0xFFE65100))
+        else -> Triple(FaIcons.Info, "?", colorScheme.onSurface.copy(alpha = 0.5f))
     }
     
     Surface(
@@ -662,11 +666,11 @@ fun TransportBadge(
             horizontalArrangement = Arrangement.spacedBy(2.dp),
             modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
         ) {
-            Icon(
-                imageVector = icon,
+            FaIcon(
+                glyph = icon,
                 contentDescription = null,
                 tint = color,
-                modifier = Modifier.size(10.dp)
+                size = 10.dp
             )
             Text(
                 text = label,

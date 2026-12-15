@@ -46,6 +46,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.roman.zemzeme.R
+import com.roman.zemzeme.ui.theme.FaIcon
+import com.roman.zemzeme.ui.theme.FaIcons
 import com.roman.zemzeme.core.ui.component.button.CloseButton
 import com.roman.zemzeme.core.ui.component.sheet.ZemzemeBottomSheet
 import com.roman.zemzeme.ui.theme.ClayButton
@@ -56,7 +58,7 @@ import com.roman.zemzeme.ui.theme.isAppInDarkTheme
 
 private data class SecurityStatusInfo(
     val text: String,
-    val icon: ImageVector,
+    val icon: String,
     val tint: Color
 )
 
@@ -185,11 +187,11 @@ private fun buildStatusInfo(
         else -> stringResource(R.string.fingerprint_status_uninitialized)
     }
     val icon = when {
-        isVerified -> Icons.Filled.Verified
-        sessionState == "handshaking" -> Icons.Outlined.Sync
-        sessionState == "failed" -> Icons.Outlined.OutlinedWarning
-        sessionState == "established" -> Icons.Filled.Lock
-        else -> Icons.Outlined.NoEncryption
+        isVerified -> FaIcons.CheckCircle
+        sessionState == "handshaking" -> FaIcons.ArrowsRotate
+        sessionState == "failed" -> FaIcons.TriangleWarning
+        sessionState == "established" -> FaIcons.Lock
+        else -> FaIcons.LockOpen
     }
     val tint = when {
         isVerified -> MaterialTheme.colorScheme.tertiary
@@ -219,10 +221,11 @@ private fun SecurityStatusCard(
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(
-            imageVector = statusInfo.icon,
+        FaIcon(
+            glyph = statusInfo.icon,
             contentDescription = null,
-            tint = statusInfo.tint
+            tint = statusInfo.tint,
+            size = 20.dp
         )
         Spacer(modifier = Modifier.width(12.dp))
         Column {
@@ -274,7 +277,7 @@ private fun SecurityVerificationActions(
 
     if (isVerified) {
         VerificationStatusRow(
-            icon = Icons.Filled.Verified,
+            icon = FaIcons.CheckCircle,
             iconTint = MaterialTheme.colorScheme.tertiary,
             text = stringResource(R.string.fingerprint_verified_label),
             textTint = MaterialTheme.colorScheme.tertiary
@@ -304,7 +307,7 @@ private fun SecurityVerificationActions(
     } else {
         val warning = MaterialTheme.extendedColors.solarOrange
         VerificationStatusRow(
-            icon = Icons.Filled.Warning,
+            icon = FaIcons.TriangleWarning,
             iconTint = warning,
             text = stringResource(R.string.fingerprint_not_verified_label),
             textTint = warning
@@ -338,7 +341,7 @@ private fun SecurityVerificationActions(
 
 @Composable
 private fun VerificationStatusRow(
-    icon: ImageVector,
+    icon: String,
     iconTint: Color,
     text: String,
     textTint: Color
@@ -348,10 +351,11 @@ private fun VerificationStatusRow(
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(
-            imageVector = icon,
+        FaIcon(
+            glyph = icon,
             contentDescription = null,
-            tint = iconTint
+            tint = iconTint,
+            size = 16.dp
         )
         Spacer(modifier = Modifier.width(6.dp))
         Text(

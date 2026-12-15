@@ -42,6 +42,8 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.res.stringResource
 import androidx.core.content.FileProvider
 import com.roman.zemzeme.R
+import com.roman.zemzeme.ui.theme.FaIcon
+import com.roman.zemzeme.ui.theme.FaIcons
 import androidx.compose.ui.platform.LocalContext
 import com.roman.zemzeme.core.ui.component.sheet.ZemzemeBottomSheet
 import com.roman.zemzeme.core.ui.component.sheet.ZemzemeSheetTopBar
@@ -778,10 +780,11 @@ fun DebugSettingsSheet(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Filled.BugReport,
+                        FaIcon(
+                            glyph = FaIcons.Bug,
                             contentDescription = null,
-                            tint = Color(0xFFFF9500)
+                            tint = Color(0xFFFF9500),
+                            size = 18.dp
                         )
                         ZemzemeSheetTitle(
                             text = stringResource(R.string.debug_tools)
