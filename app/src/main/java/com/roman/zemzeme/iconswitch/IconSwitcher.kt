@@ -8,10 +8,11 @@ import kotlin.random.Random
 internal object IconSwitcher {
 
     const val ALIAS_COUNT = 100
-    private const val PACKAGE = "com.roman.zemzeme"
+    // Activity aliases live in the Kotlin namespace, while ComponentName needs the installed package (applicationId).
+    private const val ALIAS_CLASS_PREFIX = "com.roman.zemzeme.iconswitch.Alias_"
 
     val NAMES = arrayOf(
-        "Zemzeme", "NetChat", "TalkBox", "MsgHub", "BuzzTalk",
+        "Hamta", "NetChat", "TalkBox", "MsgHub", "BuzzTalk",
         "PingMe", "ChatNow", "QuickMsg", "TalkLine", "MsgWave",
         "ChatZone", "HiTalk", "TxtFlow", "ConnectMe", "ChatBolt",
         "MsgPulse", "TalkSnap", "ChatLink", "FlowChat", "PingTalk",
@@ -52,9 +53,9 @@ internal object IconSwitcher {
         val pm = context.packageManager
 
         // Enable new alias first to prevent zero launcher entries
-        setAliasEnabled(pm, nextIndex, true)
+        setAliasEnabled(context, pm, nextIndex, true)
         // Then disable old alias
-        setAliasEnabled(pm, current, false)
+        setAliasEnabled(context, pm, current, false)
 
         prefs.currentAliasIndex = nextIndex
     }
@@ -66,8 +67,8 @@ internal object IconSwitcher {
         return result
     }
 
-    private fun setAliasEnabled(pm: PackageManager, index: Int, enabled: Boolean) {
-        val component = ComponentName(PACKAGE, "$PACKAGE.iconswitch.Alias_$index")
+    private fun setAliasEnabled(context: Context, pm: PackageManager, index: Int, enabled: Boolean) {
+        val component = ComponentName(context.packageName, "$ALIAS_CLASS_PREFIX$index")
         val state = if (enabled)
             PackageManager.COMPONENT_ENABLED_STATE_ENABLED
         else

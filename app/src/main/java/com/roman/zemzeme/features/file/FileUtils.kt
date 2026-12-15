@@ -31,8 +31,8 @@ object FileUtils {
             }
             Log.d(TAG, "📂 Opened input stream successfully")
 
-            // Determine file extension
-            val extension = originalName?.substringAfterLast(".") ?: "bin"
+            // Determine file extension (sanitized: alphanumeric, max 10 chars)
+            val extension = sanitizeExtension(originalName?.substringAfterLast('.', ""))
             val fileName = "file_${System.currentTimeMillis()}.$extension"
 
             // Create incoming dir if needed
@@ -79,15 +79,15 @@ object FileUtils {
                     }
                 } catch (_: Exception) { null }
             }
-            val extension = displayName?.substringAfterLast('.', missingDelimiterValue = "")?.takeIf { it.isNotBlank() }
+            val rawExtension = displayName?.substringAfterLast('.', "")?.takeIf { it.isNotBlank() }
                 ?: run {
                     // Try mime type to extension
                     val mime = try { context.contentResolver.getType(uri) } catch (_: Exception) { null }
                     android.webkit.MimeTypeMap.getSingleton().getExtensionFromMimeType(mime) ?: "bin"
                 }
+            val extension = sanitizeExtension(rawExtension)
             // Preserve original filename (without artificial prefixes), ensure uniqueness
-            val baseName = displayName?.substringBeforeLast('.')?.take(64)?.replace(Regex("[^A-Za-z0-9._-]"), "_")
-                ?: "file"
+            val baseName = sanitizeBaseName(displayName?.substringBeforeLast('.') ?: "file", "file")
             var fileName = if (extension.isNotBlank()) "$baseName.$extension" else baseName
 
             // Create outgoing dir if needed
@@ -105,6 +105,12 @@ object FileUtils {
                     target = File(outgoingDir, fileName)
                     idx++
                 }
+            }
+            // Defensive containment check: never write outside the outgoing directory.
+            val outgoingCanonical = outgoingDir.canonicalFile
+            if (!target.canonicalPath.startsWith(outgoingCanonical.path + File.separator)) {
+                Log.w(TAG, "Rejected unsafe outgoing path")
+                return null
             }
 
             inputStream.use { input ->
@@ -212,10 +218,11 @@ object FileUtils {
             else -> if (isImage) ".jpg" else ".bin"
         }
 
-        // Prefer transmitted original name; ensure uniqueness to avoid overwrites
-        val baseName = (file.fileName.takeIf { it.isNotBlank() }
-            ?: (if (isImage) "img" else "file"))
-            .replace(Regex("[^A-Za-z0-9._-]"), "_")
+        // Prefer transmitted original name; sanitize against traversal and unusual characters
+        val baseName = sanitizeBaseName(
+            file.fileName.takeIf { it.isNotBlank() } ?: (if (isImage) "img" else "file"),
+            if (isImage) "img" else "file"
+        )
         val ext = extFromMime(lowerMime)
         var safeName = if (baseName.contains('.')) baseName else baseName + ext
         var idx = 1
@@ -233,6 +240,7 @@ object FileUtils {
 
         return try {
             val out = java.io.File(dir, safeName)
+            ensureInside(dir, out) ?: throw SecurityException("Unsafe incoming path")
             out.outputStream().use { it.write(file.content) }
             out.absolutePath
         } catch (_: Exception) {
@@ -251,7 +259,8 @@ object FileUtils {
                     }
                     idx2++
                 }
-                val out = java.io.File(context.cacheDir, fallback)
+                val out = ensureInside(context.cacheDir, java.io.File(context.cacheDir, fallback))
+                    ?: throw SecurityException("Unsafe fallback path")
                 out.outputStream().use { it.write(file.content) }
                 out.absolutePath
             } catch (_: Exception) {
@@ -271,6 +280,30 @@ object FileUtils {
             lower.startsWith("image/") -> com.roman.zemzeme.model.ZemzemeMessageType.Image
             lower.startsWith("audio/") -> com.roman.zemzeme.model.ZemzemeMessageType.Audio
             else -> com.roman.zemzeme.model.ZemzemeMessageType.File
+        }
+    }
+
+    private fun sanitizeExtension(raw: String?): String {
+        val cleaned = (raw ?: "").lowercase().filter { it.isLetterOrDigit() }.take(10)
+        return cleaned.ifBlank { "bin" }
+    }
+
+    private fun sanitizeBaseName(raw: String, fallback: String): String {
+        var cleaned = raw
+            .replace(Regex("[^A-Za-z0-9._-]"), "_")
+            .replace(Regex("\\.{2,}"), ".")
+            .trim('.', '_', ' ')
+        if (cleaned.length > 100) cleaned = cleaned.take(100)
+        return if (cleaned.isBlank() || cleaned == "." || cleaned == "..") fallback else cleaned
+    }
+
+    private fun ensureInside(dir: File, candidate: File): File? {
+        return try {
+            val dirPath = dir.canonicalFile.path
+            val fileCanonical = candidate.canonicalFile
+            if (fileCanonical.path.startsWith(dirPath + File.separator)) candidate else null
+        } catch (_: Exception) {
+            null
         }
     }
 

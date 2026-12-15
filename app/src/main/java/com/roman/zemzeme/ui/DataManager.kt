@@ -3,6 +3,8 @@ package com.roman.zemzeme.ui
 import android.content.Context
 import android.content.SharedPreferences
 import android.util.Log
+import androidx.security.crypto.EncryptedSharedPreferences
+import androidx.security.crypto.MasterKey
 import com.google.gson.Gson
 import kotlin.random.Random
 
@@ -13,10 +15,68 @@ class DataManager(private val context: Context) {
     
     companion object {
         private const val TAG = "DataManager"
+        private const val SECURE_PREFS_NAME = "bitchat_prefs_secure"
+        private const val LEGACY_PREFS_NAME = "bitchat_prefs"
+        private const val KEY_MIGRATED = "__hamta_migrated_v1"
     }
     
-    private val prefs: SharedPreferences = context.getSharedPreferences("bitchat_prefs", Context.MODE_PRIVATE)
+    private val legacyPrefs: SharedPreferences =
+        context.getSharedPreferences(LEGACY_PREFS_NAME, Context.MODE_PRIVATE)
+
+    private val prefs: SharedPreferences = try {
+        val masterKey = MasterKey.Builder(context, MasterKey.DEFAULT_MASTER_KEY_ALIAS)
+            .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
+            .build()
+        EncryptedSharedPreferences.create(
+            context,
+            SECURE_PREFS_NAME,
+            masterKey,
+            EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
+            EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
+        )
+    } catch (e: Exception) {
+        Log.w(TAG, "Encrypted preferences unavailable, using private prefs: ${e.message}")
+        legacyPrefs
+    }
+
     private val gson = Gson()
+
+    init {
+        if (prefs !== legacyPrefs) {
+            migrateLegacyPrefsIfNeeded()
+        }
+    }
+
+    private fun migrateLegacyPrefsIfNeeded() {
+        try {
+            if (prefs.getBoolean(KEY_MIGRATED, false)) return
+            val legacy = legacyPrefs.all
+            if (legacy.isNotEmpty()) {
+                val editor = prefs.edit()
+                for ((key, value) in legacy) {
+                    when (value) {
+                        is String -> editor.putString(key, value)
+                        is Boolean -> editor.putBoolean(key, value)
+                        is Int -> editor.putInt(key, value)
+                        is Long -> editor.putLong(key, value)
+                        is Float -> editor.putFloat(key, value)
+                        is Set<*> -> {
+                            val strings = value.filterIsInstance<String>().toSet()
+                            editor.putStringSet(key, strings)
+                        }
+                    }
+                }
+                editor.putBoolean(KEY_MIGRATED, true)
+                editor.apply()
+                legacyPrefs.edit().clear().apply()
+                Log.i(TAG, "Migrated ${legacy.size} legacy preference entries to encrypted storage")
+            } else {
+                prefs.edit().putBoolean(KEY_MIGRATED, true).apply()
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Legacy preference migration failed: ${e.message}")
+        }
+    }
     
     // Channel-related maps that need to persist state
     private val _channelCreators = mutableMapOf<String, String>()
@@ -352,5 +412,6 @@ class DataManager(private val context: Context) {
         _geohashBlockedUsers.clear()
         _channelMembers.clear()
         prefs.edit().clear().apply()
+        if (prefs !== legacyPrefs) legacyPrefs.edit().clear().apply()
     }
 }

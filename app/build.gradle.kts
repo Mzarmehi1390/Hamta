@@ -17,11 +17,11 @@ android {
     compileSdk = libs.versions.compileSdk.get().toInt()
 
     defaultConfig {
-        applicationId = "com.roman.zemzeme"
+        applicationId = "app.hamta.messenger"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 3
-        versionName = "1.0.2"
+        versionCode = 4
+        versionName = "2.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -137,9 +137,8 @@ dependencies {
     // Permissions
     implementation(libs.accompanist.permissions)
 
-    // QR
+    // QR (offline generation and decoding via ZXing; no Google Play Services needed)
     implementation(libs.zxing.core)
-    implementation(libs.mlkit.barcode.scanning)
 
     // CameraX
     implementation(libs.androidx.camera.camera2)
@@ -167,9 +166,6 @@ dependencies {
     // Only included in tor flavor to reduce APK size for standard builds
     // Note: AAR is kept in libs/ for reference, but libraries loaded from jniLibs/
 
-    // Google Play Services Location
-    implementation(libs.gms.location)
-
     // Security preferences
     implementation(libs.androidx.security.crypto)
 
@@ -181,9 +177,6 @@ dependencies {
     
     // P2P networking via Go libp2p (golib.aar built with gomobile)
     implementation(files("libs/golib.aar"))
-    
-    // Play Core for In-App Updates (primary update source)
-    implementation("com.google.android.play:app-update-ktx:2.1.0")
     
     // Testing
     testImplementation(libs.bundles.testing)

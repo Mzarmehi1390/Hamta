@@ -16,11 +16,8 @@ object ImageUtils {
             val resolver = context.contentResolver
             val exifRotation = resolver.openInputStream(uri)?.use { getRotationDegreesFromExif(it) } ?: 0
 
-            // Reopen for decode as the previous stream is consumed
-            val input = resolver.openInputStream(uri) ?: return null
-            val original = BitmapFactory.decodeStream(input)
-            input.close()
-            original ?: return null
+            // Reopen for decode as the previous stream is consumed (sampled + size-guarded)
+            val original = decodeSampledStream(context, uri, maxDim) ?: return null
 
             val oriented = if (exifRotation != 0) rotateBitmap(original, exifRotation) else original
 
@@ -45,7 +42,7 @@ object ImageUtils {
 
     fun downscalePathAndSaveToAppFiles(context: Context, path: String, maxDim: Int = 512, quality: Int = 85): String? {
         return try {
-            val original = BitmapFactory.decodeFile(path) ?: return null
+            val original = decodeSampledFile(path, maxDim) ?: return null
             val exifRotation = getRotationDegreesFromExif(path)
             val oriented = if (exifRotation != 0) rotateBitmap(original, exifRotation) else original
 
@@ -76,6 +73,41 @@ object ImageUtils {
         } catch (_: Exception) {
             null
         }
+    }
+
+    private const val MAX_SOURCE_PIXELS = 40_000_000L
+
+    /**
+     * Decode a bitmap with inSampleSize so huge images (e.g. decompression bombs) cannot
+     * exhaust memory, while keeping enough resolution for the final downscale.
+     */
+    private fun decodeSampledStream(context: Context, uri: Uri, maxDim: Int): Bitmap? {
+        val resolver = context.contentResolver
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) } ?: return null
+        val sample = computeInSampleSize(bounds.outWidth, bounds.outHeight, maxDim) ?: return null
+        val options = BitmapFactory.Options().apply { inSampleSize = sample }
+        return resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
+    }
+
+    private fun decodeSampledFile(path: String, maxDim: Int): Bitmap? {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(path, bounds)
+        val sample = computeInSampleSize(bounds.outWidth, bounds.outHeight, maxDim) ?: return null
+        val options = BitmapFactory.Options().apply { inSampleSize = sample }
+        return BitmapFactory.decodeFile(path, options)
+    }
+
+    private fun computeInSampleSize(width: Int, height: Int, maxDim: Int): Int? {
+        if (width <= 0 || height <= 0) return null
+        if (width.toLong() * height.toLong() > MAX_SOURCE_PIXELS) return null
+        var sample = 1
+        val desired = maxOf(maxDim * 2, 1024)
+        val maxSide = maxOf(width, height)
+        while (maxSide / (sample * 2) >= desired) {
+            sample *= 2
+        }
+        return sample
     }
 
     private fun rotateBitmap(src: Bitmap, degrees: Int): Bitmap {

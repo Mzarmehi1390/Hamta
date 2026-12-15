@@ -6,7 +6,6 @@ import android.os.Looper
 import android.util.Log
 import androidx.camera.compose.CameraXViewfinder
 import androidx.camera.core.CameraSelector
-import androidx.camera.core.ExperimentalGetImage
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageProxy
 import androidx.camera.core.Preview
@@ -73,16 +72,18 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.roman.zemzeme.R
 import com.roman.zemzeme.core.ui.component.button.CloseButton
 import com.roman.zemzeme.core.ui.component.sheet.ZemzemeBottomSheet
+import com.roman.zemzeme.ui.theme.ClayButton
 import com.roman.zemzeme.services.VerificationService
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.isGranted
 import com.google.accompanist.permissions.rememberPermissionState
-import com.google.mlkit.vision.barcode.BarcodeScannerOptions
-import com.google.mlkit.vision.barcode.BarcodeScanning
-import com.google.mlkit.vision.barcode.common.Barcode
-import com.google.mlkit.vision.common.InputImage
 import com.google.zxing.BarcodeFormat
+import com.google.zxing.DecodeHintType
+import com.google.zxing.MultiFormatReader
+import com.google.zxing.NotFoundException
+import com.google.zxing.PlanarYUVLuminanceSource
 import com.google.zxing.common.BitMatrix
+import com.google.zxing.common.HybridBinarizer
 import com.google.zxing.qrcode.QRCodeWriter
 import kotlinx.coroutines.flow.MutableStateFlow
 import java.util.concurrent.ExecutorService
@@ -502,9 +503,10 @@ private fun ScanTabContent(
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Spacer(modifier = Modifier.height(32.dp))
-                Button(
+                ClayButton(
                     onClick = { permissionState.launchPermissionRequest() },
-                    colors = ButtonDefaults.buttonColors(containerColor = accent)
+                    color = accent,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
                 ) {
                     Text(
                         text = stringResource(R.string.verify_request_camera),
@@ -631,24 +633,96 @@ private fun bitmapFromMatrix(matrix: BitMatrix, dotArgb: Int = android.graphics.
 private class QRCodeAnalyzer(
     private val onCode: (String) -> Unit
 ) : ImageAnalysis.Analyzer {
-    private val scanner = BarcodeScanning.getClient(
-        BarcodeScannerOptions.Builder()
-            .setBarcodeFormats(Barcode.FORMAT_QR_CODE)
-            .build()
-    )
+    private val reader = MultiFormatReader().apply {
+        setHints(
+            mapOf(
+                DecodeHintType.POSSIBLE_FORMATS to listOf(BarcodeFormat.QR_CODE),
+                DecodeHintType.TRY_HARDER to java.lang.Boolean.TRUE,
+                DecodeHintType.CHARACTER_SET to "UTF-8"
+            )
+        )
+    }
 
-    @ExperimentalGetImage
     override fun analyze(imageProxy: ImageProxy) {
-        val mediaImage = imageProxy.image ?: run {
-            imageProxy.close()
-            return
-        }
-        val input = InputImage.fromMediaImage(mediaImage, imageProxy.imageInfo.rotationDegrees)
-        scanner.process(input)
-            .addOnSuccessListener { barcodes ->
-                val text = barcodes.firstOrNull()?.rawValue
-                if (!text.isNullOrBlank()) onCode(text)
+        try {
+            val plane = imageProxy.planes.firstOrNull() ?: return
+            val width = imageProxy.width
+            val height = imageProxy.height
+            if (width <= 0 || height <= 0) return
+
+            // Read the Y (luminance) plane into a tightly packed buffer.
+            val yPlane = plane.buffer.duplicate()
+            val rowStride = plane.rowStride
+            val pixelStride = plane.pixelStride
+            val luminance = ByteArray(width * height)
+            val limit = yPlane.limit()
+            for (row in 0 until height) {
+                val rowStart = row * rowStride
+                val destRow = row * width
+                for (col in 0 until width) {
+                    val index = rowStart + col * pixelStride
+                    if (index < limit) {
+                        luminance[destRow + col] = yPlane.get(index)
+                    }
+                }
             }
-            .addOnCompleteListener { imageProxy.close() }
+
+            val (rotated, rotatedWidth, rotatedHeight) = rotateLuminance(
+                luminance, width, height, imageProxy.imageInfo.rotationDegrees
+            )
+            val source = PlanarYUVLuminanceSource(
+                rotated, rotatedWidth, rotatedHeight, 0, 0, rotatedWidth, rotatedHeight, false
+            )
+            val result = reader.decodeWithState(BinaryBitmap(HybridBinarizer(source)))
+            val text = result.text
+            if (!text.isNullOrBlank()) onCode(text)
+        } catch (_: NotFoundException) {
+            // No QR code in this frame; wait for the next one.
+        } catch (e: Exception) {
+            Log.d("VerificationSheet", "QR decode skipped: ${e.message}")
+        } finally {
+            reader.reset()
+            imageProxy.close()
+        }
+    }
+
+    private fun rotateLuminance(
+        src: ByteArray,
+        width: Int,
+        height: Int,
+        degrees: Int
+    ): Triple<ByteArray, Int, Int> {
+        return when (degrees) {
+            90 -> {
+                val dst = ByteArray(width * height)
+                val newWidth = height
+                for (y in 0 until height) {
+                    for (x in 0 until width) {
+                        dst[x * newWidth + (height - 1 - y)] = src[y * width + x]
+                    }
+                }
+                Triple(dst, newWidth, width)
+            }
+            180 -> {
+                val dst = ByteArray(width * height)
+                for (y in 0 until height) {
+                    for (x in 0 until width) {
+                        dst[(height - 1 - y) * width + (width - 1 - x)] = src[y * width + x]
+                    }
+                }
+                Triple(dst, width, height)
+            }
+            270 -> {
+                val dst = ByteArray(width * height)
+                val newWidth = height
+                for (y in 0 until height) {
+                    for (x in 0 until width) {
+                        dst[(width - 1 - x) * newWidth + y] = src[y * width + x]
+                    }
+                }
+                Triple(dst, newWidth, width)
+            }
+            else -> Triple(src, width, height)
+        }
     }
 }

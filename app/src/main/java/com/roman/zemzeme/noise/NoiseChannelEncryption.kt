@@ -28,9 +28,6 @@ class NoiseChannelEncryption {
     // Channel keys storage (channelName -> AES key)
     private val channelKeys = ConcurrentHashMap<String, SecretKeySpec>()
     
-    // Channel passwords (for rekey operations)
-    private val channelPasswords = ConcurrentHashMap<String, String>()
-    
     // MARK: - Channel Password Management
     
     /**
@@ -44,11 +41,9 @@ class NoiseChannelEncryption {
             }
             
             // Derive key from password using PBKDF2 (same as iOS)
+            // Only the derived key is kept in memory; the plaintext password is not retained.
             val key = deriveChannelKey(password, channel)
-            
-            // Store key and password
             channelKeys[channel] = key
-            channelPasswords[channel] = password
             
             Log.d(TAG, "Set password for channel $channel")
         } catch (e: Exception) {
@@ -61,7 +56,6 @@ class NoiseChannelEncryption {
      */
     fun removeChannelPassword(channel: String) {
         channelKeys.remove(channel)
-        channelPasswords.remove(channel)
         Log.d(TAG, "Removed password for channel $channel")
     }
     
@@ -70,13 +64,6 @@ class NoiseChannelEncryption {
      */
     fun hasChannelKey(channel: String): Boolean {
         return channelKeys.containsKey(channel)
-    }
-    
-    /**
-     * Get channel password (if available)
-     */
-    fun getChannelPassword(channel: String): String? {
-        return channelPasswords[channel]
     }
     
     // MARK: - Encryption/Decryption
@@ -190,8 +177,13 @@ class NoiseChannelEncryption {
      * Verify key commitment matches our derived key
      */
     fun verifyKeyCommitment(channel: String, commitment: String): Boolean {
-        val ourCommitment = calculateKeyCommitment(channel)
-        return ourCommitment?.lowercase() == commitment.lowercase()
+        val ourCommitment = calculateKeyCommitment(channel) ?: return false
+        val a = ourCommitment.lowercase().toByteArray(Charsets.UTF_8)
+        val b = commitment.lowercase().toByteArray(Charsets.UTF_8)
+        if (a.size != b.size) return false
+        var diff = 0
+        for (i in a.indices) diff = diff or (a[i].toInt() xor b[i].toInt())
+        return diff == 0
     }
     
     // MARK: - Channel Key Sharing
@@ -252,9 +244,8 @@ class NoiseChannelEncryption {
         appendLine("Active channels: ${channelKeys.size}")
         
         channelKeys.keys.forEach { channel ->
-            val hasPassword = channelPasswords.containsKey(channel)
             val commitment = calculateKeyCommitment(channel)?.take(16)
-            appendLine("  $channel: hasPassword=$hasPassword, commitment=${commitment}...")
+            appendLine("  $channel: hasKey=true, commitment=${commitment}...")
         }
     }
     
@@ -270,7 +261,6 @@ class NoiseChannelEncryption {
      */
     fun clear() {
         channelKeys.clear()
-        channelPasswords.clear()
         Log.d(TAG, "Cleared all channel encryption data")
     }
 }

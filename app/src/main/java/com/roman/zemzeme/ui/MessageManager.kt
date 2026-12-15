@@ -51,6 +51,8 @@ class MessageManager(private val state: ChatState) {
     fun clearMessages() {
         state.setMessages(emptyList())
         state.setChannelMessages(emptyMap())
+        try { com.roman.zemzeme.services.AppStateStore.clearPublicMessages() } catch (_: Exception) { }
+        try { com.roman.zemzeme.services.AppStateStore.clearAllChannelMessages() } catch (_: Exception) { }
     }
     
     // MARK: - Channel Message Management
@@ -91,12 +93,14 @@ class MessageManager(private val state: ChatState) {
         val updatedChannelMessages = state.getChannelMessagesValue().toMutableMap()
         updatedChannelMessages[channel] = emptyList()
         state.setChannelMessages(updatedChannelMessages)
+        try { com.roman.zemzeme.services.AppStateStore.clearChannelMessages(channel) } catch (_: Exception) { }
     }
     
     fun removeChannelMessages(channel: String) {
         val updatedChannelMessages = state.getChannelMessagesValue().toMutableMap()
         updatedChannelMessages.remove(channel)
         state.setChannelMessages(updatedChannelMessages)
+        try { com.roman.zemzeme.services.AppStateStore.clearChannelMessages(channel) } catch (_: Exception) { }
         
         val updatedUnread = state.getUnreadChannelMessagesValue().toMutableMap()
         updatedUnread.remove(channel)
@@ -150,6 +154,7 @@ class MessageManager(private val state: ChatState) {
         val updatedChats = state.getPrivateChatsValue().toMutableMap()
         updatedChats[peerID] = emptyList()
         state.setPrivateChats(updatedChats)
+        try { com.roman.zemzeme.services.AppStateStore.clearPrivateMessages(peerID) } catch (_: Exception) { }
     }
     
     fun initializePrivateChat(peerID: String) {
@@ -369,5 +374,6 @@ class MessageManager(private val state: ChatState) {
         state.setUnreadChannelMessages(emptyMap())
         processedUIMessages.clear()
         recentSystemEvents.clear()
+        try { com.roman.zemzeme.services.AppStateStore.clear() } catch (_: Exception) { }
     }
 }

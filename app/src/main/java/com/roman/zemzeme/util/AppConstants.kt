@@ -162,8 +162,8 @@ object AppConstants {
         const val WRITE_TIMEOUT_SECONDS = 60L
 
         // GitHub Releases API
-        const val GITHUB_OWNER = "whisperbit-labs"
-        const val GITHUB_REPO = "zemzeme-android"
+        const val GITHUB_OWNER = "Mzarmehi1390"
+        const val GITHUB_REPO = "Hamta"
         const val GITHUB_API_URL = "https://api.github.com/repos/$GITHUB_OWNER/$GITHUB_REPO/releases/latest"
 
         // APK naming patterns for architecture detection

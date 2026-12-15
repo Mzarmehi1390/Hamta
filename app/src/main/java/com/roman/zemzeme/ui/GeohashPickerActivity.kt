@@ -4,10 +4,12 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Intent
 import android.content.res.Configuration
+import android.os.Build
 import android.os.Bundle
 import android.view.ViewGroup
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -43,6 +45,7 @@ import androidx.core.view.updateLayoutParams
 import com.roman.zemzeme.geohash.Geohash
 import com.roman.zemzeme.geohash.LocationChannelManager
 import com.roman.zemzeme.ui.theme.BASE_FONT_SIZE
+import com.roman.zemzeme.ui.theme.ZemzemeTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
 class GeohashPickerActivity : OrientationAwareActivity() {
@@ -50,6 +53,8 @@ class GeohashPickerActivity : OrientationAwareActivity() {
     companion object {
         const val EXTRA_INITIAL_GEOHASH = "initial_geohash"
         const val EXTRA_RESULT_GEOHASH = "result_geohash"
+        private val GEOHASH_PATTERN = Regex("^[0-9b-hjkmnp-z]{1,12}$")
+        private const val ASSET_PREFIX = "file:///android_asset/"
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -57,6 +62,7 @@ class GeohashPickerActivity : OrientationAwareActivity() {
         super.onCreate(savedInstanceState)
 
         val initialGeohash = intent.getStringExtra(EXTRA_INITIAL_GEOHASH)?.trim()?.lowercase()
+            ?.takeIf { GEOHASH_PATTERN.matches(it) }
         var geohashToFocus: String? = null
         var (initLat, initLon) = 0.0 to 0.0
 
@@ -87,7 +93,7 @@ class GeohashPickerActivity : OrientationAwareActivity() {
         val initialPrecision = geohashToFocus?.length ?: 5
 
         setContent {
-            MaterialTheme {
+            ZemzemeTheme {
                 var currentGeohash by remember { mutableStateOf(geohashToFocus ?: "") }
                 var precision by remember { mutableStateOf(initialPrecision.coerceIn(1, 12)) }
                 var webViewRef by remember { mutableStateOf<WebView?>(null) }
@@ -105,16 +111,36 @@ class GeohashPickerActivity : OrientationAwareActivity() {
                                     settings.javaScriptEnabled = true
                                     settings.domStorageEnabled = true
                                     settings.cacheMode = WebSettings.LOAD_DEFAULT
+                                    // Keep local asset loading while blocking file/content access from scripts.
                                     settings.allowFileAccess = true
-                                    settings.allowContentAccess = true
+                                    settings.allowContentAccess = false
+                                    settings.allowFileAccessFromFileURLs = false
+                                    settings.allowUniversalAccessFromFileURLs = false
+                                    settings.javaScriptCanOpenWindowsAutomatically = false
+                                    settings.setSupportMultipleWindows(false)
+                                    settings.setGeolocationEnabled(false)
+                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                        settings.safeBrowsingEnabled = true
+                                    }
                                     webChromeClient = WebChromeClient()
                                     webViewClient = object : WebViewClient() {
+                                        override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
+                                            val url = request?.url?.toString() ?: return true
+                                            return !url.startsWith(ASSET_PREFIX)
+                                        }
+
+                                        @Deprecated("Deprecated in Java")
+                                        override fun shouldOverrideUrlLoading(view: WebView?, url: String?): Boolean {
+                                            return url == null || !url.startsWith(ASSET_PREFIX)
+                                        }
+
                                         override fun onPageFinished(view: WebView?, url: String?) {
                                             super.onPageFinished(view, url)
                                             // Initialize to last/initial geohash if provided, otherwise center
-                                            if (!geohashToFocus.isNullOrEmpty()) {
+                                            val safeGeohash = geohashToFocus?.takeIf { GEOHASH_PATTERN.matches(it) }
+                                            if (!safeGeohash.isNullOrEmpty()) {
                                                 evaluateJavascript(
-                                                    "window.focusGeohash('${geohashToFocus}')",
+                                                    "window.focusGeohash('$safeGeohash')",
                                                     null
                                                 )
                                             } else {
@@ -133,13 +159,15 @@ class GeohashPickerActivity : OrientationAwareActivity() {
                                     addJavascriptInterface(object {
                                         @JavascriptInterface
                                         fun onGeohashChanged(geohash: String) {
+                                            val clean = geohash.trim().lowercase()
+                                            if (!GEOHASH_PATTERN.matches(clean)) return
                                             runOnUiThread {
-                                                currentGeohash = geohash
+                                                currentGeohash = clean
                                             }
                                         }
                                     }, "Android")
 
-                                    loadUrl("file:///android_asset/geohash_picker.html")
+                                    loadUrl("${ASSET_PREFIX}geohash_picker.html")
                                 }
                             },
                             modifier = Modifier
@@ -254,7 +282,12 @@ class GeohashPickerActivity : OrientationAwareActivity() {
                                 Button(
                                     onClick = {
                                         webViewRef?.evaluateJavascript("window.getGeohash()") { value ->
-                                            val gh = value?.trim('"') ?: currentGeohash
+                                            val candidate = value?.trim('"')?.trim()?.lowercase() ?: ""
+                                            val gh = when {
+                                                GEOHASH_PATTERN.matches(candidate) -> candidate
+                                                GEOHASH_PATTERN.matches(currentGeohash) -> currentGeohash
+                                                else -> return@evaluateJavascript
+                                            }
                                             val result = Intent().apply { putExtra(EXTRA_RESULT_GEOHASH, gh) }
                                             setResult(Activity.RESULT_OK, result)
                                             finish()

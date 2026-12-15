@@ -1,5 +1,6 @@
 package com.roman.zemzeme.ui
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -27,6 +28,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import android.content.Intent
@@ -49,6 +51,7 @@ import com.roman.zemzeme.R
 import androidx.compose.ui.res.stringResource
 import com.roman.zemzeme.ui.theme.ZemzemeShapes
 import com.roman.zemzeme.ui.theme.ZemzemeElevation
+import com.roman.zemzeme.ui.theme.claySurface
 import com.roman.zemzeme.ui.theme.extendedColors
 
 
@@ -297,9 +300,9 @@ private fun MessageBubble(
         extendedColors.receivedBubble
     }
 
-    // Cyberpunk bubble shape with "tail" effect
-    // Sent messages: tail on bottom-right (20dp, 20dp, 6dp, 20dp)
-    // Received messages: tail on bottom-left (20dp, 20dp, 20dp, 6dp)
+    // Clay bubble shape with a soft corner tail
+    // Sent messages: tail on bottom-right (22dp, 22dp, 10dp, 22dp)
+    // Received messages: tail on bottom-left (22dp, 22dp, 22dp, 10dp)
     val bubbleShape = if (isSelf) {
         RoundedCornerShape(
             topStart = ZemzemeShapes.MessageBubbleRadius,
@@ -316,12 +319,15 @@ private fun MessageBubble(
         )
     }
 
-    Surface(
-        modifier = Modifier.wrapContentWidth(),
-        shape = bubbleShape,
-        color = bubbleColor,
-        tonalElevation = ZemzemeElevation.Low,
-        shadowElevation = ZemzemeElevation.Low
+    Box(
+        modifier = Modifier
+            .wrapContentWidth()
+            .animateContentSize()
+            .claySurface(
+                shape = bubbleShape,
+                color = bubbleColor,
+                elevation = ZemzemeElevation.Low
+            )
     ) {
         Column(
             modifier = Modifier
@@ -468,11 +474,13 @@ private fun MessageBubbleContent(
         val haptic = LocalHapticFeedback.current
         val context = LocalContext.current
         var textLayoutResult by remember { mutableStateOf<TextLayoutResult?>(null) }
+        val maxBubbleWidth = (LocalConfiguration.current.screenWidthDp.dp * 0.72f)
+            .coerceIn(200.dp, 420.dp)
 
         Text(
             text = annotatedText,
             modifier = Modifier
-                .widthIn(max = 280.dp)
+                .widthIn(max = maxBubbleWidth)
                 .wrapContentWidth()
                 .pointerInput(message) {
                     detectTapGestures(

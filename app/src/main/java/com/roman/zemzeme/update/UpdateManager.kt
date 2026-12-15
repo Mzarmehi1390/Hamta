@@ -3,18 +3,15 @@ package com.roman.zemzeme.update
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageInfo
 import android.content.pm.PackageInstaller
+import android.content.pm.PackageManager
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.os.Build
 import android.util.Log
 import androidx.core.content.FileProvider
 import com.roman.zemzeme.util.AppConstants
-import com.google.android.play.core.appupdate.AppUpdateInfo
-import com.google.android.play.core.appupdate.AppUpdateManager
-import com.google.android.play.core.appupdate.AppUpdateManagerFactory
-import com.google.android.play.core.install.model.AppUpdateType
-import com.google.android.play.core.install.model.UpdateAvailability
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -25,7 +22,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -34,8 +30,8 @@ import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
+import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
-import kotlin.coroutines.resume
 
 sealed class UpdateState {
     object Idle : UpdateState()
@@ -49,7 +45,7 @@ sealed class UpdateState {
     data class Error(val message: String) : UpdateState()
 }
 
-enum class UpdateSource { PLAY_STORE, GITHUB }
+enum class UpdateSource { GITHUB }
 
 data class UpdateInfo(
     val versionCode: Int,
@@ -57,7 +53,8 @@ data class UpdateInfo(
     val apkUrl: String,
     val releaseNotes: String,
     val forceUpdate: Boolean,
-    val source: UpdateSource = UpdateSource.GITHUB
+    val source: UpdateSource = UpdateSource.GITHUB,
+    val sha256: String? = null
 )
 
 class UpdateManager private constructor(private val context: Context) {
@@ -96,10 +93,6 @@ class UpdateManager private constructor(private val context: Context) {
             .readTimeout(AppConstants.Update.READ_TIMEOUT_SECONDS, TimeUnit.SECONDS)
             .writeTimeout(AppConstants.Update.WRITE_TIMEOUT_SECONDS, TimeUnit.SECONDS)
             .build()
-    }
-
-    private val playAppUpdateManager: AppUpdateManager by lazy {
-        AppUpdateManagerFactory.create(context)
     }
 
     private var currentUpdateInfo: UpdateInfo? = null
@@ -193,13 +186,6 @@ class UpdateManager private constructor(private val context: Context) {
         try {
             _updateState.value = UpdateState.Checking
 
-            val playStoreUpdate = tryPlayStoreCheck()
-            if (playStoreUpdate != null) {
-                currentUpdateInfo = playStoreUpdate
-                _updateState.value = UpdateState.Available(playStoreUpdate)
-                return
-            }
-
             val githubUpdate = fetchGitHubVersionInfo()
             if (githubUpdate == null) {
                 _updateState.value = UpdateState.Idle
@@ -221,28 +207,11 @@ class UpdateManager private constructor(private val context: Context) {
         }
     }
 
-    private suspend fun tryPlayStoreCheck(): UpdateInfo? = suspendCancellableCoroutine { continuation ->
-        try {
-            playAppUpdateManager.appUpdateInfo
-                .addOnSuccessListener { info: AppUpdateInfo ->
-                    if (info.updateAvailability() == UpdateAvailability.UPDATE_AVAILABLE &&
-                        info.isUpdateTypeAllowed(AppUpdateType.FLEXIBLE)) {
-                        continuation.resume(UpdateInfo(info.availableVersionCode(), "Play Store Update", "", "", false, UpdateSource.PLAY_STORE))
-                    } else {
-                        continuation.resume(null)
-                    }
-                }
-                .addOnFailureListener { continuation.resume(null) }
-        } catch (e: Exception) {
-            continuation.resume(null)
-        }
-    }
-
     private suspend fun fetchGitHubVersionInfo(): UpdateInfo? = withContext(Dispatchers.IO) {
         val request = Request.Builder()
             .url(AppConstants.Update.GITHUB_API_URL)
             .header("Accept", "application/vnd.github.v3+json")
-            .header("User-Agent", "Zemzeme-Android/${getCurrentVersionName()}")
+            .header("User-Agent", "Hamta-Android/${getCurrentVersionName()}")
             .build()
 
         try {
@@ -255,10 +224,18 @@ class UpdateManager private constructor(private val context: Context) {
                 val tagName = json.getString("tag_name")
                 val releaseNotes = json.optString("body", "")
                 val assets = json.getJSONArray("assets")
-                val apkUrl = findBestApkUrl(assets) ?: return@withContext null
+                val apkAsset = findBestApkAsset(assets) ?: return@withContext null
                 val versionCode = parseSemanticVersionCode(tagName)
 
-                UpdateInfo(versionCode, tagName.removePrefix("v"), apkUrl, releaseNotes, false, UpdateSource.GITHUB)
+                UpdateInfo(
+                    versionCode,
+                    tagName.removePrefix("v"),
+                    apkAsset.url,
+                    releaseNotes,
+                    false,
+                    UpdateSource.GITHUB,
+                    apkAsset.sha256
+                )
             }
         } catch (e: Exception) {
             Log.e(TAG, "Failed to fetch GitHub release", e)
@@ -277,24 +254,30 @@ class UpdateManager private constructor(private val context: Context) {
         } catch (e: Exception) { 0 }
     }
 
-    private fun findBestApkUrl(assets: JSONArray): String? {
+    private data class ApkAsset(val url: String, val sha256: String?)
+
+    private fun findBestApkAsset(assets: JSONArray): ApkAsset? {
         val primaryAbi = Build.SUPPORTED_ABIS.firstOrNull() ?: "arm64-v8a"
-        var universalUrl: String? = null
+        var universalAsset: ApkAsset? = null
 
         for (i in 0 until assets.length()) {
             val asset = assets.getJSONObject(i)
             val name = asset.getString("name")
             if (!name.endsWith(".apk")) continue
             val url = asset.getString("browser_download_url")
+            val digest = asset.optString("digest", "").takeIf { it.startsWith("sha256:", ignoreCase = true) }
+                ?.removePrefix("sha256:")
+                ?.takeIf { it.matches(Regex("^[a-fA-F0-9]{64}$")) }
+            val apkAsset = ApkAsset(url, digest)
             when {
-                primaryAbi == "arm64-v8a" && name.contains(AppConstants.Update.APK_ARM64_PATTERN) -> return url
-                primaryAbi == "armeabi-v7a" && name.contains(AppConstants.Update.APK_ARMV7_PATTERN) -> return url
-                primaryAbi == "x86_64" && name.contains(AppConstants.Update.APK_X86_64_PATTERN) -> return url
-                primaryAbi == "x86" && name.contains(AppConstants.Update.APK_X86_PATTERN) && !name.contains("x86_64") -> return url
-                name.contains(AppConstants.Update.APK_UNIVERSAL_PATTERN) -> universalUrl = url
+                primaryAbi == "arm64-v8a" && name.contains(AppConstants.Update.APK_ARM64_PATTERN) -> return apkAsset
+                primaryAbi == "armeabi-v7a" && name.contains(AppConstants.Update.APK_ARMV7_PATTERN) -> return apkAsset
+                primaryAbi == "x86_64" && name.contains(AppConstants.Update.APK_X86_64_PATTERN) -> return apkAsset
+                primaryAbi == "x86" && name.contains(AppConstants.Update.APK_X86_PATTERN) && !name.contains("x86_64") -> return apkAsset
+                name.contains(AppConstants.Update.APK_UNIVERSAL_PATTERN) -> universalAsset = apkAsset
             }
         }
-        return universalUrl
+        return universalAsset
     }
 
     private fun downloadUpdate(info: UpdateInfo) {
@@ -310,6 +293,8 @@ class UpdateManager private constructor(private val context: Context) {
                 val apkFile = downloadApk(info.apkUrl) { progress ->
                     _updateState.value = UpdateState.Downloading(progress, info)
                 }
+                verifyApkDigest(apkFile, info.sha256)
+                verifyApkSigner(apkFile)
 
                 prefs.edit()
                     .putString(PREF_CACHED_APK_PATH, apkFile.absolutePath)
@@ -335,13 +320,95 @@ class UpdateManager private constructor(private val context: Context) {
         _updateState.value = UpdateState.Idle
     }
 
+    /**
+     * Verify the downloaded APK against the SHA-256 digest published by the release.
+     * Refuses to install when the digest is missing or does not match.
+     */
+    private fun verifyApkDigest(apkFile: File, expectedSha256: String?) {
+        val expected = expectedSha256?.lowercase()
+        if (expected == null || !expected.matches(Regex("^[a-f0-9]{64}$"))) {
+            apkFile.delete()
+            throw IOException("Release asset has no SHA-256 digest; refusing to install")
+        }
+        val digest = MessageDigest.getInstance("SHA-256")
+        apkFile.inputStream().use { input ->
+            val buffer = ByteArray(8192)
+            while (true) {
+                val read = input.read(buffer)
+                if (read <= 0) break
+                digest.update(buffer, 0, read)
+            }
+        }
+        val actual = digest.digest().joinToString("") { "%02x".format(it) }
+        if (actual != expected) {
+            apkFile.delete()
+            throw IOException("Update verification failed (checksum mismatch)")
+        }
+    }
+
+    /**
+     * Verify that the update APK is signed by the same certificate as the installed app
+     * and that its package name matches. Prevents installation of a re-signed build even
+     * if the release source were tampered with.
+     */
+    private fun verifyApkSigner(apkFile: File) {
+        val pm = context.packageManager
+        val archiveInfo = try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                pm.getPackageArchiveInfo(apkFile.absolutePath, PackageManager.GET_SIGNING_CERTIFICATES)
+            } else {
+                @Suppress("DEPRECATION")
+                pm.getPackageArchiveInfo(apkFile.absolutePath, PackageManager.GET_SIGNATURES)
+            }
+        } catch (e: Exception) {
+            null
+        }
+        if (archiveInfo == null || archiveInfo.packageName != context.packageName) {
+            apkFile.delete()
+            throw IOException("Update package is invalid or has a different package name")
+        }
+
+        val currentInfo = try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                pm.getPackageInfo(context.packageName, PackageManager.GET_SIGNING_CERTIFICATES)
+            } else {
+                @Suppress("DEPRECATION")
+                pm.getPackageInfo(context.packageName, PackageManager.GET_SIGNATURES)
+            }
+        } catch (e: Exception) {
+            null
+        }
+
+        val currentSignatures = signatureDigests(currentInfo)
+        val updateSignatures = signatureDigests(archiveInfo)
+        if (currentSignatures.isEmpty() || updateSignatures.isEmpty() || currentSignatures != updateSignatures) {
+            apkFile.delete()
+            throw IOException("Update is not signed by the same key as the installed app")
+        }
+    }
+
+    private fun signatureDigests(info: PackageInfo?): Set<String> {
+        if (info == null) return emptySet()
+        val signatures = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            info.signingInfo?.apkContentsSigners
+        } else {
+            @Suppress("DEPRECATION")
+            info.signatures
+        } ?: return emptySet()
+        return signatures.map { signature ->
+            MessageDigest.getInstance("SHA-256")
+                .digest(signature.toByteArray())
+                .joinToString("") { "%02x".format(it) }
+        }.toSet()
+    }
+
     private suspend fun downloadApk(url: String, onProgress: (Float) -> Unit): File = withContext(Dispatchers.IO) {
         val apkFile = File(context.filesDir, "pending_update.apk")
         val existingBytes = if (apkFile.exists()) apkFile.length() else 0L
 
         val requestBuilder = Request.Builder()
             .url(url)
-            .header("User-Agent", "Zemzeme-Android/${getCurrentVersionName()}")
+            .header("User-Agent", "Hamta-Android/${getCurrentVersionName()}")
         if (existingBytes > 0) requestBuilder.header("Range", "bytes=$existingBytes-")
 
         httpClient.newCall(requestBuilder.build()).execute().use { response ->
@@ -377,7 +444,7 @@ class UpdateManager private constructor(private val context: Context) {
     }
 
     private suspend fun downloadApkFresh(url: String, apkFile: File, onProgress: (Float) -> Unit): File = withContext(Dispatchers.IO) {
-        val request = Request.Builder().url(url).header("User-Agent", "Zemzeme-Android/${getCurrentVersionName()}").build()
+        val request = Request.Builder().url(url).header("User-Agent", "Hamta-Android/${getCurrentVersionName()}").build()
         httpClient.newCall(request).execute().use { response ->
             if (!response.isSuccessful) throw IOException("Download failed: HTTP ${response.code}")
             val body = response.body ?: throw IOException("Empty response body")
@@ -410,8 +477,10 @@ class UpdateManager private constructor(private val context: Context) {
 
         scope.launch {
             try {
+                val apkFile = File(apkPath)
+                verifyApkSigner(apkFile)
                 _updateState.value = UpdateState.Installing(info)
-                installApk(File(apkPath))
+                installApk(apkFile)
             } catch (e: Exception) {
                 _updateState.value = UpdateState.Error(e.message ?: "Installation failed")
             }

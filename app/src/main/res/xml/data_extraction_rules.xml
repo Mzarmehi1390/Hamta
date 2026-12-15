@@ -2,10 +2,14 @@
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="sharedpref" path="bitchat_prefs.xml"/>
+        <exclude domain="sharedpref" path="bitchat_prefs_secure.xml"/>
         <exclude domain="sharedpref" path="bitchat_crypto.xml"/>
+        <exclude domain="file" path="."/>
     </cloud-backup>
     <device-transfer>
         <exclude domain="sharedpref" path="bitchat_prefs.xml"/>
+        <exclude domain="sharedpref" path="bitchat_prefs_secure.xml"/>
         <exclude domain="sharedpref" path="bitchat_crypto.xml"/>
+        <exclude domain="file" path="."/>
     </device-transfer>
 </data-extraction-rules>

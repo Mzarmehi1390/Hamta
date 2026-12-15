@@ -71,6 +71,10 @@ import com.roman.zemzeme.p2p.P2PConfig
 import com.roman.zemzeme.p2p.TopicConnectionState
 import com.roman.zemzeme.ui.connectioninfo.ConnectionDisplayData
 import com.roman.zemzeme.ui.connectioninfo.ConnectionIndicatorFactory
+import com.roman.zemzeme.ui.theme.ZemzemeElevation
+import com.roman.zemzeme.ui.theme.ZemzemeShapes
+import com.roman.zemzeme.ui.theme.ClayIconButton
+import com.roman.zemzeme.ui.theme.claySurface
 import com.roman.zemzeme.ui.theme.extendedColors
 import java.text.SimpleDateFormat
 import java.util.Locale
@@ -263,7 +267,7 @@ fun HomeScreen(
                             modifier = Modifier.padding(start = 16.dp, end = 8.dp, top = 2.dp, bottom = 2.dp)
                         ) {
                             Text(
-                                "Zemzeme",
+                                stringResource(R.string.app_name),
                                 fontSize = 22.sp,
                                 fontFamily = NunitoFontFamily,
                                 fontWeight = FontWeight.Bold,
@@ -281,29 +285,30 @@ fun HomeScreen(
                         // Right: refresh + settings
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            modifier = Modifier.padding(end = 8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.padding(end = 12.dp)
                         ) {
-                            IconButton(
+                            ClayIconButton(
                                 onClick = { showRefreshDialog = true },
-                                modifier = Modifier.size(44.dp)
+                                size = 42.dp
                             ) {
                                 Icon(
                                     Icons.Outlined.DeleteForever,
                                     contentDescription = stringResource(R.string.cd_refresh_account),
-                                    tint = colorScheme.onSurface.copy(alpha = 0.7f),
-                                    modifier = Modifier.size(24.dp)
+                                    tint = colorScheme.onSurface.copy(alpha = 0.72f),
+                                    modifier = Modifier.size(22.dp)
                                 )
                             }
-                            IconButton(
+                            ClayIconButton(
                                 onClick = onSettingsClick,
-                                modifier = Modifier.size(44.dp)
+                                size = 42.dp,
+                                containerColor = colorScheme.primaryContainer
                             ) {
                                 Icon(
                                     Icons.Outlined.Settings,
                                     contentDescription = stringResource(R.string.cd_settings),
-                                    tint = colorScheme.onSurface.copy(alpha = 0.7f),
-                                    modifier = Modifier.size(28.dp)
+                                    tint = colorScheme.onPrimaryContainer,
+                                    modifier = Modifier.size(24.dp)
                                 )
                             }
                         }
@@ -342,7 +347,18 @@ fun HomeScreen(
                         }
                     }
                 }
-                FloatingActionButton(onClick = { fabExpanded = !fabExpanded }) {
+                FloatingActionButton(
+                    onClick = { fabExpanded = !fabExpanded },
+                    shape = RoundedCornerShape(ZemzemeShapes.ButtonRadius),
+                    containerColor = colorScheme.primary,
+                    contentColor = colorScheme.onPrimary,
+                    elevation = FloatingActionButtonDefaults.elevation(
+                        defaultElevation = 6.dp,
+                        pressedElevation = 2.dp,
+                        focusedElevation = 6.dp,
+                        hoveredElevation = 8.dp
+                    )
+                ) {
                     Icon(
                         if (fabExpanded) Icons.Filled.Close else Icons.Filled.Add,
                         contentDescription = null
@@ -351,10 +367,19 @@ fun HomeScreen(
             }
         }
     ) { padding ->
-        LazyColumn(
-            Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(vertical = 8.dp)
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding),
+            contentAlignment = Alignment.TopCenter
         ) {
+            LazyColumn(
+                Modifier
+                    .widthIn(max = 680.dp)
+                    .fillMaxWidth()
+                    .fillMaxHeight(),
+                contentPadding = PaddingValues(vertical = 8.dp)
+            ) {
             // ── NEARBY ──
             item(key = "nearby_header") { SectionHeader(stringResource(R.string.section_nearby)) }
 
@@ -488,6 +513,7 @@ fun HomeScreen(
                 }
             }
 
+        }
         }
     }
 
@@ -713,16 +739,20 @@ private fun FabMenuItem(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Surface(
-            onClick = onClick,
-            shape = RoundedCornerShape(8.dp),
-            color = MaterialTheme.colorScheme.surfaceVariant,
-            shadowElevation = 2.dp
+        Box(
+            modifier = Modifier
+                .claySurface(
+                    shape = RoundedCornerShape(ZemzemeShapes.ChipRadius),
+                    color = MaterialTheme.colorScheme.surface,
+                    elevation = ZemzemeElevation.Low
+                )
+                .clickable(onClick = onClick)
+                .padding(horizontal = 14.dp, vertical = 10.dp)
         ) {
             Text(
                 label,
-                Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                style = MaterialTheme.typography.labelMedium.copy(fontFamily = NunitoFontFamily)
+                style = MaterialTheme.typography.labelMedium.copy(fontFamily = NunitoFontFamily),
+                color = MaterialTheme.colorScheme.onSurface
             )
         }
         SmallFloatingActionButton(onClick = onClick, containerColor = containerColor) {
@@ -749,21 +779,24 @@ private fun GroupRow(
     val extended = MaterialTheme.extendedColors
     val timeFormat = remember { SimpleDateFormat("HH:mm", Locale.getDefault()) }
 
-    Surface(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 4.dp)
             .alpha(rowAlpha)
+            .claySurface(
+                shape = RoundedCornerShape(ZemzemeShapes.CardRadius),
+                color = MaterialTheme.colorScheme.surface,
+                elevation = ZemzemeElevation.Low
+            )
             .combinedClickable(
                 onClick = onClick,
                 onLongClick = { onLongPress?.invoke() }
-            ),
-        color = Color.Transparent
+            )
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Row(
-            Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
             // Avatar with unread badge on corner
             Box(modifier = Modifier.size(48.dp)) {
                 Box(
@@ -856,7 +889,6 @@ private fun GroupRow(
                     }
                 }
             }
-        }
     }
 }
 

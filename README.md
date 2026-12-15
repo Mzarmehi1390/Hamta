@@ -1,20 +1,26 @@
-<p align="center">
-  <img src="docs/logo.png" alt="Zemzeme" width="160"/>
-</p>
+# Hamta
 
-<h1 align="center"><a href="https://zemzeme.app">Zemzeme</a></h1>
+<p align="center"><strong>Private, serverless messaging for families — no accounts, no central server, end-to-end encrypted.</strong></p>
 
-<p align="center"><strong>Private, serverless messaging — no accounts, no internet required.</strong></p>
+Hamta is an Android messenger that keeps working when the internet does not. Nearby devices form a Bluetooth LE mesh, remote peers connect directly over the internet through libp2p/ICE, and relay-based messaging is available over Nostr. Messages are end-to-end encrypted and stored locally on the device. No registration, no phone number, no central Hamta server.
 
-[Zemzeme](https://zemzeme.app) is a fork of [bitchat](https://github.com/permissionlesstech/bitchat-android) (v1.7.0) for Android, extended with a second internet-capable transport layer built on [libp2p](https://libp2p.io). It supports three independent communication methods that can operate simultaneously: offline Bluetooth mesh, direct peer-to-peer over the internet (via libp2p + ICE), and relay-based messaging via the Nostr protocol. All messages are end-to-end encrypted. No registration, no phone number, no central server.
+Hamta is a continuation of [Zemzeme](https://zemzeme.app), which is a fork of [bitchat](https://github.com/permissionlesstech/bitchat-android) (v1.7.0). The full lineage and credits are preserved below and the project remains under the MIT License.
 
 ---
 
-## Acknowledgements
+## What Hamta changes
 
-[Zemzeme](https://zemzeme.app) stands on the shoulders of the [**bitchat team**](https://github.com/permissionlesstech/bitchat-android) and its contributors. The core BLE mesh architecture, Noise protocol integration, gossip-based relay, and the original application design are their work. We are grateful for their commitment to open, private, decentralised communication.
-
-> **Forked from bitchat v1.7.0**
+- **No Google Play Services dependency.** Location now comes from the platform `LocationManager`, QR codes are decoded offline with ZXing, and self-updates come only from GitHub Releases (the Play Core / ML Kit / Play Services Location dependencies were removed).
+- **Hardened security.**
+  - Signed self-updates are verified against the SHA-256 digest published with the release asset before installation.
+  - QR verification payloads are validated for protocol version, key/signature sizes, expiry and future-timestamp skew.
+  - App Lock attempts and cooldowns are persisted, so brute-forcing a PIN across app restarts is throttled with increasing lockouts.
+  - Cleartext traffic is disabled at the manifest level (`usesCleartextTraffic="false"`).
+  - Channel encryption no longer keeps plaintext channel passwords in memory; key commitments are compared in constant time.
+  - BouncyCastle updated to 1.78.1 (`bcprov-jdk18on`).
+- **Minimal Claymorphism UI.** A soft, calm redesign with a warm stone / indigo palette, dual-shadow clay surfaces, consistent rounded shapes, light/dark themes and reduced-motion support. Applied across the home list, chat input and bubbles, bottom sheets, app lock and numeric keypad.
+- **Hamta identity.** New application id `app.hamta.messenger`, app label "Hamta" (display name updated in English and Persian), launcher alias and project name.
+- **Encrypted local message archive.** Chat history is now persisted to a private app file encrypted with AES-256-GCM using a key held in the Android Keystore, hydrated at startup and cleared together with in-memory state on panic clear.
 
 ---
 
@@ -25,35 +31,32 @@
 - Voice notes (compressed audio)
 - Image and file sharing (chunked binary transfer)
 - Read receipts and delivery indicators
-- Password-protected channels
+- Password-protected channels (AES-256-GCM with PBKDF2-derived keys)
+- Local chat history, favorites, blocking and contacts
 
-### Transport Layers
-| Layer | Medium | Internet Required |
+### Transport layers
+| Layer | Medium | Internet required |
 |---|---|---|
 | BLE Mesh | Bluetooth LE | No |
-| P2P / ICE | Wi-Fi / Mobile | Yes |
-| Nostr | Wi-Fi / Mobile (relay) | Yes |
+| P2P / ICE | Wi-Fi / Mobile data (libp2p) | Yes |
+| Nostr | WebSocket relays | Yes |
 
-All three layers operate simultaneously; the app routes messages through whichever paths are available and falls back automatically.
+All transports can run simultaneously. Hamta routes through whichever paths are available, stores messages for offline peers and syncs via gossip / store-and-forward.
 
-### Location & Channels
+### Location and channels
 - Geohash-based public channels (city → country granularity)
-- Custom named group chats
-- Geographic group auto-discovery
+- Custom named group chats and geographic group discovery
+- Location notes
 
-### Security
-- **Noise Protocol** (Noise_NK, Curve25519 + ChaCha20-Poly1305) for all peer sessions
-- **Ed25519** signed QR codes for peer identity verification
-- **BouncyCastle PBKDF2** PIN hashing
-- **EncryptedSharedPreferences** (AES-256-GCM) for all local secrets
+### Security and privacy
+- **Noise Protocol** (`Noise_XX_25519_ChaChaPoly_SHA256`) for peer sessions with rekeying and sliding-window replay protection
+- **Ed25519** signed QR identity verification, plus manual fingerprint verification
+- Keys stored in `EncryptedSharedPreferences` backed by the Android Keystore (AES-256-GCM / AES-256-SIV)
+- PBKDF2-HMAC-SHA256 PIN hashing (100,000 iterations) with persistent lockout policy
 - Biometric + PIN app lock (optional)
 - No GPS coordinates transmitted — only coarse geohash
-
-### Privacy
+- Backups disabled for app data
 - No account or phone number required
-- Zero central server; all state is local or peer-to-peer
-- BLE mesh relays use hop-by-hop encryption
-- Tor integration (optional, in progress)
 
 ---
 
@@ -62,6 +65,7 @@ All three layers operate simultaneously; the app routes messages through whichev
 ```
 ┌──────────────────────────────────────────────────────────┐
 │                    Jetpack Compose UI                    │
+│              (Minimal Claymorphism theme)                │
 ├──────────────────────────────────────────────────────────┤
 │                      ChatViewModel                       │
 ├───────────────────┬──────────────────┬───────────────────┤
@@ -71,26 +75,27 @@ All three layers operate simultaneously; the app routes messages through whichev
 │ Service           │ P2PLibraryRepo   │ NostrRelayManager │
 │                   │ golib.aar (Go)   │ NostrClient       │
 ├───────────────────┴──────────────────┴───────────────────┤
-│              EncryptionService (Noise Protocol)          │
-│              NoiseEncryptionService                      │
+│          EncryptionService / NoiseEncryptionService      │
+│              Noise XX · Ed25519 · AES-GCM                │
 └──────────────────────────────────────────────────────────┘
 ```
 
 ### BLE Mesh
-The original bitchat mesh engine. Devices discover each other via BLE advertising and scanning, exchange messages over GATT, and relay packets through nearby devices using TTL-based store-and-forward. Duplicate suppression uses a GCS Bloom filter (Gossip Sync).
+Devices discover each other via BLE advertising and scanning, exchange messages over GATT and relay packets through nearby devices using TTL-based store-and-forward. Duplicate suppression uses a GCS Bloom filter (Gossip Sync).
 
 ### P2P Transport (libp2p)
-An additional transport layer, unique to this fork. A pre-compiled Go library (`golib.aar`) built with [gomobile](https://pkg.go.dev/golang.org/x/mobile/cmd/gomobile) wraps [**libp2p**](https://libp2p.io) — the open-source peer-to-peer networking library originally developed by Protocol Labs and used by IPFS, Filecoin, and Ethereum 2. It provides:
-
-- **Direct ICE connections** between peers through NATs and firewalls (no relay server needed once connected)
-- **DHT peer discovery** using the IPFS bootstrap network
-- **GossipSub** pub/sub for topic-based channels
-- **Media chunking** — files split into ≤ 200 KB chunks sent in parallel
-
-libp2p is an independent open-source project. Source: [https://libp2p.io](https://libp2p.io) · GitHub: [libp2p/go-libp2p](https://github.com/libp2p/go-libp2p)
+A pre-compiled Go library (`golib.aar`, built with gomobile) wraps [libp2p](https://libp2p.io) for direct connections through NATs (ICE), DHT peer discovery and GossipSub topics. Source: [libp2p/go-libp2p](https://github.com/libp2p/go-libp2p).
 
 ### Nostr Transport
-Uses the [Nostr](https://nostr.com) protocol for relay-based messaging. Supports private DMs (Curve25519-XChaCha20-Poly1305), geohash channels, proof-of-work, and fragment reassembly for large messages.
+Relay-based messaging over WebSocket with signed identities, DMs, geohash channels, optional proof-of-work and fragment reassembly.
+
+### Security modules
+- `crypto/EncryptionService` — Ed25519 keys, session facade, panic-mode identity rotation
+- `noise/` — Noise XX handshake, transport ciphers, replay window, channel encryption
+- `identity/SecureIdentityStateManager` — encrypted identity and verified fingerprints
+- `security/AppLockPreferenceManager` — PIN hashing and persistent lockout policy
+- `services/VerificationService` — signed QR payload validation
+- `update/UpdateManager` — GitHub releases with SHA-256 verification
 
 ---
 
@@ -100,48 +105,39 @@ Uses the [Nostr](https://nostr.com) protocol for relay-based messaging. Supports
 |---|---|
 | Android | 8.0 (API 26) or higher |
 | Bluetooth | Bluetooth LE (BLE) capable device |
-| Permissions | See [Permissions](#permissions) |
+| JDK | 17 |
+| Android SDK | API 35 |
 
 ---
 
-## Building from Source
-
-### Prerequisites
-- Android Studio Hedgehog or later
-- JDK 17
-- Android SDK with API 35
-
-### Clone and Build
+## Building from source
 
 ```bash
-git clone https://github.com/whisperbit-labs/zemzeme-android.git
-cd zemzeme-android
-```
+git clone https://github.com/Mzarmehi1390/Hamta.git
+cd Hamta
 
-Open in Android Studio and sync Gradle, or build from the command line:
-
-```bash
 # Debug build
 ./gradlew assembleDebug
+
+# Unit tests
+./gradlew testDebugUnitTest
 
 # Release build (requires signing config in local.properties)
 ./gradlew assembleRelease
 ```
 
-### Signing (Release)
+### Signing (release)
 
-Create `local.properties` (not committed) and add:
+Create `local.properties` (not committed):
 
 ```properties
-KEYSTORE_FILE=/path/to/your/keystore.jks
+KEYSTORE_PATH=/path/to/your/keystore.jks
 KEYSTORE_PASSWORD=your_keystore_password
 KEY_ALIAS=your_key_alias
 KEY_PASSWORD=your_key_password
 ```
 
-### APK Splits
-
-The build produces architecture-specific APKs automatically:
+### APK splits
 
 | ABI | File suffix |
 |---|---|
@@ -149,22 +145,7 @@ The build produces architecture-specific APKs automatically:
 | armeabi-v7a | `...-armeabi-v7a-release.apk` |
 | x86_64 | `...-x86_64-release.apk` |
 
----
-
-## Installation
-
-### From Release APK
-1. Download the APK matching your device architecture from the [Releases](../../releases) page
-2. Enable **Install from unknown sources** in Android settings
-3. Open the APK and install
-
-### From Source
-Build the debug APK and install via ADB:
-
-```bash
-./gradlew assembleDebug
-adb install app/build/outputs/apk/debug/app-debug.apk
-```
+A GitHub Actions workflow (`.github/workflows/android.yml`) runs unit tests and builds a debug APK on every push / pull request.
 
 ---
 
@@ -172,101 +153,93 @@ adb install app/build/outputs/apk/debug/app-debug.apk
 
 | Permission | Why |
 |---|---|
-| `BLUETOOTH_SCAN / CONNECT / ADVERTISE` | BLE mesh peer discovery and communication |
-| `ACCESS_FINE_LOCATION` | Required by Android for BLE scanning |
-| `ACCESS_BACKGROUND_LOCATION` | Keep mesh active while app is backgrounded |
-| `INTERNET` | P2P (libp2p) and Nostr transport |
-| `FOREGROUND_SERVICE` | Persistent background mesh relay |
-| `RECEIVE_BOOT_COMPLETED` | Auto-start mesh on device boot |
+| `BLUETOOTH_SCAN / CONNECT / ADVERTISE` | BLE mesh discovery and communication |
+| `ACCESS_FINE_LOCATION` | Required by Android for BLE scanning and geohash channels |
+| `ACCESS_BACKGROUND_LOCATION` | Keep the mesh active while backgrounded |
+| `INTERNET` / `ACCESS_NETWORK_STATE` | P2P (libp2p) and Nostr transports |
+| `FOREGROUND_SERVICE*` | Background mesh / relay service |
+| `RECEIVE_BOOT_COMPLETED` | Restore the service after reboot (if enabled) |
 | `POST_NOTIFICATIONS` | Message notifications |
-| `CAMERA` | QR code scanning for peer verification |
+| `CAMERA` | QR code verification |
 | `RECORD_AUDIO` | Voice notes |
 | `READ_MEDIA_IMAGES / AUDIO / VIDEO` | Media sharing |
 | `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` | Reliable background operation |
+| `REQUEST_INSTALL_PACKAGES` | Optional signed self-updates |
 
-[Zemzeme](https://zemzeme.app) does **not** access contacts, call logs, SMS, or any external account.
+Hamta does **not** access contacts, call logs, SMS or any external account.
 
 ---
 
-## Getting Started
+## Getting started
 
-1. **Launch** the app — no registration needed
-2. **Grant permissions** when prompted (Bluetooth, location, notifications)
-3. **Pick a nickname** — used only locally and in messages to peers
-4. The **Bluetooth** group is the local BLE mesh; nearby [Zemzeme](https://zemzeme.app) users appear automatically
-5. Tap **+** on the home screen to join a geohash channel or start a private chat
-6. Scan a peer's **QR code** (from the verification sheet) to confirm their identity
+1. Launch Hamta — no registration needed
+2. Grant permissions when prompted (Bluetooth, location, notifications)
+3. Pick a nickname — used locally and in messages to peers
+4. The **Bluetooth** group is the local BLE mesh; nearby Hamta users appear automatically
+5. Tap **+** to join a location channel, create or join a group, or scan a QR code
+6. Scan a peer's QR code (verification sheet) to confirm their identity
 
 ### App Lock (optional)
-Go to **Settings → App Lock** to enable PIN + biometric protection. The lock screen appears every time the app returns to the foreground.
+Settings → App Lock enables PIN + biometric protection. After five wrong PIN attempts the app enters a persisted cooldown that grows with repeated failures.
 
 ---
 
-## Project Structure
+## Project structure
 
 ```
 app/src/main/java/com/roman/zemzeme/
-├── crypto/            Noise protocol & symmetric encryption
+├── crypto/            Noise facade, Ed25519 identity
 ├── favorites/         Peer bookmarking & persistence
-├── geohash/           Location channels and geohash utilities
-├── mesh/              BLE mesh engine (BluetoothMeshService, GATT managers)
+├── geohash/           Platform location, geohash channels
+├── iconswitch/        Launcher icon / name aliases
+├── identity/          Encrypted identity storage
+├── mesh/              BLE mesh engine (GATT, relay, store-and-forward)
+├── model/             Message and packet models
+├── net/               Networking helpers and Tor integration
+├── noise/             Noise XX sessions, replay protection, channel keys
 ├── nostr/             Nostr client, relay manager, DM handler
-├── onboarding/        First-run flow, app lock setup
+├── onboarding/        First-run flow, permissions, battery
 ├── p2p/               libp2p/ICE transport, chunk assembler
-├── security/          AppLockManager, PIN hashing
-├── services/          QR verification, identity, background services
+├── protocol/          Binary protocol, compression, padding
+├── security/          App lock manager and PIN policy
+├── service/           Foreground mesh service
+├── services/          Routing, verification, retention
+├── sync/              Gossip sync and GCS filter
 ├── ui/                Jetpack Compose screens and sheets
-│   ├── theme/         Color scheme (ElectricCyan), typography (Nunito)
-│   └── media/         Image viewer, file animations
+│   └── theme/         Minimal Claymorphism palette, shapes, Clay surfaces
+├── update/            GitHub release updater with SHA-256 check
 └── MainActivity.kt    Entry point, navigation, lifecycle
 ```
 
 ---
 
-## Technology Stack
+## Technology stack
 
-| Component | Library / Version |
+| Component | Library / version |
 |---|---|
 | UI | Jetpack Compose + Material 3 |
 | Font | Nunito (SIL OFL) |
-| BLE | Nordic Semiconductor BLE library 2.6.1 |
-| P2P | libp2p (Go, via gomobile · golib.aar) |
+| BLE | Nordic Semiconductor BLE 2.6.1 |
+| P2P | libp2p (Go via gomobile · golib.aar) |
 | Nostr | Custom Kotlin client over OkHttp WebSocket |
-| Encryption | BouncyCastle 1.70, Google Tink 1.10.0 |
-| QR Generation | ZXing 3.5.4 |
-| QR Scanning | ML Kit Barcode Scanning 17.3.0 |
+| Encryption | BouncyCastle 1.78.1, Google Tink 1.10.0 |
+| QR | ZXing 3.5.4 (generation + offline camera decoding) |
 | Camera | CameraX 1.5.2 |
-| Location | Google Play Services Location 21.3.0 |
+| Location | Android platform `LocationManager` |
 | Biometric | AndroidX Biometric 1.1.0 |
-| Secure Storage | AndroidX Security Crypto 1.1.0-beta01 |
+| Secure storage | AndroidX Security Crypto 1.1.0-beta01 |
 | JSON | Gson 2.13.1 |
 | Coroutines | Kotlin Coroutines 1.10.2 |
 
 ---
 
-## Contributing
+## License and credits
 
-Pull requests are welcome. For significant changes, please open an issue first to discuss the approach.
+Released under the MIT License (see [LICENSE](LICENSE)). Original copyright notices are preserved:
 
-```bash
-# Create a feature branch
-git checkout -b feature/your-feature
-
-# Make your changes, then push
-git push origin feature/your-feature
-```
-
----
-
-## License
-
-This project inherits the open-source license of the original [bitchat](https://github.com/permissionlesstech/bitchat-android) project. The bundled `golib.aar` is compiled from [go-libp2p](https://github.com/libp2p/go-libp2p) which is licensed under the MIT License.
-
----
-
-## Credits
-
-- **[bitchat](https://github.com/permissionlesstech/bitchat-android)** — The original project this fork is based on. Thank you to the entire bitchat team for building a solid, privacy-first foundation and for making it open source.
-- **[libp2p](https://libp2p.io)** — The modular peer-to-peer networking stack powering the P2P/ICE transport layer.
-- **[Protocol Labs](https://protocol.ai)** — Creators of libp2p, IPFS, and the broader decentralised web infrastructure that [Zemzeme](https://zemzeme.app) benefits from.
-- **[Nostr Protocol](https://nostr.com)** — Simple, open protocol for decentralised social applications.
+- **[bitchat](https://github.com/permissionlesstech/bitchat-android)** — the original project this codebase is based on (core BLE mesh, Noise integration, gossip relay and original app design).
+- **[Zemzeme](https://zemzeme.app)** — the fork that added the libp2p/ICE transport, Nostr layer, channel encryption and the Android UI this project continues from.
+- **[libp2p](https://libp2p.io)** — the modular peer-to-peer networking stack powering the P2P/ICE transport.
+- **[Protocol Labs](https://protocol.ai)** — creators of libp2p.
+- **[Nostr Protocol](https://nostr.com)** — open protocol for decentralised messaging.
+- **[Tor Project / Guardian Project](https://guardianproject.info)** — Arti / Tor integration components.

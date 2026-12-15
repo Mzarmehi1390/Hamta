@@ -76,6 +76,7 @@ object VerificationService {
             fun fromUrlString(urlString: String): VerificationQR? {
                 val uri = runCatching { urlString.toUri() }.getOrNull() ?: return null
                 if (uri.scheme != "zemzeme" || uri.host != "verify") return null
+                if (urlString.length > 2048) return null
 
                 val vStr = uri.getQueryParameter("v") ?: return null
                 val v = vStr.toIntOrNull() ?: return null
@@ -146,12 +147,37 @@ object VerificationService {
         val service = encryptionServiceRef?.get() ?: return null
         val qr = VerificationQR.fromUrlString(urlString) ?: return null
         val now = System.currentTimeMillis() / 1000L
-        if (now - qr.ts > maxAgeSeconds) return null
+        if (!isValidQRFieldsAndTime(qr, now, maxAgeSeconds)) return null
 
         val sig = qr.sigHex.dataFromHexString() ?: return null
         val signKey = qr.signKeyHex.dataFromHexString() ?: return null
         val ok = service.verifyEd25519Signature(sig, qr.canonicalBytes(), signKey)
         return if (ok) qr else null
+    }
+
+    private val HEX_64 = Regex("^[a-fA-F0-9]{64}$")
+    private val HEX_128 = Regex("^[a-fA-F0-9]{128}$")
+
+    /**
+     * Protocol-level validation for a scanned QR payload.
+     * Rejects unknown versions, malformed keys/signatures, expired codes and
+     * timestamps far in the future (which would otherwise stay valid forever).
+     */
+    internal fun isValidQRFieldsAndTime(
+        qr: VerificationQR,
+        nowSeconds: Long,
+        maxAgeSeconds: Long,
+        maxClockSkewSeconds: Long = 60L
+    ): Boolean {
+        if (qr.v != 1) return false
+        if (!HEX_64.matches(qr.noiseKeyHex) || !HEX_64.matches(qr.signKeyHex)) return false
+        if (!HEX_128.matches(qr.sigHex)) return false
+        if (qr.nonceB64.isBlank() || qr.nonceB64.length > 128) return false
+        if (qr.nickname.length > 64) return false
+        if (qr.ts <= 0L) return false
+        if (qr.ts > nowSeconds + maxClockSkewSeconds) return false
+        if (nowSeconds - qr.ts > maxAgeSeconds) return false
+        return true
     }
 
     fun buildVerifyChallenge(noiseKeyHex: String, nonceA: ByteArray): ByteArray {

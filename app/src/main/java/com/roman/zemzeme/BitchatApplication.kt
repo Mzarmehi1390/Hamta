@@ -14,6 +14,9 @@ class ZemzemeApplication : Application() {
     override fun onCreate() {
         super.onCreate()
 
+        // Hydrate encryption-key-backed local message archive before services emit messages
+        try { com.roman.zemzeme.services.AppStateStore.init(this) } catch (_: Exception) { }
+
         // Initialize Tor first so any early network goes over Tor
         try {
             val torProvider = ArtiTorManager.getInstance()

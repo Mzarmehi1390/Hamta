@@ -474,7 +474,7 @@ class ChatViewModel(
                     // Add to private chat
                     privateChatManager.handleIncomingPrivateMessage(message)
                     addContactIfNeeded(senderPeerID)
-                    Log.d("ChatViewModel", "Received P2P DM from $senderPeerID ($displayName): ${incomingMessage.content.take(30)}...")
+                    Log.d("ChatViewModel", "Received P2P DM from $senderPeerID ($displayName) (${incomingMessage.content.length} chars)")
                 }
             }
         } catch (e: Exception) {
@@ -1612,6 +1612,7 @@ class ChatViewModel(
 
     fun clearMeshHistory() {
         state.setMessages(emptyList())
+        try { com.roman.zemzeme.services.AppStateStore.clearPublicMessages() } catch (_: Exception) { }
     }
 
     fun clearGeohashHistory(geohash: String) {
@@ -1619,6 +1620,7 @@ class ChatViewModel(
         val updated = state.getChannelMessagesValue().toMutableMap()
         updated.remove(key)
         state.setChannelMessages(updated)
+        try { com.roman.zemzeme.services.AppStateStore.clearChannelMessages(key) } catch (_: Exception) { }
     }
 
     fun clearPrivateChatHistory(peerID: String) {
@@ -1632,6 +1634,7 @@ class ChatViewModel(
         val unread = state.getUnreadPrivateMessagesValue().toMutableSet()
         unread.remove(peerID)
         state.setUnreadPrivateMessages(unread)
+        try { com.roman.zemzeme.services.AppStateStore.clearPrivateMessages(peerID) } catch (_: Exception) { }
     }
 
     // MARK: - Contacts Management

@@ -32,6 +32,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.roman.zemzeme.ui.theme.ClayIconButton
 import com.roman.zemzeme.R
 import com.roman.zemzeme.core.ui.utils.singleOrTripleClickable
 import com.roman.zemzeme.geohash.ChannelID
@@ -207,9 +208,9 @@ fun PeerCounter(
 
     // Connection-state-aware colors — must match ConnectionIndicator colors
     val greenConnected = colorScheme.primary
-    val orangeSearching = Color(0xFFFF9500)
-    val blueConnecting = Color(0xFF2196F3)
-    val redError = Color(0xFFFF3B30)
+    val orangeSearching = colorScheme.secondary
+    val blueConnecting = colorScheme.tertiary
+    val redError = colorScheme.error
 
     // Compute channel-aware people count, display text, and color
     val (displayText, countColor) = when (selectedLocationChannel) {
@@ -264,7 +265,7 @@ fun PeerCounter(
             Text(
                 text = stringResource(R.string.channel_count_prefix) + "${joinedChannels.size}",
                 fontSize = 20.sp,
-                color = if (isConnected) Color(0xFF00F5FF) else Color.Red,
+                color = if (isConnected) colorScheme.primary else colorScheme.error,
                 fontWeight = FontWeight.Medium
             )
         }
@@ -376,14 +377,14 @@ private fun ChannelHeader(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.weight(1f)
         ) {
-            IconButton(
+            ClayIconButton(
                 onClick = onBackClick,
-                modifier = Modifier.size(40.dp)
+                size = 40.dp
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                     contentDescription = stringResource(R.string.back),
-                    modifier = Modifier.size(24.dp),
+                    modifier = Modifier.size(22.dp),
                     tint = colorScheme.primary
                 )
             }
@@ -481,14 +482,14 @@ private fun MainHeader(
     ) {
         // Left: back button + channel name
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-            IconButton(
+            ClayIconButton(
                 onClick = onBackToHome,
-                modifier = Modifier.size(40.dp)
+                size = 40.dp
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                     contentDescription = stringResource(R.string.back),
-                    modifier = Modifier.size(24.dp),
+                    modifier = Modifier.size(22.dp),
                     tint = colorScheme.primary
                 )
             }
@@ -511,7 +512,7 @@ private fun MainHeader(
                     modifier = Modifier
                         .size(24.dp)
                         .clickable { viewModel.openLatestUnreadPrivateChat() },
-                    tint = Color(0xFFFF9500)
+                    tint = colorScheme.secondary
                 )
             }
 
@@ -653,7 +654,7 @@ private fun LocationChannelsButton(
                             Log.d("ChatHeader", "P2P refresh button clicked")
                             viewModel.refreshP2PConnection()
                         },
-                    tint = Color(0xFFFF9500) // Orange to indicate action needed
+                    tint = colorScheme.secondary // Orange to indicate action needed
                 )
             }
         }

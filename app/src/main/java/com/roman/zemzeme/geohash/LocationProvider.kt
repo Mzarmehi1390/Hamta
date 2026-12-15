@@ -3,8 +3,8 @@ package com.roman.zemzeme.geohash
 import android.location.Location
 
 /**
- * Abstraction for location providers to support both
- * System (LocationManager) and Google Play Services (FusedLocationProvider).
+ * Abstraction for location providers backed by the Android platform
+ * LocationManager (no Google Play Services dependency).
  */
 interface LocationProvider {
     /**

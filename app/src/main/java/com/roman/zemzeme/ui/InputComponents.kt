@@ -39,6 +39,9 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.withStyle
 import com.roman.zemzeme.ui.theme.BASE_FONT_SIZE
+import com.roman.zemzeme.ui.theme.ZemzemeElevation
+import com.roman.zemzeme.ui.theme.ZemzemeShapes
+import com.roman.zemzeme.ui.theme.claySurface
 import com.roman.zemzeme.features.voice.normalizeAmplitudeSample
 import com.roman.zemzeme.features.voice.AudioWaveformExtractor
 import com.roman.zemzeme.ui.media.RealtimeScrollingWaveform
@@ -69,10 +72,10 @@ class SlashCommandVisualTransformation : VisualTransformation {
                 // Add the styled slash command
                 withStyle(
                     style = SpanStyle(
-                        color = Color(0xFF00FF7F), // Bright green
+                        color = Color(0xFF8E9BFF),
                         fontFamily = NunitoFontFamily,
                         fontWeight = FontWeight.Medium,
-                        background = Color(0xFF2D2D2D) // Dark gray background
+                        background = Color(0x225A6ACF)
                     )
                 ) {
                     append(match.value)
@@ -113,7 +116,7 @@ class MentionVisualTransformation : VisualTransformation {
                 // Add the styled mention
                 withStyle(
                     style = SpanStyle(
-                        color = Color(0xFFFF9500), // Orange
+                        color = Color(0xFFE0A18B),
                         fontFamily = NunitoFontFamily,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -189,9 +192,16 @@ fun MessageInput(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        // Text input with placeholder OR visualizer when recording
+        // Clay pill text input with placeholder OR visualizer when recording
         Box(
-            modifier = Modifier.weight(1f)
+            modifier = Modifier
+                .weight(1f)
+                .claySurface(
+                    shape = RoundedCornerShape(ZemzemeShapes.InputRadius),
+                    color = colorScheme.surface,
+                    elevation = ZemzemeElevation.Low
+                )
+                .padding(horizontal = 16.dp, vertical = 12.dp)
         ) {
             // Always keep the text field mounted to retain focus and avoid IME collapse
             BasicTextField(
@@ -199,7 +209,7 @@ fun MessageInput(
                 onValueChange = onValueChange,
                 enabled = enabled,
                 textStyle = MaterialTheme.typography.bodyMedium.copy(
-                    color = if (enabled) colorScheme.primary else colorScheme.onSurface.copy(alpha = 0.3f),
+                    color = if (enabled) colorScheme.onSurface else colorScheme.onSurface.copy(alpha = 0.3f),
                     fontFamily = NunitoFontFamily
                 ),
                 cursorBrush = SolidColor(if (isRecording) Color.Transparent else colorScheme.primary),
@@ -318,45 +328,36 @@ fun MessageInput(
             )
             
         } else {
-            // Send button with enabled/disabled state
-            IconButton(
-                onClick = { if (hasText && enabled) onSend() },
-                enabled = hasText && enabled,
-                modifier = Modifier.size(32.dp)
-            ) {
-                // Update send button to match input field colors
-                Box(
-                    modifier = Modifier
-                        .size(30.dp)
-                        .background(
-                            color = if (!hasText) {
-                                // Disabled state - muted grey
-                                colorScheme.onSurface.copy(alpha = 0.3f)
-                            } else if (selectedPrivatePeer != null || currentChannel != null) {
-                                // Orange for both private messages and channels when enabled
-                                Color(0xFFFF9500).copy(alpha = 0.75f)
-                            } else {
-                                colorScheme.primary.copy(alpha = 0.75f)
-                            },
-                            shape = CircleShape
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.ArrowUpward,
-                        contentDescription = stringResource(id = R.string.send_message),
-                        modifier = Modifier.size(20.dp),
-                        tint = if (!hasText) {
-                            // Disabled state - muted grey icon
-                            colorScheme.onSurface.copy(alpha = 0.5f)
-                        } else if (selectedPrivatePeer != null || currentChannel != null) {
-                            // Black arrow on orange for both private and channel modes
-                            Color.Black
-                        } else {
-                            colorScheme.onPrimary
-                        }
+            // Clay circular send button with enabled/disabled state
+            val sendButtonColor = when {
+                !hasText -> colorScheme.onSurface.copy(alpha = 0.16f)
+                selectedPrivatePeer != null || currentChannel != null -> colorScheme.secondary
+                else -> colorScheme.primary
+            }
+            val sendIconColor = when {
+                !hasText -> colorScheme.onSurface.copy(alpha = 0.4f)
+                selectedPrivatePeer != null || currentChannel != null -> colorScheme.onSecondary
+                else -> colorScheme.onPrimary
+            }
+            Box(
+                modifier = Modifier
+                    .size(42.dp)
+                    .claySurface(
+                        shape = CircleShape,
+                        color = sendButtonColor,
+                        elevation = if (hasText) ZemzemeElevation.Medium else ZemzemeElevation.None
                     )
-                }
+                    .clickable(enabled = hasText && enabled) {
+                        if (hasText && enabled) onSend()
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.ArrowUpward,
+                    contentDescription = stringResource(id = R.string.send_message),
+                    modifier = Modifier.size(22.dp),
+                    tint = sendIconColor
+                )
             }
         }
     }

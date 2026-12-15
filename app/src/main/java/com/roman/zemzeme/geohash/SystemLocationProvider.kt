@@ -25,6 +25,7 @@ class SystemLocationProvider(private val context: Context) : LocationProvider {
     private val activeListeners = mutableMapOf<(Location) -> Unit, LocationListener>()
     private val activeOneShotListeners = mutableMapOf<(Location?) -> Unit, LocationListener>()
     private val activeOneShotRunnables = mutableMapOf<(Location?) -> Unit, Runnable>()
+    private val activeCancellationSignals = mutableListOf<android.os.CancellationSignal>()
 
     private fun hasLocationPermission(): Boolean {
         return ActivityCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
@@ -66,78 +67,82 @@ class SystemLocationProvider(private val context: Context) : LocationProvider {
         try {
             val providers = listOf(
                 LocationManager.GPS_PROVIDER,
-                LocationManager.NETWORK_PROVIDER,
-                LocationManager.PASSIVE_PROVIDER
-            )
+                LocationManager.NETWORK_PROVIDER
+            ).filter { locationManager.isProviderEnabled(it) }
 
-            var providerFound = false
-            for (provider in providers) {
-                if (locationManager.isProviderEnabled(provider)) {
-                    Log.d(TAG, "Requesting fresh location from $provider")
-                    
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                        locationManager.getCurrentLocation(
-                            provider,
-                            null,
-                            context.mainExecutor
-                        ) { location ->
-                            callback(location)
-                        }
-                    } else {
-                        // For older versions, use requestSingleUpdate with timeout mechanism
-                        val timeoutRunnable = Runnable {
-                            Log.w(TAG, "Location request timed out")
-                            synchronized(activeOneShotListeners) {
-                                val listener = activeOneShotListeners.remove(callback)
-                                activeOneShotRunnables.remove(callback)
-                                if (listener != null) {
-                                    try {
-                                        locationManager.removeUpdates(listener)
-                                    } catch (e: Exception) {
-                                        Log.e(TAG, "Error removing timed out listener: ${e.message}")
-                                    }
-                                }
-                            }
-                            callback(null)
-                        }
-
-                        val listener = object : LocationListener {
-                            override fun onLocationChanged(location: Location) {
-                                synchronized(activeOneShotListeners) {
-                                    activeOneShotListeners.remove(callback)
-                                    val runnable = activeOneShotRunnables.remove(callback)
-                                    if (runnable != null) {
-                                        handler.removeCallbacks(runnable)
-                                    }
-                                }
-                                try {
-                                    locationManager.removeUpdates(this)
-                                } catch (e: Exception) {
-                                    Log.e(TAG, "Error removing updates in callback: ${e.message}")
-                                }
-                                callback(location)
-                            }
-                            override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {}
-                            override fun onProviderEnabled(provider: String) {}
-                            override fun onProviderDisabled(provider: String) {}
-                        }
-
-                        synchronized(activeOneShotListeners) {
-                            activeOneShotListeners[callback] = listener
-                            activeOneShotRunnables[callback] = timeoutRunnable
-                        }
-                        
-                        locationManager.requestSingleUpdate(provider, listener, null)
-                        handler.postDelayed(timeoutRunnable, 30000L) // 30s timeout
-                    }
-                    providerFound = true
-                    break
-                }
+            if (providers.isEmpty()) {
+                Log.w(TAG, "No active location providers, falling back to last known location")
+                getLastKnownLocation(callback)
+                return
             }
 
-            if (!providerFound) {
-                Log.w(TAG, "No location providers available for fresh location")
-                callback(null)
+            val delivered = java.util.concurrent.atomic.AtomicBoolean(false)
+            val listeners = java.util.concurrent.CopyOnWriteArrayList<LocationListener>()
+            val signals = java.util.concurrent.CopyOnWriteArrayList<android.os.CancellationSignal>()
+            var timeoutRunnable: Runnable? = null
+
+            fun finish(location: Location?) {
+                if (!delivered.compareAndSet(false, true)) return
+                timeoutRunnable?.let { handler.removeCallbacks(it) }
+                synchronized(activeCancellationSignals) {
+                    activeCancellationSignals.removeAll(signals)
+                }
+                for (signal in signals) {
+                    try { signal.cancel() } catch (_: Exception) {}
+                }
+                signals.clear()
+                for (listener in listeners) {
+                    try { locationManager.removeUpdates(listener) } catch (_: Exception) {}
+                }
+                listeners.clear()
+                synchronized(activeOneShotListeners) {
+                    activeOneShotListeners.remove(callback)
+                    activeOneShotRunnables.remove(callback)
+                }
+                callback(location)
+            }
+
+            val timeout = Runnable {
+                Log.w(TAG, "Location request timed out")
+                finish(null)
+            }
+            timeoutRunnable = timeout
+            synchronized(activeOneShotListeners) {
+                activeOneShotRunnables[callback] = timeout
+            }
+            handler.postDelayed(timeout, 30000L)
+
+            // Race GPS and network providers so an indoor fix still arrives quickly without Play Services.
+            for (provider in providers) {
+                Log.d(TAG, "Requesting fresh location from $provider")
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    val signal = android.os.CancellationSignal()
+                    signals.add(signal)
+                    synchronized(activeCancellationSignals) {
+                        activeCancellationSignals.add(signal)
+                    }
+                    locationManager.getCurrentLocation(
+                        provider,
+                        signal,
+                        context.mainExecutor
+                    ) { location ->
+                        if (location != null) finish(location)
+                    }
+                } else {
+                    val listener = object : LocationListener {
+                        override fun onLocationChanged(location: Location) {
+                            finish(location)
+                        }
+                        override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {}
+                        override fun onProviderEnabled(provider: String) {}
+                        override fun onProviderDisabled(provider: String) {}
+                    }
+                    listeners.add(listener)
+                    synchronized(activeOneShotListeners) {
+                        activeOneShotListeners[callback] = listener
+                    }
+                    locationManager.requestSingleUpdate(provider, listener, android.os.Looper.getMainLooper())
+                }
             }
         } catch (e: Exception) {
             Log.e(TAG, "Error requesting fresh location: ${e.message}")
@@ -219,6 +224,12 @@ class SystemLocationProvider(private val context: Context) : LocationProvider {
             }
 
             // Cancel one-shot requests
+            synchronized(activeCancellationSignals) {
+                for (signal in activeCancellationSignals) {
+                    try { signal.cancel() } catch (_: Exception) {}
+                }
+                activeCancellationSignals.clear()
+            }
             synchronized(activeOneShotListeners) {
                 for ((_, listener) in activeOneShotListeners) {
                     try { locationManager.removeUpdates(listener) } catch (_: Exception) {}

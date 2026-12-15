@@ -11,6 +11,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.roman.zemzeme.ui.theme.ZemzemeShapes
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -25,8 +26,11 @@ fun ZemzemeBottomSheet(
         onDismissRequest = onDismissRequest,
         sheetState = sheetState,
         dragHandle = null,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-        containerColor = MaterialTheme.colorScheme.background,
+        shape = RoundedCornerShape(topStart = ZemzemeShapes.BottomSheetRadius, topEnd = ZemzemeShapes.BottomSheetRadius),
+        containerColor = MaterialTheme.colorScheme.surface,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        tonalElevation = 0.dp,
+        scrimColor = MaterialTheme.colorScheme.scrim.copy(alpha = 0.45f),
         content = content,
     )
 }

@@ -39,6 +39,9 @@ import androidx.compose.ui.res.stringResource
 import com.roman.zemzeme.R
 import com.roman.zemzeme.core.ui.component.button.CloseButton
 import com.roman.zemzeme.core.ui.component.sheet.ZemzemeBottomSheet
+import com.roman.zemzeme.ui.theme.ZemzemeElevation
+import com.roman.zemzeme.ui.theme.ZemzemeShapes
+import com.roman.zemzeme.ui.theme.claySurface
 import com.roman.zemzeme.features.file.FileUtils
 import com.roman.zemzeme.features.sharing.ApkSharingHelper
 import com.roman.zemzeme.net.TorMode
@@ -494,10 +497,14 @@ fun AboutSheet(
                                 letterSpacing = 0.5.sp,
                                 modifier = Modifier.padding(start = 16.dp, bottom = 8.dp)
                             )
-                            Surface(
-                                modifier = Modifier.fillMaxWidth(),
-                                color = colorScheme.surface,
-                                shape = RoundedCornerShape(16.dp)
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .claySurface(
+                                        shape = RoundedCornerShape(ZemzemeShapes.CardRadius),
+                                        color = colorScheme.surface,
+                                        elevation = ZemzemeElevation.Low
+                                    )
                             ) {
                                 Column {
                                     FeatureRow(
@@ -631,10 +638,14 @@ fun AboutSheet(
                                 letterSpacing = 0.5.sp,
                                 modifier = Modifier.padding(start = 16.dp, bottom = 8.dp)
                             )
-                            Surface(
-                                modifier = Modifier.fillMaxWidth(),
-                                color = colorScheme.surface,
-                                shape = RoundedCornerShape(16.dp)
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .claySurface(
+                                        shape = RoundedCornerShape(ZemzemeShapes.CardRadius),
+                                        color = colorScheme.surface,
+                                        elevation = ZemzemeElevation.Low
+                                    )
                             ) {
                                 SettingsToggleRow(
                                     icon = Icons.Filled.Lock,

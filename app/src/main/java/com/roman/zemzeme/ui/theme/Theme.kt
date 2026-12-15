@@ -8,7 +8,9 @@ import android.view.accessibility.AccessibilityManager
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -42,58 +44,86 @@ val LocalReducedMotion = staticCompositionLocalOf { false }
 val LocalIsDarkTheme = staticCompositionLocalOf { true }
 
 // ============================================================================
-// ZEMZEME - CYBERPUNK COLOR SYSTEM
+// HAMTA - MINIMAL CLAYMORPHISM COLOR SYSTEM
 // ============================================================================
 
-// Primary: Electric Cyan - The signature color representing connectivity
-val ElectricCyan = Color(0xFF00F5FF)
-val ElectricCyanDark = Color(0xFF00C4CC)
-val ElectricCyanLight = Color(0xFF7FFFFF)
+// Primary: soft indigo - connectivity and primary actions
+val HamtaIndigo = Color(0xFF5A6ACF)
+val HamtaIndigoDark = Color(0xFF4654B5)
+val HamtaIndigoLight = Color(0xFF9DA8FF)
 
-// Accent: Neon Purple - For special actions and highlights
-val NeonPurple = Color(0xFFBF5AF2)
-val NeonPurpleDark = Color(0xFF9945D9)
-val NeonPurpleLight = Color(0xFFD98FFF)
+// Secondary: warm clay / terracotta - accents and highlights
+val HamtaClay = Color(0xFFD9866B)
+val HamtaClayDark = Color(0xFFB86B52)
+val HamtaClayLight = Color(0xFFF0AC93)
 
-// Success: Electric Cyan - For encrypted/secure indicators (changed from green)
-val MatrixGreen = Color(0xFF00F5FF)  // Now using Electric Cyan
-val MatrixGreenDark = Color(0xFF00C4CC)  // Cyan dark variant
-val MatrixGreenLight = Color(0xFF7FFFFF)  // Cyan light variant
+// Tertiary: deep sage - success and secure states
+val HamtaSage = Color(0xFF4E9E8F)
+val HamtaSageDark = Color(0xFF377A6E)
+val HamtaSageLight = Color(0xFF7FCDBB)
 
-// Warning: Solar Orange - For alerts and important notices
-val SolarOrange = Color(0xFFFF9F0A)
-val SolarOrangeDark = Color(0xFFFF6B00)
+// Warning / error
+val SolarOrange = Color(0xFFD89A3C)
+val SolarOrangeDark = Color(0xFFB87C24)
+val SignalRed = Color(0xFFD9534F)
+val SignalRedDark = Color(0xFFB63A37)
+val SignalRedDarkTheme = Color(0xFFFF7A70)
 
-// Error: Signal Red - For errors and destructive actions
-val SignalRed = Color(0xFFFF453A)
-val SignalRedDark = Color(0xFFD70015)
+// Light neutrals - warm stone
+val ClayBackgroundLight = Color(0xFFF3F0EA)
+val ClaySurfaceLight = Color(0xFFF8F5F0)
+val ClaySurfaceVariantLight = Color(0xFFEAE4DB)
+val ClayElevatedLight = Color(0xFFFFFDF9)
+val ClayBorderLight = Color(0xFFDDD5C9)
+val ClayInk = Color(0xFF24262D)
+val ClayTextSecondaryLight = Color(0xFF6B6E7A)
+val ClayTextTertiaryLight = Color(0xFF9A9CA6)
+val ClayHighlightLight = Color(0xFFFFFFFF)
+val ClayShadowLight = Color(0xFFB8AFA1)
 
-// Neutral: Deep Space colors for backgrounds and surfaces
-val DeepSpace = Color(0xFF0A0A0F)         // Deepest background
-val SpaceGray = Color(0xFF12121A)          // Card/surface background
-val CosmicGray = Color(0xFF1C1C28)         // Elevated surface
-val NebulaMist = Color(0xFF2A2A3C)         // Borders, dividers
-val StardustGray = Color(0xFF8E8E9A)       // Secondary text
-val MoonlightWhite = Color(0xFFF5F5F7)     // Primary text
-val TextTertiary = Color(0xFF5C5C6E)       // Disabled, placeholder
+// Dark neutrals - soft charcoal
+val ClayBackgroundDark = Color(0xFF15171C)
+val ClaySurfaceDark = Color(0xFF1D2027)
+val ClaySurfaceVariantDark = Color(0xFF262A33)
+val ClayElevatedDark = Color(0xFF232730)
+val ClayBorderDark = Color(0xFF303541)
+val ClayMoonlight = Color(0xFFECE9E4)
+val ClayTextSecondaryDark = Color(0xFFA7AAB5)
+val ClayTextTertiaryDark = Color(0xFF6F7380)
+val ClayHighlightDark = Color(0xFF343A46)
+val ClayShadowDark = Color(0xFF000000)
 
-// Light mode alternatives
-val CloudWhite = Color(0xFFFAFAFC)
-val SilverMist = Color(0xFFF0F0F5)
-val FogGray = Color(0xFFE5E5EA)
-val AsphaltGray = Color(0xFF3A3A4C)
-val InkBlack = Color(0xFF1A1A24)
-val TextTertiaryLight = Color(0xFF6E6E80)
+// Message bubbles
+val SentBubbleDark = Color(0xFF2A3350)
+val ReceivedBubbleDark = Color(0xFF232730)
+val SentBubbleLight = Color(0xFFE1E5FB)
+val ReceivedBubbleLight = Color(0xFFFBF8F3)
 
-// Message bubble colors
-val SentBubbleDark = Color(0xFF1A3A4C)     // Tinted cyan for sent messages
-val ReceivedBubbleDark = Color(0xFF1E1E2E) // Neutral for received
-val SentBubbleLight = Color(0xFFE3F6FF)
-val ReceivedBubbleLight = Color(0xFFF0F0F5)
-
-// Semantic colors
-val SemanticSuccess = Color(0xFF00F5FF)    // Electric Cyan (success indicator)
-val SemanticLink = Color(0xFF007AFF)       // iOS blue
+// Backwards-compatible aliases used across existing screens
+val ElectricCyan = HamtaIndigo
+val ElectricCyanDark = HamtaIndigoDark
+val ElectricCyanLight = HamtaIndigoLight
+val NeonPurple = HamtaClay
+val NeonPurpleDark = HamtaClayDark
+val NeonPurpleLight = HamtaClayLight
+val MatrixGreen = HamtaSage
+val MatrixGreenDark = HamtaSageDark
+val MatrixGreenLight = HamtaSageLight
+val DeepSpace = ClayBackgroundDark
+val SpaceGray = ClaySurfaceDark
+val CosmicGray = ClaySurfaceVariantDark
+val NebulaMist = ClayBorderDark
+val StardustGray = ClayTextSecondaryDark
+val MoonlightWhite = ClayMoonlight
+val TextTertiary = ClayTextTertiaryDark
+val CloudWhite = ClayBackgroundLight
+val SilverMist = ClaySurfaceVariantLight
+val FogGray = ClayBorderLight
+val AsphaltGray = ClayTextSecondaryLight
+val InkBlack = ClayInk
+val TextTertiaryLight = ClayTextTertiaryLight
+val SemanticSuccess = HamtaSage
+val SemanticLink = Color(0xFF4666C9)
 
 // ============================================================================
 // EXTENDED COLOR PALETTE FOR UI COMPONENTS
@@ -115,45 +145,51 @@ data class ExtendedColors(
     val glowColor: Color,
     val success: Color,
     val link: Color,
-    val contactGreen: Color
+    val contactGreen: Color,
+    val clayHighlight: Color,
+    val clayShadow: Color
 )
 
 val DarkExtendedColors = ExtendedColors(
-    electricCyan = ElectricCyan,
-    electricCyanVariant = ElectricCyanDark,
-    neonPurple = NeonPurple,
-    matrixGreen = MatrixGreen,
-    solarOrange = SolarOrange,
-    signalRed = SignalRed,
+    electricCyan = HamtaIndigoLight,
+    electricCyanVariant = HamtaIndigo,
+    neonPurple = HamtaClayLight,
+    matrixGreen = HamtaSageLight,
+    solarOrange = Color(0xFFF2BB6B),
+    signalRed = SignalRedDarkTheme,
     sentBubble = SentBubbleDark,
     receivedBubble = ReceivedBubbleDark,
-    surfaceElevated = CosmicGray,
-    borderSubtle = NebulaMist,
-    textSecondary = StardustGray,
-    textTertiary = TextTertiary,
-    glowColor = ElectricCyan.copy(alpha = 0.4f),
-    success = SemanticSuccess,
-    link = SemanticLink,
-    contactGreen = Color(0xFF30D158)
+    surfaceElevated = ClayElevatedDark,
+    borderSubtle = ClayBorderDark,
+    textSecondary = ClayTextSecondaryDark,
+    textTertiary = ClayTextTertiaryDark,
+    glowColor = HamtaIndigoLight.copy(alpha = 0.25f),
+    success = HamtaSageLight,
+    link = Color(0xFF8FA7FF),
+    contactGreen = Color(0xFF7BD0A8),
+    clayHighlight = ClayHighlightDark,
+    clayShadow = ClayShadowDark
 )
 
 val LightExtendedColors = ExtendedColors(
-    electricCyan = ElectricCyanDark,
-    electricCyanVariant = ElectricCyan,
-    neonPurple = NeonPurpleDark,
-    matrixGreen = MatrixGreenDark,
+    electricCyan = HamtaIndigo,
+    electricCyanVariant = HamtaIndigoDark,
+    neonPurple = HamtaClayDark,
+    matrixGreen = HamtaSageDark,
     solarOrange = SolarOrangeDark,
     signalRed = SignalRedDark,
     sentBubble = SentBubbleLight,
     receivedBubble = ReceivedBubbleLight,
-    surfaceElevated = CloudWhite,
-    borderSubtle = FogGray,
-    textSecondary = AsphaltGray,
-    textTertiary = TextTertiaryLight,
-    glowColor = ElectricCyanDark.copy(alpha = 0.2f),
-    success = MatrixGreenDark,
+    surfaceElevated = ClayElevatedLight,
+    borderSubtle = ClayBorderLight,
+    textSecondary = ClayTextSecondaryLight,
+    textTertiary = ClayTextTertiaryLight,
+    glowColor = HamtaIndigo.copy(alpha = 0.16f),
+    success = HamtaSageDark,
     link = SemanticLink,
-    contactGreen = Color(0xFF248A3D)
+    contactGreen = Color(0xFF2F8F6B),
+    clayHighlight = ClayHighlightLight,
+    clayShadow = ClayShadowLight
 )
 
 val LocalExtendedColors = staticCompositionLocalOf { DarkExtendedColors }
@@ -163,57 +199,57 @@ val LocalExtendedColors = staticCompositionLocalOf { DarkExtendedColors }
 // ============================================================================
 
 private val DarkColorScheme = darkColorScheme(
-    primary = ElectricCyan,
-    onPrimary = DeepSpace,
-    primaryContainer = Color(0xFF003D42),
-    onPrimaryContainer = ElectricCyanLight,
-    secondary = NeonPurple,
-    onSecondary = DeepSpace,
-    secondaryContainer = Color(0xFF3D2952),
-    onSecondaryContainer = NeonPurpleLight,
-    tertiary = MatrixGreen,
-    onTertiary = DeepSpace,
-    tertiaryContainer = Color(0xFF1A3D24),
-    onTertiaryContainer = MatrixGreenLight,
-    background = DeepSpace,
-    onBackground = MoonlightWhite,
-    surface = SpaceGray,
-    onSurface = MoonlightWhite,
-    surfaceVariant = CosmicGray,
-    onSurfaceVariant = StardustGray,
-    outline = NebulaMist,
-    outlineVariant = Color(0xFF3A3A4C),
-    error = SignalRed,
-    onError = DeepSpace,
-    errorContainer = Color(0xFF4D1F1A),
-    onErrorContainer = Color(0xFFFFB4AB)
+    primary = HamtaIndigoLight,
+    onPrimary = Color(0xFF141A3A),
+    primaryContainer = Color(0xFF2C355E),
+    onPrimaryContainer = Color(0xFFDDE2FF),
+    secondary = HamtaClayLight,
+    onSecondary = Color(0xFF3A1C12),
+    secondaryContainer = Color(0xFF4A2E24),
+    onSecondaryContainer = Color(0xFFFFDBCC),
+    tertiary = HamtaSageLight,
+    onTertiary = Color(0xFF0F2E28),
+    tertiaryContainer = Color(0xFF21443D),
+    onTertiaryContainer = Color(0xFFCFF5EA),
+    background = ClayBackgroundDark,
+    onBackground = ClayMoonlight,
+    surface = ClaySurfaceDark,
+    onSurface = ClayMoonlight,
+    surfaceVariant = ClaySurfaceVariantDark,
+    onSurfaceVariant = ClayTextSecondaryDark,
+    outline = ClayBorderDark,
+    outlineVariant = Color(0xFF3A4050),
+    error = SignalRedDarkTheme,
+    onError = Color(0xFF3D0A08),
+    errorContainer = Color(0xFF4A1F1C),
+    onErrorContainer = Color(0xFFFFDAD6)
 )
 
 private val LightColorScheme = lightColorScheme(
-    primary = ElectricCyanDark,
-    onPrimary = MoonlightWhite,
-    primaryContainer = Color(0xFFB8F5FF),
-    onPrimaryContainer = Color(0xFF001F24),
-    secondary = NeonPurpleDark,
-    onSecondary = MoonlightWhite,
-    secondaryContainer = Color(0xFFF2DAFF),
-    onSecondaryContainer = Color(0xFF2D0A42),
-    tertiary = MatrixGreenDark,
-    onTertiary = MoonlightWhite,
-    tertiaryContainer = Color(0xFFC8FFCE),
-    onTertiaryContainer = Color(0xFF002108),
-    background = CloudWhite,
-    onBackground = InkBlack,
-    surface = MoonlightWhite,
-    onSurface = InkBlack,
-    surfaceVariant = SilverMist,
-    onSurfaceVariant = AsphaltGray,
-    outline = FogGray,
-    outlineVariant = Color(0xFFD1D1DC),
+    primary = HamtaIndigo,
+    onPrimary = Color.White,
+    primaryContainer = Color(0xFFDDE2FB),
+    onPrimaryContainer = Color(0xFF1A2255),
+    secondary = HamtaClayDark,
+    onSecondary = Color.White,
+    secondaryContainer = Color(0xFFF6DDD2),
+    onSecondaryContainer = Color(0xFF3B1D13),
+    tertiary = HamtaSageDark,
+    onTertiary = Color.White,
+    tertiaryContainer = Color(0xFFD2EBE4),
+    onTertiaryContainer = Color(0xFF102F29),
+    background = ClayBackgroundLight,
+    onBackground = ClayInk,
+    surface = ClaySurfaceLight,
+    onSurface = ClayInk,
+    surfaceVariant = ClaySurfaceVariantLight,
+    onSurfaceVariant = ClayTextSecondaryLight,
+    outline = ClayBorderLight,
+    outlineVariant = Color(0xFFCFC6B8),
     error = SignalRedDark,
-    onError = MoonlightWhite,
-    errorContainer = Color(0xFFFFDAD6),
-    onErrorContainer = Color(0xFF410002)
+    onError = Color.White,
+    errorContainer = Color(0xFFF8DAD8),
+    onErrorContainer = Color(0xFF4A1210)
 )
 
 // ============================================================================
@@ -224,7 +260,7 @@ object ZemzemeGradients {
     val primaryGlow: Brush
         @Composable get() = Brush.radialGradient(
             colors = listOf(
-                MaterialTheme.colorScheme.primary.copy(alpha = 0.4f),
+                MaterialTheme.colorScheme.primary.copy(alpha = 0.30f),
                 MaterialTheme.colorScheme.primary.copy(alpha = 0f)
             )
         )
@@ -232,25 +268,19 @@ object ZemzemeGradients {
     val accentGradient: Brush
         @Composable get() = Brush.horizontalGradient(
             colors = listOf(
-                ElectricCyan,
-                NeonPurple
+                MaterialTheme.colorScheme.primary,
+                MaterialTheme.colorScheme.secondary
             )
         )
 
     val sentMessageGradient: (Boolean) -> Brush = { isDark ->
         if (isDark) {
-            Brush.horizontalGradient(
-                colors = listOf(
-                    Color(0xFF1A3A4C),
-                    Color(0xFF1E2F3D)
-                )
+            Brush.verticalGradient(
+                colors = listOf(ClayElevatedDark, SentBubbleDark)
             )
         } else {
-            Brush.horizontalGradient(
-                colors = listOf(
-                    Color(0xFFE3F6FF),
-                    Color(0xFFE8F4FF)
-                )
+            Brush.verticalGradient(
+                colors = listOf(Color(0xFFEDF0FD), SentBubbleLight)
             )
         }
     }
@@ -261,14 +291,22 @@ object ZemzemeGradients {
 // ============================================================================
 
 object ZemzemeShapes {
-    val MessageBubbleRadius = 20.dp
-    val MessageBubbleRadiusSmall = 6.dp
-    val CardRadius = 16.dp
-    val ButtonRadius = 12.dp
-    val InputRadius = 24.dp
-    val ChipRadius = 20.dp
-    val BottomSheetRadius = 28.dp
+    val MessageBubbleRadius = 22.dp
+    val MessageBubbleRadiusSmall = 10.dp
+    val CardRadius = 22.dp
+    val ButtonRadius = 16.dp
+    val InputRadius = 26.dp
+    val ChipRadius = 18.dp
+    val BottomSheetRadius = 30.dp
 }
+
+private val HamtaMaterialShapes = Shapes(
+    extraSmall = RoundedCornerShape(10.dp),
+    small = RoundedCornerShape(14.dp),
+    medium = RoundedCornerShape(ZemzemeShapes.ButtonRadius),
+    large = RoundedCornerShape(ZemzemeShapes.CardRadius),
+    extraLarge = RoundedCornerShape(ZemzemeShapes.BottomSheetRadius)
+)
 
 // ============================================================================
 // ELEVATION & EFFECTS
@@ -279,7 +317,7 @@ object ZemzemeElevation {
     val Low = 2.dp
     val Medium = 4.dp
     val High = 8.dp
-    val Floating = 16.dp
+    val Floating = 14.dp
 }
 
 // ============================================================================
@@ -294,7 +332,7 @@ fun ZemzemeTheme(
     val context = LocalContext.current
 
     // App-level override from ThemePreferenceManager
-    val themePref by ThemePreferenceManager.themeFlow.collectAsState(initial = ThemePreference.Dark)
+    val themePref by ThemePreferenceManager.themeFlow.collectAsState(initial = ThemePreference.System)
 
     val shouldUseDark = when (darkTheme) {
         true -> true
@@ -313,7 +351,9 @@ fun ZemzemeTheme(
     val animatedColorScheme = colorScheme.copy(
         primary = animateColorAsState(colorScheme.primary, tween(300), label = "primary").value,
         background = animateColorAsState(colorScheme.background, tween(300), label = "background").value,
-        surface = animateColorAsState(colorScheme.surface, tween(300), label = "surface").value
+        surface = animateColorAsState(colorScheme.surface, tween(300), label = "surface").value,
+        surfaceVariant = animateColorAsState(colorScheme.surfaceVariant, tween(300), label = "surfaceVariant").value,
+        onSurface = animateColorAsState(colorScheme.onSurface, tween(300), label = "onSurface").value
     )
 
     val view = LocalView.current
@@ -341,7 +381,7 @@ fun ZemzemeTheme(
                 Settings.Global.ANIMATOR_DURATION_SCALE,
                 1f
             )
-            accessibilityEnabled && (animatorDurationScale == 0f || am?.isTouchExplorationEnabled == true)
+            animatorDurationScale == 0f || (accessibilityEnabled && (am?.isTouchExplorationEnabled == true))
         } catch (e: Exception) {
             false
         }
@@ -355,6 +395,7 @@ fun ZemzemeTheme(
         MaterialTheme(
             colorScheme = animatedColorScheme,
             typography = Typography,
+            shapes = HamtaMaterialShapes,
             content = content
         )
     }

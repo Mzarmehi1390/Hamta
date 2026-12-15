@@ -1,11 +1,11 @@
 package com.roman.zemzeme.ui
 
-import android.os.SystemClock
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG
 import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK
 import androidx.biometric.BiometricPrompt
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -27,11 +27,13 @@ import androidx.fragment.app.FragmentActivity
 import com.roman.zemzeme.R
 import com.roman.zemzeme.security.AppLockManager
 import com.roman.zemzeme.security.AppLockPreferenceManager
+import com.roman.zemzeme.ui.theme.ClayIconButton
+import com.roman.zemzeme.ui.theme.ZemzemeElevation
+import com.roman.zemzeme.ui.theme.claySurface
 import kotlinx.coroutines.delay
 
-private const val MAX_ATTEMPTS = 5
+private val MAX_ATTEMPTS = AppLockPreferenceManager.MAX_PIN_ATTEMPTS
 private const val WARNING_ATTEMPTS = 3
-private const val COOLDOWN_SECONDS = 30L
 
 @Composable
 fun AppLockScreen(
@@ -44,10 +46,14 @@ fun AppLockScreen(
 
     val pinLength = remember { AppLockPreferenceManager.getPinLength() }
     var enteredPin by remember { mutableStateOf("") }
-    var wrongAttempts by remember { mutableIntStateOf(0) }
+    var wrongAttempts by remember { mutableIntStateOf(AppLockPreferenceManager.getFailedPinAttempts()) }
     var showPinError by remember { mutableStateOf(false) }
-    var cooldownEndTime by remember { mutableLongStateOf(0L) }
-    var remainingCooldown by remember { mutableIntStateOf(0) }
+    var cooldownEndTime by remember {
+        mutableLongStateOf(System.currentTimeMillis() + AppLockPreferenceManager.getRemainingLockoutMs())
+    }
+    var remainingCooldown by remember {
+        mutableIntStateOf(((AppLockPreferenceManager.getRemainingLockoutMs() + 999) / 1000).toInt())
+    }
     var showPinFallback by remember { mutableStateOf(false) }
 
     val biometricManager = remember { BiometricManager.from(context) }
@@ -56,17 +62,19 @@ fun AppLockScreen(
                 BiometricManager.BIOMETRIC_SUCCESS
     }
 
-    // Cooldown countdown timer
+    // Cooldown countdown timer (persisted, so it survives restarts)
     LaunchedEffect(cooldownEndTime) {
         if (cooldownEndTime > 0) {
-            while (SystemClock.elapsedRealtime() < cooldownEndTime) {
+            while (System.currentTimeMillis() < cooldownEndTime) {
                 remainingCooldown =
-                    ((cooldownEndTime - SystemClock.elapsedRealtime()) / 1000).toInt() + 1
+                    ((cooldownEndTime - System.currentTimeMillis()) / 1000).toInt() + 1
                 delay(500)
             }
             remainingCooldown = 0
             cooldownEndTime = 0
             enteredPin = ""
+            wrongAttempts = 0
+            showPinError = false
         }
     }
 
@@ -115,15 +123,18 @@ fun AppLockScreen(
                 AppLockManager.unlock()
                 onUnlocked()
             } else {
-                wrongAttempts++
+                val lockoutMs = AppLockPreferenceManager.recordFailedPin()
+                wrongAttempts = AppLockPreferenceManager.getFailedPinAttempts()
                 showPinError = true
-                if (wrongAttempts >= MAX_ATTEMPTS) {
-                    cooldownEndTime = SystemClock.elapsedRealtime() + COOLDOWN_SECONDS * 1000
+                if (lockoutMs > 0L) {
                     wrongAttempts = 0
+                    cooldownEndTime = System.currentTimeMillis() + lockoutMs
+                    remainingCooldown = (lockoutMs / 1000).toInt().coerceAtLeast(1)
+                } else {
+                    delay(2500)
+                    enteredPin = ""
+                    showPinError = false
                 }
-                delay(2500)
-                enteredPin = ""
-                showPinError = false
             }
         }
     }
@@ -141,12 +152,23 @@ fun AppLockScreen(
         ) {
             Spacer(modifier = Modifier.height(8.dp))
 
-            Icon(
-                imageVector = Icons.Filled.Lock,
-                contentDescription = null,
-                tint = colorScheme.primary,
-                modifier = Modifier.size(48.dp)
-            )
+            Box(
+                modifier = Modifier
+                    .size(88.dp)
+                    .claySurface(
+                        shape = CircleShape,
+                        color = colorScheme.surface,
+                        elevation = ZemzemeElevation.High
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Lock,
+                    contentDescription = null,
+                    tint = colorScheme.primary,
+                    modifier = Modifier.size(40.dp)
+                )
+            }
 
             Text(
                 text = stringResource(R.string.app_name),
@@ -281,20 +303,18 @@ private fun PinNumpad(
 
     @Composable
     fun NumKey(label: String, onClick: () -> Unit) {
-        Surface(
-            modifier = Modifier.size(72.dp),
+        ClayIconButton(
+            onClick = onClick,
+            size = 72.dp,
             shape = CircleShape,
-            color = buttonColor,
-            onClick = onClick
+            containerColor = buttonColor
         ) {
-            Box(contentAlignment = Alignment.Center) {
-                Text(
-                    text = label,
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = textColor
-                )
-            }
+            Text(
+                text = label,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Medium,
+                color = textColor
+            )
         }
     }
 

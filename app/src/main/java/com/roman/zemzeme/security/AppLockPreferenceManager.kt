@@ -17,6 +17,12 @@ object AppLockPreferenceManager {
     private const val KEY_PIN_SALT = "pin_salt"
     private const val KEY_PIN_LENGTH = "pin_length"
     private const val KEY_SETUP_PROMPT_SHOWN = "setup_prompt_shown"
+    private const val KEY_FAILED_PIN_ATTEMPTS = "failed_pin_attempts"
+    private const val KEY_LOCKOUT_UNTIL_MS = "lockout_until_ms"
+
+    const val MAX_PIN_ATTEMPTS = 5
+    const val BASE_LOCKOUT_MS = 30_000L
+    const val MAX_LOCKOUT_MS = 300_000L
 
     private var prefs: SharedPreferences? = null
 
@@ -48,7 +54,10 @@ object AppLockPreferenceManager {
         prefs?.edit()?.putBoolean(KEY_SETUP_PROMPT_SHOWN, true)?.apply()
     }
 
-    fun getPinLength(): Int = 6
+    fun getPinLength(): Int {
+        val len = prefs?.getInt(KEY_PIN_LENGTH, 6) ?: 6
+        return if (len in 4..6) len else 6
+    }
 
     fun savePin(pin: String) {
         val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
@@ -66,7 +75,44 @@ object AppLockPreferenceManager {
         val salt = Base64.decode(saltStr, Base64.DEFAULT)
         val storedHash = Base64.decode(hashStr, Base64.DEFAULT)
         val inputHash = hashPin(pin, salt)
-        return storedHash.contentEquals(inputHash)
+        val matches = storedHash.contentEquals(inputHash)
+        if (matches) resetFailedPinAttempts()
+        return matches
+    }
+
+    fun getFailedPinAttempts(): Int =
+        prefs?.getInt(KEY_FAILED_PIN_ATTEMPTS, 0) ?: 0
+
+    fun getRemainingLockoutMs(nowMs: Long = System.currentTimeMillis()): Long {
+        val until = prefs?.getLong(KEY_LOCKOUT_UNTIL_MS, 0L) ?: 0L
+        return (until - nowMs).coerceAtLeast(0L)
+    }
+
+    /**
+     * Records a wrong PIN entry. After [MAX_PIN_ATTEMPTS] the app enters a
+     * persistent cooldown that survives restarts and grows with repeated failures.
+     * @return length of the new lockout in ms, or 0 if still in the attempt phase.
+     */
+    fun recordFailedPin(nowMs: Long = System.currentTimeMillis()): Long {
+        val attempts = getFailedPinAttempts() + 1
+        if (attempts >= MAX_PIN_ATTEMPTS) {
+            val extra = (attempts - MAX_PIN_ATTEMPTS).coerceAtMost(4)
+            val duration = (BASE_LOCKOUT_MS shl extra).coerceAtMost(MAX_LOCKOUT_MS)
+            prefs?.edit()
+                ?.putInt(KEY_FAILED_PIN_ATTEMPTS, 0)
+                ?.putLong(KEY_LOCKOUT_UNTIL_MS, nowMs + duration)
+                ?.apply()
+            return duration
+        }
+        prefs?.edit()?.putInt(KEY_FAILED_PIN_ATTEMPTS, attempts)?.apply()
+        return 0L
+    }
+
+    fun resetFailedPinAttempts() {
+        prefs?.edit()
+            ?.remove(KEY_FAILED_PIN_ATTEMPTS)
+            ?.remove(KEY_LOCKOUT_UNTIL_MS)
+            ?.apply()
     }
 
     fun clearPin() {
@@ -74,6 +120,8 @@ object AppLockPreferenceManager {
             ?.remove(KEY_PIN_HASH)
             ?.remove(KEY_PIN_SALT)
             ?.remove(KEY_PIN_LENGTH)
+            ?.remove(KEY_FAILED_PIN_ATTEMPTS)
+            ?.remove(KEY_LOCKOUT_UNTIL_MS)
             ?.apply()
     }
 
