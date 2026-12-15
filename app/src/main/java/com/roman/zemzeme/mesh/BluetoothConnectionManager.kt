@@ -289,7 +289,7 @@ class BluetoothConnectionManager(
                 connectionScope.cancel()
                 Log.i(TAG, "All Bluetooth services stopped and scope cancelled")
             } else {
-                delay(250)
+                delay(100)
                 Log.i(TAG, "All Bluetooth services stopped; scope kept alive for restart")
             }
         }

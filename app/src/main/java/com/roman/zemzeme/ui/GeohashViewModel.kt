@@ -424,12 +424,38 @@ class GeohashViewModel(
     ) {
         viewModelScope.launch {
             try {
-                val file = java.io.File(filePath)
-                if (!file.exists()) {
-                    Log.e(TAG, "sendGeohashMedia: file not found: $filePath")
-                    return@launch
+                // Read/encode/chunk off the main thread so large photos never freeze the UI.
+                val chunks = withContext(Dispatchers.IO) {
+                    try {
+                        val file = java.io.File(filePath)
+                        if (!file.exists()) {
+                            Log.e(TAG, "sendGeohashMedia: file not found: $filePath")
+                            return@withContext emptyList()
+                        }
+                        val filePacket = com.roman.zemzeme.model.ZemzemeFilePacket(
+                            fileName = file.name,
+                            fileSize = file.length(),
+                            mimeType = mimeType,
+                            content = file.readBytes()
+                        )
+                        val fileBytes = filePacket.encode() ?: run {
+                            Log.e(TAG, "sendGeohashMedia: failed to encode file packet")
+                            return@withContext emptyList()
+                        }
+                        // Split large payloads (photos) so each topic message / Nostr event stays
+                        // below relay size limits instead of being dropped in full.
+                        val encodedChunks = com.roman.zemzeme.features.media.MediaChunkCodec.encode(fileBytes)
+                        Log.d(TAG, "📤 Sending geohash media: ${file.name} (${fileBytes.size} bytes, ${encodedChunks.size} message(s))")
+                        encodedChunks
+                    } catch (e: Exception) {
+                        Log.e(TAG, "sendGeohashMedia: failed to prepare file: ${e.message}")
+                        emptyList()
+                    }
                 }
+                if (chunks.isEmpty()) return@launch
+
                 val messageID = java.util.UUID.randomUUID().toString().uppercase()
+                val file = java.io.File(filePath)
 
                 // Show locally immediately
                 val localMsg = com.roman.zemzeme.model.ZemzemeMessage(
@@ -445,23 +471,6 @@ class GeohashViewModel(
                 withContext(Dispatchers.Main) {
                     messageManager.addChannelMessage("geo:${channel.geohash}", localMsg)
                 }
-
-                // Encode as ZemzemeFilePacket TLV
-                val filePacket = com.roman.zemzeme.model.ZemzemeFilePacket(
-                    fileName = file.name,
-                    fileSize = file.length(),
-                    mimeType = mimeType,
-                    content = file.readBytes()
-                )
-                val fileBytes = filePacket.encode() ?: run {
-                    Log.e(TAG, "sendGeohashMedia: failed to encode file packet")
-                    return@launch
-                }
-
-                // Split large payloads (photos) so each topic message / Nostr event stays
-                // below relay size limits instead of being dropped in full.
-                val chunks = com.roman.zemzeme.features.media.MediaChunkCodec.encode(fileBytes)
-                Log.d(TAG, "📤 Sending geohash media: ${file.name} (${fileBytes.size} bytes, ${chunks.size} message(s))")
 
                 val canUseP2P = p2pConfig.p2pEnabled &&
                     p2pTransport.p2pRepository.nodeStatus.value == P2PNodeStatus.RUNNING

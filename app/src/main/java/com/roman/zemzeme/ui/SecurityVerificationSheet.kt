@@ -3,7 +3,6 @@ package com.roman.zemzeme.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -49,6 +48,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.roman.zemzeme.R
 import com.roman.zemzeme.core.ui.component.button.CloseButton
 import com.roman.zemzeme.core.ui.component.sheet.ZemzemeBottomSheet
+import com.roman.zemzeme.ui.theme.ClayButton
+import com.roman.zemzeme.ui.theme.ZemzemeElevation
+import com.roman.zemzeme.ui.theme.claySurface
+import com.roman.zemzeme.ui.theme.extendedColors
+import com.roman.zemzeme.ui.theme.isAppInDarkTheme
 
 private data class SecurityStatusInfo(
     val text: String,
@@ -70,9 +74,10 @@ fun SecurityVerificationSheet(
     val verifiedFingerprints by viewModel.verifiedFingerprints.collectAsStateWithLifecycle()
     val peerSessionStates by viewModel.peerSessionStates.collectAsStateWithLifecycle()
 
-    val isDark = isSystemInDarkTheme()
-    val accent = if (isDark) Color.Green else Color(0xFF008000)
-    val boxColor = if (isDark) Color.White.copy(alpha = 0.06f) else Color.Black.copy(alpha = 0.06f)
+    val colorScheme = MaterialTheme.colorScheme
+    val isDark = isAppInDarkTheme()
+    val accent = colorScheme.tertiary
+    val boxColor = if (isDark) Color.White.copy(alpha = 0.06f) else Color.Black.copy(alpha = 0.05f)
     val peerHexRegex = remember { Regex("^[0-9a-fA-F]{16}$") }
 
     ZemzemeBottomSheet(
@@ -187,10 +192,10 @@ private fun buildStatusInfo(
         else -> Icons.Outlined.NoEncryption
     }
     val tint = when {
-        isVerified -> com.roman.zemzeme.ui.theme.HamtaSageLight
-        sessionState == "failed" -> Color(0xFFFF3B30)
-        sessionState == "handshaking" -> Color(0xFFFF9500)
-        sessionState == "established" -> com.roman.zemzeme.ui.theme.HamtaSageLight
+        isVerified -> MaterialTheme.colorScheme.tertiary
+        sessionState == "failed" -> MaterialTheme.colorScheme.error
+        sessionState == "handshaking" -> MaterialTheme.extendedColors.solarOrange
+        sessionState == "established" -> MaterialTheme.colorScheme.tertiary
         else -> accent.copy(alpha = 0.6f)
     }
     return SecurityStatusInfo(text, icon, tint)
@@ -206,7 +211,11 @@ private fun SecurityStatusCard(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(boxColor, shape = MaterialTheme.shapes.medium)
+            .claySurface(
+                shape = MaterialTheme.shapes.medium,
+                color = MaterialTheme.colorScheme.surface,
+                elevation = ZemzemeElevation.Low
+            )
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -248,18 +257,17 @@ private fun SecurityVerificationActions(
     onUnverify: (String) -> Unit
 ) {
     if (canStartHandshake) {
-        Button(
+        ClayButton(
             onClick = onStartHandshake,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = accent,
-                contentColor = Color.White
-            ),
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
+            color = MaterialTheme.colorScheme.tertiary,
+            contentColor = MaterialTheme.colorScheme.onTertiary
         ) {
             Text(
                 text = stringResource(R.string.fingerprint_start_handshake),
                 fontFamily = NunitoFontFamily,
-                fontSize = 12.sp
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold
             )
         }
     }
@@ -267,62 +275,61 @@ private fun SecurityVerificationActions(
     if (isVerified) {
         VerificationStatusRow(
             icon = Icons.Filled.Verified,
-            iconTint = com.roman.zemzeme.ui.theme.HamtaSageLight,
+            iconTint = MaterialTheme.colorScheme.tertiary,
             text = stringResource(R.string.fingerprint_verified_label),
-            textTint = com.roman.zemzeme.ui.theme.HamtaSageLight
+            textTint = MaterialTheme.colorScheme.tertiary
         )
         Text(
             text = stringResource(R.string.fingerprint_verified_message),
             style = MaterialTheme.typography.bodySmall.copy(
                 fontFamily = NunitoFontFamily
             ),
-            color = accent.copy(alpha = 0.7f),
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
             modifier = Modifier.fillMaxWidth(),
             textAlign = TextAlign.Center
         )
-        Button(
+        ClayButton(
             onClick = { fingerprint?.let(onUnverify) },
-            colors = ButtonDefaults.buttonColors(
-                containerColor = Color(0xFFFF3B30),
-                contentColor = Color.White
-            ),
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
+            color = MaterialTheme.colorScheme.error,
+            contentColor = MaterialTheme.colorScheme.onError
         ) {
             Text(
                 text = stringResource(R.string.verify_remove),
                 fontFamily = NunitoFontFamily,
-                fontSize = 12.sp
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold
             )
         }
     } else {
+        val warning = MaterialTheme.extendedColors.solarOrange
         VerificationStatusRow(
             icon = Icons.Filled.Warning,
-            iconTint = Color(0xFFFF9500),
+            iconTint = warning,
             text = stringResource(R.string.fingerprint_not_verified_label),
-            textTint = Color(0xFFFF9500)
+            textTint = warning
         )
         Text(
             text = stringResource(R.string.fingerprint_not_verified_message_fmt, displayName),
             style = MaterialTheme.typography.bodySmall.copy(
                 fontFamily = NunitoFontFamily
             ),
-            color = accent.copy(alpha = 0.7f),
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
             modifier = Modifier.fillMaxWidth(),
             textAlign = TextAlign.Center
         )
         if (fingerprint != null) {
-            Button(
+            ClayButton(
                 onClick = { onVerify(fingerprint) },
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFF34C759),
-                    contentColor = Color.White
-                ),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                color = MaterialTheme.colorScheme.tertiary,
+                contentColor = MaterialTheme.colorScheme.onTertiary
             ) {
                 Text(
                     text = stringResource(R.string.fingerprint_mark_verified),
                     fontFamily = NunitoFontFamily,
-                    fontSize = 12.sp
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold
                 )
             }
         }
@@ -419,7 +426,7 @@ private fun FingerprintBlock(
             Text(
                 text = stringResource(R.string.fingerprint_pending),
                 style = MaterialTheme.typography.bodyMedium.copy(fontFamily = NunitoFontFamily),
-                color = Color(0xFFFF9500),
+                color = MaterialTheme.extendedColors.solarOrange,
                 modifier = Modifier.padding(16.dp)
             )
         }

@@ -401,7 +401,7 @@ fun CommandSuggestionItem(
             .fillMaxWidth()
             .clickable { onClick() }
             .padding(horizontal = 12.dp, vertical = 3.dp)
-            .background(Color.Gray.copy(alpha = 0.1f)),
+            .background(colorScheme.surfaceVariant.copy(alpha = 0.5f)),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
@@ -483,7 +483,7 @@ fun MentionSuggestionItem(
             .fillMaxWidth()
             .clickable { onClick() }
             .padding(horizontal = 12.dp, vertical = 3.dp)
-            .background(Color.Gray.copy(alpha = 0.1f)),
+            .background(colorScheme.surfaceVariant.copy(alpha = 0.5f)),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
@@ -492,7 +492,7 @@ fun MentionSuggestionItem(
                 fontFamily = NunitoFontFamily,
                 fontWeight = FontWeight.SemiBold
             ),
-            color = Color(0xFFFF9500), // Orange like mentions
+            color = colorScheme.secondary,
             fontSize = (BASE_FONT_SIZE - 4).sp
         )
         

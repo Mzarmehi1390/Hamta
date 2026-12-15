@@ -167,7 +167,7 @@ object VerificationService {
         qr: VerificationQR,
         nowSeconds: Long,
         maxAgeSeconds: Long,
-        maxClockSkewSeconds: Long = 60L
+        maxClockSkewSeconds: Long = 600L
     ): Boolean {
         if (qr.v != 1) return false
         if (!HEX_64.matches(qr.noiseKeyHex) || !HEX_64.matches(qr.signKeyHex)) return false

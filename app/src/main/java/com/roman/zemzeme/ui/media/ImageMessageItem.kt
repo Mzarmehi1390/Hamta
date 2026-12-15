@@ -149,17 +149,17 @@ fun ImageMessageItem(
                                 .align(Alignment.TopEnd)
                                 .padding(4.dp)
                                 .size(22.dp)
-                                .background(Color.Gray.copy(alpha = 0.6f), CircleShape)
+                                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f), CircleShape)
                                 .clickable { onCancelTransfer?.invoke(message) },
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(imageVector = Icons.Filled.Close, contentDescription = stringResource(com.roman.zemzeme.R.string.cd_cancel), tint = Color.White, modifier = Modifier.size(14.dp))
+                            Icon(imageVector = Icons.Filled.Close, contentDescription = stringResource(com.roman.zemzeme.R.string.cd_cancel), tint = MaterialTheme.colorScheme.surface, modifier = Modifier.size(14.dp))
                         }
                     }
                 }
             }
         } else {
-            Text(text = stringResource(com.roman.zemzeme.R.string.image_unavailable), fontFamily = NunitoFontFamily, color = Color.Gray)
+            Text(text = stringResource(com.roman.zemzeme.R.string.image_unavailable), fontFamily = NunitoFontFamily, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
         }
     }
 }

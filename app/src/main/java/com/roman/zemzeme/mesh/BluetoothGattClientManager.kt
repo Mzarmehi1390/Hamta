@@ -128,34 +128,33 @@ class BluetoothGattClientManager(
     fun stop() {
         scanRetryJob?.cancel()
         scanRetryJob = null
-        if (!isActive) {
-            // Idempotent stop
-            stopScanning()
-            stopRSSIMonitoring()
+        val wasActive = isActive
+        isActive = false
+
+        // Stop scanning synchronously so a following start() cannot race with stale cleanup.
+        stopScanning()
+        stopRSSIMonitoring()
+
+        if (!wasActive && connectingGatts.isEmpty()) {
             Log.i(TAG, "GATT client manager stopped (already inactive)")
             return
         }
 
-        isActive = false
-        
+        // Snapshot in-flight state, then disconnect/close old GATT handles off the caller thread.
+        val conns = try {
+            connectionTracker.getConnectedDevices().values.filter { it.isClient && it.gatt != null }.map { it.gatt }
+        } catch (_: Exception) {
+            emptyList()
+        }
+        val inFlight = connectingGatts.values.toList()
+        connectingGatts.clear()
+
         connectionScope.launch {
-            // Disconnect all client connections decisively
-            try {
-                val conns = connectionTracker.getConnectedDevices().values.filter { it.isClient && it.gatt != null }
-                conns.forEach { dc ->
-                    try { dc.gatt?.disconnect() } catch (_: Exception) { }
-                }
-            } catch (_: Exception) { }
-            
-            // Close any in-flight connection attempts as well
-            connectingGatts.values.forEach { gatt ->
-                try { gatt.disconnect() } catch (_: Exception) { }
-                try { gatt.close() } catch (_: Exception) { }
+            conns.forEach { gatt -> runCatching { gatt?.disconnect() } }
+            inFlight.forEach { gatt ->
+                runCatching { gatt.disconnect() }
+                runCatching { gatt.close() }
             }
-            connectingGatts.clear()
-            
-            stopScanning()
-            stopRSSIMonitoring()
             Log.i(TAG, "GATT client manager stopped")
         }
     }

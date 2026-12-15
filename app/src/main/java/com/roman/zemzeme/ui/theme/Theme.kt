@@ -5,8 +5,6 @@ import android.content.Context
 import android.os.Build
 import android.provider.Settings
 import android.view.accessibility.AccessibilityManager
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -347,15 +345,6 @@ fun ZemzemeTheme(
     val colorScheme = if (shouldUseDark) DarkColorScheme else LightColorScheme
     val extendedColors = if (shouldUseDark) DarkExtendedColors else LightExtendedColors
 
-    // Animate color transitions for smooth theme switching (300ms ease)
-    val animatedColorScheme = colorScheme.copy(
-        primary = animateColorAsState(colorScheme.primary, tween(300), label = "primary").value,
-        background = animateColorAsState(colorScheme.background, tween(300), label = "background").value,
-        surface = animateColorAsState(colorScheme.surface, tween(300), label = "surface").value,
-        surfaceVariant = animateColorAsState(colorScheme.surfaceVariant, tween(300), label = "surfaceVariant").value,
-        onSurface = animateColorAsState(colorScheme.onSurface, tween(300), label = "onSurface").value
-    )
-
     val view = LocalView.current
     SideEffect {
         (view.context as? Activity)?.window?.let { window ->
@@ -393,7 +382,7 @@ fun ZemzemeTheme(
         LocalIsDarkTheme provides shouldUseDark
     ) {
         MaterialTheme(
-            colorScheme = animatedColorScheme,
+            colorScheme = colorScheme,
             typography = Typography,
             shapes = HamtaMaterialShapes,
             content = content

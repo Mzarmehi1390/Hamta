@@ -359,6 +359,8 @@
     <string name="verify_show_my_qr">نمایش کد QR من</string>
     <string name="verify_remove">حذف تأیید</string>
     <string name="verify_qr_unavailable">کد QR در دسترس نیست</string>
+    <string name="verify_qr_invalid">کد QR نامعتبر یا منقضی است</string>
+    <string name="verify_peer_not_ready">هنوز همتا پیدا نشد. مطمئن شوید نزدیک و متصل است، سپس دوباره اسکن کنید.</string>
     <string name="verify_camera_permission">برای اسکن کد QR، به مجوز دوربین نیاز است</string>
     <string name="verify_request_camera">فعال‌سازی دوربین</string>
     <string name="verify_paste_label">الصاق آدرس تأیید</string>

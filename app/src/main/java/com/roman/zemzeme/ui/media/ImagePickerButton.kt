@@ -3,34 +3,38 @@ package com.roman.zemzeme.ui.media
 import android.Manifest
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Camera
-import androidx.compose.material.icons.filled.Photo
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import com.roman.zemzeme.features.media.ImageUtils
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+import com.roman.zemzeme.ui.theme.ClayIconButton
 import java.io.File
+import java.util.concurrent.Executors
+
+// Process-level worker so picking/compressing an image completes even if the screen
+// (or its composition scope) is torn down while the system picker is open.
+private val imageProcessingExecutor = Executors.newSingleThreadExecutor { runnable ->
+    Thread(runnable, "hamta-image-pick").apply { isDaemon = true }
+}
+private val imageMainHandler = Handler(Looper.getMainLooper())
 
 @Composable
 fun ImagePickerButton(
@@ -38,29 +42,54 @@ fun ImagePickerButton(
     onImageReady: (String) -> Unit
 ) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     var capturedImagePath by remember { mutableStateOf<String?>(null) }
     var showChooser by remember { mutableStateOf(false) }
     val failureMessage = stringResource(com.roman.zemzeme.R.string.image_unavailable)
 
+    fun dispatchPickedFile(path: String, originalPathToDelete: String? = null) {
+        val appContext = context.applicationContext
+        imageProcessingExecutor.execute {
+            val outPath = ImageUtils.downscalePathAndSaveToAppFiles(appContext, path)
+                ?: ImageUtils.downscalePathAndSaveToAppFiles(context, path)
+            originalPathToDelete?.let { runCatching { File(it).delete() } }
+            imageMainHandler.post {
+                if (!outPath.isNullOrBlank()) {
+                    try {
+                        onImageReady(outPath)
+                    } catch (e: Exception) {
+                        android.util.Log.e("ImagePickerButton", "Failed to hand off picked image", e)
+                    }
+                } else {
+                    Toast.makeText(appContext, failureMessage, Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
+
     fun prepareAndSend(uri: Uri) {
         val appContext = context.applicationContext
-        scope.launch {
-            // Decoding/compressing a camera photo on the main thread froze the UI.
-            val outPath = withContext(Dispatchers.IO) {
-                ImageUtils.downscaleAndSaveToAppFiles(appContext, uri)
-            }
-            if (!outPath.isNullOrBlank()) {
-                onImageReady(outPath)
-            } else {
-                Toast.makeText(appContext, failureMessage, Toast.LENGTH_SHORT).show()
+        imageProcessingExecutor.execute {
+            // Try the application context first; fall back to the Activity context if the
+            // gallery only granted the URI to it.
+            val outPath = ImageUtils.downscaleAndSaveToAppFiles(appContext, uri)
+                ?: ImageUtils.downscaleAndSaveToAppFiles(context, uri)
+            imageMainHandler.post {
+                if (!outPath.isNullOrBlank()) {
+                    try {
+                        onImageReady(outPath)
+                    } catch (e: Exception) {
+                        android.util.Log.e("ImagePickerButton", "Failed to hand off picked image", e)
+                    }
+                } else {
+                    Toast.makeText(appContext, failureMessage, Toast.LENGTH_SHORT).show()
+                }
             }
         }
     }
 
     val imagePicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
-    ) { uri: android.net.Uri? ->
+    ) { uri: Uri? ->
         if (uri != null) {
             prepareAndSend(uri)
         }
@@ -71,19 +100,7 @@ fun ImagePickerButton(
     ) { success ->
         val path = capturedImagePath
         if (success && !path.isNullOrBlank()) {
-            // Downscale + correct orientation off the main thread, then send; delete original
-            val appContext = context.applicationContext
-            scope.launch {
-                val outPath = withContext(Dispatchers.IO) {
-                    ImageUtils.downscalePathAndSaveToAppFiles(appContext, path)
-                }
-                if (!outPath.isNullOrBlank()) {
-                    onImageReady(outPath)
-                } else {
-                    Toast.makeText(appContext, failureMessage, Toast.LENGTH_SHORT).show()
-                }
-                withContext(Dispatchers.IO) { runCatching { File(path).delete() } }
-            }
+            dispatchPickedFile(path, originalPathToDelete = path)
         } else {
             // Cleanup on cancel/failure
             path?.let { runCatching { File(it).delete() } }
@@ -139,17 +156,18 @@ fun ImagePickerButton(
         )
     }
 
-    Box(
-        modifier = modifier
-            .size(44.dp)
-            .clickable { showChooser = true },
-        contentAlignment = Alignment.Center
+    ClayIconButton(
+        onClick = { showChooser = true },
+        modifier = modifier,
+        size = 40.dp,
+        shape = CircleShape,
+        containerColor = MaterialTheme.colorScheme.surface,
+        contentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f)
     ) {
         Icon(
             imageVector = Icons.Filled.PhotoCamera,
             contentDescription = stringResource(com.roman.zemzeme.R.string.pick_image),
-            tint = Color.Gray,
-            modifier = Modifier.size(22.dp)
+            modifier = Modifier.size(20.dp)
         )
     }
 }

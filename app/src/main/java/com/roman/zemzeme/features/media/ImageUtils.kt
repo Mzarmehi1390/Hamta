@@ -12,15 +12,31 @@ import java.io.InputStream
 
 object ImageUtils {
     fun downscaleAndSaveToAppFiles(context: Context, uri: Uri, maxDim: Int = 512, quality: Int = 85): String? {
-        return try {
+        var tempFile: File? = null
+        try {
+            // Copy the picked content to a private temp file first. This makes EXIF
+            // reads and repeated decodes reliable across all gallery/document providers
+            // (some only allow a single sequential read of their stream).
             val resolver = context.contentResolver
+            val temp = File(context.cacheDir, "pick_${System.currentTimeMillis()}.img")
+            tempFile = temp
+            val copied = try {
+                resolver.openInputStream(uri)?.use { input ->
+                    FileOutputStream(temp).use { out -> input.copyTo(out) }
+                } != null && temp.length() > 0L
+            } catch (_: Exception) {
+                false
+            }
+            if (copied) {
+                downscalePathAndSaveToAppFiles(context, temp.absolutePath, maxDim, quality)?.let {
+                    return it
+                }
+            }
+
+            // Fallback: decode straight from the provider stream
             val exifRotation = resolver.openInputStream(uri)?.use { getRotationDegreesFromExif(it) } ?: 0
-
-            // Reopen for decode as the previous stream is consumed (sampled + size-guarded)
             val original = decodeSampledStream(context, uri, maxDim) ?: return null
-
             val oriented = if (exifRotation != 0) rotateBitmap(original, exifRotation) else original
-
             val w = oriented.width
             val h = oriented.height
             val scale = (maxOf(w, h).toFloat() / maxDim.toFloat()).coerceAtLeast(1f)
@@ -34,13 +50,15 @@ object ImageUtils {
             }
             try { if (oriented !== original) original.recycle() } catch (_: Exception) {}
             try { if (scaled !== oriented) oriented.recycle() } catch (_: Exception) {}
-            outFile.absolutePath
+            return outFile.absolutePath
         } catch (e: OutOfMemoryError) {
             android.util.Log.e("ImageUtils", "Image too large to decode safely", e)
-            null
+            return null
         } catch (e: Exception) {
             android.util.Log.e("ImageUtils", "Failed to downscale picked image: ${e.message}")
-            null
+            return null
+        } finally {
+            runCatching { tempFile?.delete() }
         }
     }
 

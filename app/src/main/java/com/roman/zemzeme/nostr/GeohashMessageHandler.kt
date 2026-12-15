@@ -55,8 +55,12 @@ class GeohashMessageHandler(
                 if (tagGeo == null || !tagGeo.equals(subscribedGeohash, true)) return@launch
                 if (dedupe(event.id)) return@launch
 
-                // PoW validation (if enabled) - apply to chat messages primarily
-                if (event.kind == NostrKind.EPHEMERAL_EVENT) {
+                // PoW validation (if enabled) - apply to chat messages primarily.
+                // Media chunks are large binary transfers and are exempt so photos are not
+                // stalled/dropped when PoW is enabled.
+                val isMediaPayload = event.content.startsWith(MediaChunkCodec.SINGLE_PREFIX) ||
+                    event.content.startsWith(MediaChunkCodec.CHUNK_PREFIX)
+                if (event.kind == NostrKind.EPHEMERAL_EVENT && !isMediaPayload) {
                     val pow = PoWPreferenceManager.getCurrentSettings()
                     if (pow.enabled && pow.difficulty > 0) {
                         if (!NostrProofOfWork.validateDifficulty(event, pow.difficulty)) return@launch

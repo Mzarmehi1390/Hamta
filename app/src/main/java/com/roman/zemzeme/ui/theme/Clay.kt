@@ -151,6 +151,7 @@ fun ClayIconButton(
     size: Dp = 44.dp,
     shape: Shape = RoundedCornerShape(ZemzemeShapes.ButtonRadius),
     containerColor: Color = MaterialTheme.colorScheme.surface,
+    contentColor: Color = LocalContentColor.current,
     content: @Composable () -> Unit
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -161,28 +162,30 @@ fun ClayIconButton(
         label = "clayIconButtonScale"
     )
 
-    Box(
-        modifier = modifier
-            .size(size)
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-            }
-            .claySurface(
-                shape = shape,
-                color = if (enabled) containerColor else containerColor.copy(alpha = 0.45f),
-                elevation = if (enabled) ZemzemeElevation.Low else ZemzemeElevation.None,
-                pressed = pressed
-            )
-            .clickable(
-                interactionSource = interactionSource,
-                indication = null,
-                enabled = enabled,
-                onClick = onClick
-            ),
-        contentAlignment = Alignment.Center,
-        content = { content() }
-    )
+    CompositionLocalProvider(LocalContentColor provides contentColor) {
+        Box(
+            modifier = modifier
+                .size(size)
+                .graphicsLayer {
+                    scaleX = scale
+                    scaleY = scale
+                }
+                .claySurface(
+                    shape = shape,
+                    color = if (enabled) containerColor else containerColor.copy(alpha = 0.45f),
+                    elevation = if (enabled) ZemzemeElevation.Low else ZemzemeElevation.None,
+                    pressed = pressed
+                )
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    enabled = enabled,
+                    onClick = onClick
+                ),
+            contentAlignment = Alignment.Center,
+            content = { content() }
+        )
+    }
 }
 
 @Composable

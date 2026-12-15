@@ -37,6 +37,7 @@ import com.roman.zemzeme.model.ZemzemeMessage
 import com.roman.zemzeme.onboarding.NetworkStatus
 import com.roman.zemzeme.onboarding.NetworkStatusManager
 import com.roman.zemzeme.ui.media.FullScreenImageViewer
+import com.roman.zemzeme.ui.theme.extendedColors
 
 /**
  * Main ChatScreen - REFACTORED to use component-based architecture
@@ -314,20 +315,17 @@ fun ChatScreen(viewModel: ChatViewModel, isBluetoothEnabled: Boolean = true, onB
                 .windowInsetsPadding(WindowInsets.navigationBars)
                 .windowInsetsPadding(WindowInsets.ime)
         ) {
-            Surface(
+            com.roman.zemzeme.ui.theme.ClayIconButton(
+                onClick = { forceScrollToBottom = !forceScrollToBottom },
+                size = 44.dp,
                 shape = CircleShape,
-                color = colorScheme.background,
-                tonalElevation = 3.dp,
-                shadowElevation = 6.dp,
-                border = BorderStroke(2.dp, colorScheme.primary)
+                containerColor = colorScheme.background,
+                contentColor = colorScheme.primary
             ) {
-                IconButton(onClick = { forceScrollToBottom = !forceScrollToBottom }) {
-                    Icon(
-                        imageVector = Icons.Filled.ArrowDownward,
-                        contentDescription = stringResource(com.roman.zemzeme.R.string.cd_scroll_to_bottom),
-                        tint = colorScheme.primary
-                    )
-                }
+                Icon(
+                    imageVector = Icons.Filled.ArrowDownward,
+                    contentDescription = stringResource(com.roman.zemzeme.R.string.cd_scroll_to_bottom)
+                )
             }
         }
     }
@@ -399,7 +397,7 @@ private fun BleMeshBanner(
     onOpenAppSettings: () -> Unit
 ) {
     val context = LocalContext.current
-    val bannerColor = Color(0xFFFF3B30)
+    val bannerColor = MaterialTheme.colorScheme.error
 
     val bannerText = if (!isBleSettingEnabled) {
         stringResource(com.roman.zemzeme.R.string.ble_banner_mesh_disabled)
@@ -487,16 +485,16 @@ private fun NetworkBanner(
     val bannerColor: Color
 
     when {
-        // User has both transports disabled — orange/yellow
+        // User has both transports disabled — warning clay tone
         !isP2PEnabled && !isNostrEnabled -> {
-            bannerColor = Color(0xFFFF9500)
+            bannerColor = MaterialTheme.extendedColors.solarOrange
             bannerText = stringResource(com.roman.zemzeme.R.string.network_banner_transports_disabled)
             bannerIcon = Icons.Filled.CloudOff
             onActionClick = onOpenAppSettings
         }
-        // Airplane mode on — red, open airplane mode settings directly
+        // Airplane mode on — error tone, open airplane mode settings directly
         isAirplaneModeOn -> {
-            bannerColor = Color(0xFFFF3B30)
+            bannerColor = MaterialTheme.colorScheme.error
             bannerText = stringResource(com.roman.zemzeme.R.string.network_banner_airplane_mode)
             bannerIcon = Icons.Filled.AirplanemodeActive
             onActionClick = {
@@ -507,9 +505,9 @@ private fun NetworkBanner(
                 }
             }
         }
-        // No network at all — red
+        // No network at all — error tone
         networkStatus == NetworkStatus.DISCONNECTED -> {
-            bannerColor = Color(0xFFFF3B30)
+            bannerColor = MaterialTheme.colorScheme.error
             bannerText = stringResource(com.roman.zemzeme.R.string.network_banner_disconnected)
             bannerIcon = Icons.Filled.WifiOff
             onActionClick = {
@@ -520,9 +518,9 @@ private fun NetworkBanner(
                 }
             }
         }
-        // Connected but no validated internet — red
+        // Connected but no validated internet — error tone
         else -> {
-            bannerColor = Color(0xFFFF3B30)
+            bannerColor = MaterialTheme.colorScheme.error
             bannerText = stringResource(com.roman.zemzeme.R.string.network_banner_no_internet)
             bannerIcon = Icons.Filled.WifiOff
             onActionClick = {

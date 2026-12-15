@@ -25,11 +25,11 @@ object MediaChunkCodec {
     const val SINGLE_PREFIX = "bitchat1:"
     const val CHUNK_PREFIX = "bitchat1c:"
 
-    /** Raw bytes per chunk — base64 + envelope stays under ~40 KiB. */
-    private const val CHUNK_SIZE = 24 * 1024
+    /** Raw bytes per chunk — base64 + envelope stays under ~12 KiB. */
+    private const val CHUNK_SIZE = 8 * 1024
 
     /** Payloads up to this size are sent as one legacy message. */
-    private const val MAX_SINGLE_SIZE = 32 * 1024
+    private const val MAX_SINGLE_SIZE = 12 * 1024
 
     sealed class DecodeResult {
         data class Complete(val bytes: ByteArray) : DecodeResult()

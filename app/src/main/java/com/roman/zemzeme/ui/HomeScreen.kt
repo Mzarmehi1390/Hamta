@@ -102,7 +102,7 @@ fun HomeScreen(
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val extended = MaterialTheme.extendedColors
-    val isDark = isSystemInDarkTheme()
+    val isDark = com.roman.zemzeme.ui.theme.isAppInDarkTheme()
     val context = LocalContext.current
 
     // Observed state
@@ -348,17 +348,12 @@ fun HomeScreen(
                         }
                     }
                 }
-                FloatingActionButton(
+                ClayIconButton(
                     onClick = { fabExpanded = !fabExpanded },
-                    shape = RoundedCornerShape(ZemzemeShapes.ButtonRadius),
+                    size = 56.dp,
+                    shape = CircleShape,
                     containerColor = colorScheme.primary,
-                    contentColor = colorScheme.onPrimary,
-                    elevation = FloatingActionButtonDefaults.elevation(
-                        defaultElevation = 6.dp,
-                        pressedElevation = 2.dp,
-                        focusedElevation = 6.dp,
-                        hoveredElevation = 8.dp
-                    )
+                    contentColor = colorScheme.onPrimary
                 ) {
                     Icon(
                         if (fabExpanded) Icons.Filled.Close else Icons.Filled.Add,
@@ -641,7 +636,7 @@ fun HomeScreen(
                     showRefreshDialog = false
                     onRefreshAccount()
                 }) {
-                    Text(stringResource(R.string.refresh_account_confirm), color = Color.Red)
+                    Text(stringResource(R.string.refresh_account_confirm), color = colorScheme.error)
                 }
             },
             dismissButton = {
@@ -762,7 +757,20 @@ private fun FabMenuItem(
                 color = MaterialTheme.colorScheme.onSurface
             )
         }
-        SmallFloatingActionButton(onClick = onClick, containerColor = containerColor) {
+        val cs = MaterialTheme.colorScheme
+        val contentColor = when (containerColor) {
+            cs.primaryContainer -> cs.onPrimaryContainer
+            cs.secondaryContainer -> cs.onSecondaryContainer
+            cs.tertiaryContainer -> cs.onTertiaryContainer
+            else -> cs.onSurface
+        }
+        ClayIconButton(
+            onClick = onClick,
+            size = 40.dp,
+            shape = CircleShape,
+            containerColor = containerColor,
+            contentColor = contentColor
+        ) {
             Icon(icon, contentDescription = label)
         }
     }
@@ -836,7 +844,7 @@ private fun GroupRow(
                             .align(Alignment.TopEnd)
                             .offset(x = 4.dp, y = (-2).dp)
                             .defaultMinSize(minWidth = badgeSize, minHeight = badgeSize)
-                            .background(Color(0xFFFFD700), CircleShape)
+                            .background(MaterialTheme.colorScheme.secondary, CircleShape)
                             .padding(2.dp),
                         contentAlignment = Alignment.Center
                     ) {
@@ -848,7 +856,7 @@ private fun GroupRow(
                                 fontFamily = NunitoFontFamily,
                                 lineHeight = 10.sp
                             ),
-                            color = Color.Black
+                            color = MaterialTheme.colorScheme.onSecondary
                         )
                     }
                 }
@@ -919,13 +927,15 @@ private fun GroupActionSheet(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
-        Card(
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 32.dp),
-            shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(containerColor = colorScheme.surface),
-            elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
+                .padding(horizontal = 32.dp)
+                .claySurface(
+                    shape = RoundedCornerShape(24.dp),
+                    color = colorScheme.surface,
+                    elevation = ZemzemeElevation.High
+                )
         ) {
             Column(
                 Modifier.padding(24.dp),

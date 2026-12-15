@@ -174,7 +174,7 @@ fun MessageItem(
                 text = "* ${message.content} *",
                 fontStyle = FontStyle.Italic,
                 fontSize = 12.sp,
-                color = Color.Gray.copy(alpha = 0.7f),
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                 modifier = Modifier.padding(vertical = 4.dp)
             )
         }
@@ -182,7 +182,7 @@ fun MessageItem(
     }
 
     val isDark = colorScheme.background.red + colorScheme.background.green + colorScheme.background.blue < 1.5f
-    val baseColor = if (isSelf) Color(0xFFFF9500) else getPeerColor(message, isDark)
+    val baseColor = if (isSelf) MaterialTheme.colorScheme.secondary else getPeerColor(message, isDark)
     val resolvedSender = if (message.sender.startsWith("p2p:")) {
         message.senderPeerID?.let { pid ->
             com.roman.zemzeme.p2p.P2PAliasRegistry.getDisplayName(pid)
@@ -363,7 +363,7 @@ private fun MessageBubble(
                 Text(
                     text = timeFormatter.format(message.timestamp),
                     fontSize = 11.sp,
-                    color = Color.Gray.copy(alpha = 0.7f)
+                    color = colorScheme.onSurface.copy(alpha = 0.55f)
                 )
 
                 // PoW badge
@@ -372,7 +372,7 @@ private fun MessageBubble(
                         Text(
                             text = " ⛨${bits}b",
                             fontSize = 10.sp,
-                            color = Color.Gray.copy(alpha = 0.6f)
+                            color = colorScheme.onSurface.copy(alpha = 0.45f)
                         )
                     }
                 }
@@ -614,14 +614,14 @@ private fun RenderFileMessage(
                         .align(Alignment.TopEnd)
                         .padding(4.dp)
                         .size(22.dp)
-                        .background(Color.Gray.copy(alpha = 0.6f), CircleShape)
+                        .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f), CircleShape)
                         .clickable { onCancelTransfer?.invoke(message) },
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Filled.Close,
                         contentDescription = stringResource(R.string.cd_cancel),
-                        tint = Color.White,
+                        tint = MaterialTheme.colorScheme.surface,
                         modifier = Modifier.size(14.dp)
                     )
                 }
@@ -629,7 +629,7 @@ private fun RenderFileMessage(
         } else {
             Text(
                 text = stringResource(R.string.file_unavailable),
-                color = Color.Gray,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                 fontSize = 14.sp
             )
         }

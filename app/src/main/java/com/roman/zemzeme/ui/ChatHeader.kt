@@ -416,7 +416,7 @@ private fun ChannelHeader(
             Text(
                 text = stringResource(R.string.chat_leave),
                 fontSize = 16.sp,
-                color = Color.Red
+                color = colorScheme.error
             )
         }
     }

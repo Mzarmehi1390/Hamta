@@ -24,6 +24,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import com.roman.zemzeme.ui.theme.NunitoFontFamily
+import androidx.compose.foundation.clickable
+import com.roman.zemzeme.ui.theme.ZemzemeElevation
+import com.roman.zemzeme.ui.theme.claySurface
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -556,17 +559,20 @@ private fun ChannelRow(
     onClick: () -> Unit
 ) {
     // iOS-style list row (plain button, no card background)
-    Surface(
-        onClick = onClick,
-        color = if (isSelected) {
-            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.15f)
-        } else {
-            Color.Transparent
-        },
-        shape = MaterialTheme.shapes.medium,
+    Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 24.dp, vertical = 2.dp)
+            .padding(horizontal = 20.dp, vertical = 3.dp)
+            .claySurface(
+                shape = MaterialTheme.shapes.medium,
+                color = if (isSelected) {
+                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.75f)
+                } else {
+                    MaterialTheme.colorScheme.surface
+                },
+                elevation = ZemzemeElevation.Low
+            )
+            .clickable(onClick = onClick)
     ) {
         Row(
             modifier = Modifier

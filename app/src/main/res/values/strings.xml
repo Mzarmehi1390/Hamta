@@ -304,6 +304,8 @@
   <string name="verify_show_my_qr">show my qr</string>
   <string name="verify_remove">remove verification</string>
   <string name="verify_qr_unavailable">qr unavailable</string>
+  <string name="verify_qr_invalid">invalid or expired QR code</string>
+  <string name="verify_peer_not_ready">Peer not found yet. Make sure they are nearby and connected, then scan again.</string>
   <string name="verify_camera_permission">camera permission is needed to scan qr codes</string>
   <string name="verify_request_camera">enable camera</string>
   <string name="verify_paste_label">paste verification url</string>

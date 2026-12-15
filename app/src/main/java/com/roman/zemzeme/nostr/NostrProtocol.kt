@@ -193,9 +193,11 @@ object NostrProtocol {
             content = content
         )
         
-        // Check if Proof of Work is enabled
+        // Check if Proof of Work is enabled (skip for chunked media payloads so
+        // sending a photo does not spend minutes mining each chunk)
+        val isMediaPayload = content.startsWith("bitchat1:") || content.startsWith("bitchat1c:")
         val powSettings = PoWPreferenceManager.getCurrentSettings()
-        if (powSettings.enabled && powSettings.difficulty > 0) {
+        if (!isMediaPayload && powSettings.enabled && powSettings.difficulty > 0) {
             Log.d(TAG, "PoW enabled for geohash event: difficulty=${powSettings.difficulty}")
             
             try {

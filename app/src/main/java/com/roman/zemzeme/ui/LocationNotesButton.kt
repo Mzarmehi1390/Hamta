@@ -60,7 +60,7 @@ fun LocationNotesButton(
                 imageVector = Icons.Outlined.Description, // "long.text.page.and.pencil" equivalent
                 contentDescription = stringResource(R.string.cd_location_notes),
                 modifier = Modifier.size(24.dp),
-                tint = if (hasNotes) colorScheme.primary else Color.Gray
+                tint = if (hasNotes) colorScheme.primary else colorScheme.onSurface.copy(alpha = 0.45f)
             )
         }
     }

@@ -21,6 +21,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import com.roman.zemzeme.ui.theme.NunitoFontFamily
+import androidx.compose.foundation.clickable
+import com.roman.zemzeme.ui.theme.ZemzemeElevation
+import com.roman.zemzeme.ui.theme.claySurface
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -233,17 +236,20 @@ private fun ChannelRow(
     onChannelClick: () -> Unit,
     onLeaveChannel: () -> Unit,
 ) {
-    Surface(
-        onClick = onChannelClick,
-        color = if (isSelected) {
-            colorScheme.primaryContainer.copy(alpha = 0.15f)
-        } else {
-            Color.Transparent
-        },
-        shape = MaterialTheme.shapes.medium,
+    Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 24.dp, vertical = 2.dp)
+            .padding(horizontal = 20.dp, vertical = 3.dp)
+            .claySurface(
+                shape = MaterialTheme.shapes.medium,
+                color = if (isSelected) {
+                    colorScheme.primaryContainer.copy(alpha = 0.75f)
+                } else {
+                    colorScheme.surface
+                },
+                elevation = ZemzemeElevation.Low
+            )
+            .clickable(onClick = onChannelClick)
     ) {
         Row(
             modifier = Modifier
@@ -585,17 +591,20 @@ private fun PeerItem(
     val assignedColor = viewModel.colorForMeshPeer(peerID, isDark)
     val baseColor = if (isMe) Color(0xFFFF9500) else assignedColor
 
-    Surface(
-        onClick = onItemClick,
-        color = if (isSelected) {
-            colorScheme.primaryContainer.copy(alpha = 0.15f)
-        } else {
-            Color.Transparent
-        },
-        shape = MaterialTheme.shapes.medium,
+    Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 24.dp, vertical = 2.dp)
+            .padding(horizontal = 20.dp, vertical = 3.dp)
+            .claySurface(
+                shape = MaterialTheme.shapes.medium,
+                color = if (isSelected) {
+                    colorScheme.primaryContainer.copy(alpha = 0.75f)
+                } else {
+                    colorScheme.surface
+                },
+                elevation = ZemzemeElevation.Low
+            )
+            .clickable(onClick = onItemClick)
     ) {
         Row(
             modifier = Modifier

@@ -180,17 +180,15 @@ private fun ThemeChip(
     modifier: Modifier = Modifier
 ) {
     val colorScheme = MaterialTheme.colorScheme
-    val isDark = colorScheme.background.red + colorScheme.background.green + colorScheme.background.blue < 1.5f
     
-    Surface(
-        modifier = modifier,
-        onClick = onClick,
-        shape = RoundedCornerShape(10.dp),
-        color = if (selected) {
-            colorScheme.primary
-        } else {
-            colorScheme.surfaceVariant.copy(alpha = 0.5f)
-        }
+    Box(
+        modifier = modifier
+            .claySurface(
+                shape = RoundedCornerShape(12.dp),
+                color = if (selected) colorScheme.primary else colorScheme.surfaceVariant,
+                elevation = if (selected) ZemzemeElevation.Low else ZemzemeElevation.None
+            )
+            .clickable(onClick = onClick)
     ) {
         Box(
             modifier = Modifier
@@ -202,7 +200,7 @@ private fun ThemeChip(
                 text = label,
                 style = MaterialTheme.typography.bodySmall,
                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                color = if (selected) Color.White else colorScheme.onSurface.copy(alpha = 0.8f)
+                color = if (selected) colorScheme.onPrimary else colorScheme.onSurface.copy(alpha = 0.85f)
             )
         }
     }
@@ -469,10 +467,14 @@ fun AboutSheet(
                                     letterSpacing = 0.5.sp,
                                     modifier = Modifier.padding(start = 16.dp, bottom = 8.dp)
                                 )
-                                Surface(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    color = colorScheme.surface,
-                                    shape = RoundedCornerShape(16.dp)
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .claySurface(
+                                            shape = RoundedCornerShape(16.dp),
+                                            color = colorScheme.surface,
+                                            elevation = ZemzemeElevation.Low
+                                        )
                                 ) {
                                     NicknameEditor(
                                         value = nickname,
@@ -546,10 +548,14 @@ fun AboutSheet(
                                 modifier = Modifier.padding(start = 16.dp, bottom = 8.dp)
                             )
                             val themePref by com.roman.zemzeme.ui.theme.ThemePreferenceManager.themeFlow.collectAsState()
-                            Surface(
-                                modifier = Modifier.fillMaxWidth(),
-                                color = colorScheme.surface,
-                                shape = RoundedCornerShape(16.dp)
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .claySurface(
+                                        shape = RoundedCornerShape(16.dp),
+                                        color = colorScheme.surface,
+                                        elevation = ZemzemeElevation.Low
+                                    )
                             ) {
                                 Row(
                                     modifier = Modifier
@@ -874,10 +880,14 @@ fun AboutSheet(
                                 letterSpacing = 0.5.sp,
                                 modifier = Modifier.padding(start = 16.dp, bottom = 8.dp)
                             )
-                            Surface(
-                                modifier = Modifier.fillMaxWidth(),
-                                color = colorScheme.surface,
-                                shape = RoundedCornerShape(16.dp)
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .claySurface(
+                                        shape = RoundedCornerShape(16.dp),
+                                        color = colorScheme.surface,
+                                        elevation = ZemzemeElevation.Low
+                                    )
                             ) {
                                 Column {
                                     // Background Mode Toggle
@@ -994,10 +1004,14 @@ fun AboutSheet(
                                 modifier = Modifier.padding(start = 16.dp, bottom = 8.dp)
                             )
 
-                            Surface(
-                                modifier = Modifier.fillMaxWidth(),
-                                color = colorScheme.surface,
-                                shape = RoundedCornerShape(16.dp)
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .claySurface(
+                                        shape = RoundedCornerShape(16.dp),
+                                        color = colorScheme.surface,
+                                        elevation = ZemzemeElevation.Low
+                                    )
                             ) {
                                 Column {
                                     // Network status warning — inside the card as first row
@@ -1255,10 +1269,14 @@ fun AboutSheet(
                     item(key = "tor_status") {
                         if (torMode == TorMode.ON) {
                             Column(modifier = Modifier.padding(horizontal = 20.dp)) {
-                                Surface(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    color = colorScheme.surface,
-                                    shape = RoundedCornerShape(16.dp)
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .claySurface(
+                                            shape = RoundedCornerShape(16.dp),
+                                            color = colorScheme.surface,
+                                            elevation = ZemzemeElevation.Low
+                                        )
                                 ) {
                                     Column(
                                         modifier = Modifier.padding(16.dp),
@@ -1310,10 +1328,14 @@ fun AboutSheet(
                                 letterSpacing = 0.5.sp,
                                 modifier = Modifier.padding(start = 16.dp, bottom = 8.dp)
                             )
-                            Surface(
-                                modifier = Modifier.fillMaxWidth(),
-                                color = colorScheme.surface,
-                                shape = RoundedCornerShape(16.dp)
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .claySurface(
+                                        shape = RoundedCornerShape(16.dp),
+                                        color = colorScheme.surface,
+                                        elevation = ZemzemeElevation.Low
+                                    )
                             ) {
                                 Column {
                                     SettingsActionRow(

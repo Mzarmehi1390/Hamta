@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import android.widget.Toast
 import androidx.camera.compose.CameraXViewfinder
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
@@ -80,12 +81,14 @@ import com.google.accompanist.permissions.rememberPermissionState
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.BinaryBitmap
 import com.google.zxing.DecodeHintType
+import com.google.zxing.EncodeHintType
 import com.google.zxing.MultiFormatReader
 import com.google.zxing.NotFoundException
 import com.google.zxing.PlanarYUVLuminanceSource
 import com.google.zxing.common.BitMatrix
 import com.google.zxing.common.HybridBinarizer
 import com.google.zxing.qrcode.QRCodeWriter
+import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 import kotlinx.coroutines.flow.MutableStateFlow
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
@@ -101,6 +104,7 @@ fun QrScannerSheet(
     if (!isPresented) return
 
     val accent = MaterialTheme.colorScheme.primary
+    val context = LocalContext.current
 
     var selectedTab by remember { mutableStateOf(0) } // 0 = Scan, 1 = My QR
     val nickname by viewModel.nickname.collectAsStateWithLifecycle()
@@ -186,8 +190,18 @@ fun QrScannerSheet(
                         accent = accent,
                         onScan = { code ->
                             val qr = VerificationService.verifyScannedQR(code)
-                            if (qr != null && viewModel.beginQRVerification(qr)) {
-                                onDismiss()
+                            when {
+                                qr == null -> Toast.makeText(
+                                    context,
+                                    context.getString(R.string.verify_qr_invalid),
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                                viewModel.beginQRVerification(qr) -> onDismiss()
+                                else -> Toast.makeText(
+                                    context,
+                                    context.getString(R.string.verify_peer_not_ready),
+                                    Toast.LENGTH_SHORT
+                                ).show()
                             }
                         }
                     )
@@ -213,6 +227,7 @@ fun VerificationSheet(
     if (!isPresented) return
 
     val accent = MaterialTheme.colorScheme.primary
+    val context = LocalContext.current
 
     var selectedTab by remember { mutableStateOf(0) } // 0 = My Code, 1 = Scan
     val nickname by viewModel.nickname.collectAsStateWithLifecycle()
@@ -293,8 +308,18 @@ fun VerificationSheet(
                         accent = accent,
                         onScan = { code ->
                             val qr = VerificationService.verifyScannedQR(code)
-                            if (qr != null && viewModel.beginQRVerification(qr)) {
-                                selectedTab = 0
+                            when {
+                                qr == null -> Toast.makeText(
+                                    context,
+                                    context.getString(R.string.verify_qr_invalid),
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                                viewModel.beginQRVerification(qr) -> selectedTab = 0
+                                else -> Toast.makeText(
+                                    context,
+                                    context.getString(R.string.verify_peer_not_ready),
+                                    Toast.LENGTH_SHORT
+                                ).show()
                             }
                         }
                     )
@@ -384,7 +409,9 @@ private fun MyQrTabContent(
                     .background(Color.White)
                     .padding(20.dp) // Quiet zone
             ) {
-                QRCodeImage(data = qrString, size = 260.dp, dotColor = accent)
+                // Always render modules near-black on white: theme-tinted QR codes
+                // become unreadable in dark mode on many phone cameras.
+                QRCodeImage(data = qrString, size = 280.dp, dotColor = Color(0xFF111111))
             }
         } else {
             Box(
@@ -539,6 +566,10 @@ private fun ScannerView(
                 if (text == lastValid) return@post
                 lastValid = text
                 onCodeState.value(text)
+                // Allow rescanning the same code later (e.g. once the peer is connected)
+                mainHandler.postDelayed({
+                    if (lastValid == text) lastValid = null
+                }, 2500)
             }
         }
     }
@@ -612,7 +643,12 @@ private fun QRCodeImage(data: String, size: Dp, dotColor: Color = Color.Black) {
 private fun generateQrBitmap(data: String, sizePx: Int, dotArgb: Int = android.graphics.Color.BLACK): Bitmap? {
     if (data.isBlank() || sizePx <= 0) return null
     return try {
-        val matrix = QRCodeWriter().encode(data, BarcodeFormat.QR_CODE, sizePx, sizePx)
+        val hints = mapOf(
+            EncodeHintType.ERROR_CORRECTION to ErrorCorrectionLevel.M,
+            EncodeHintType.MARGIN to 1,
+            EncodeHintType.CHARACTER_SET to "UTF-8"
+        )
+        val matrix = QRCodeWriter().encode(data, BarcodeFormat.QR_CODE, sizePx, sizePx, hints)
         bitmapFromMatrix(matrix, dotArgb)
     } catch (_: Exception) {
         null

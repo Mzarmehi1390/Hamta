@@ -109,34 +109,35 @@ class BluetoothGattServerManager(
     fun stop() {
         advertiseRetryJob?.cancel()
         advertiseRetryJob = null
-        if (!isActive) {
-            // Idempotent stop
-            stopAdvertising()
-            // Ensure server is closed if present
-            gattServer?.close()
-            gattServer = null
+        val wasActive = isActive
+        isActive = false
+
+        // Stop advertising synchronously so a following start() cannot race with stale cleanup.
+        stopAdvertising()
+
+        val oldServer = gattServer
+        gattServer = null
+        characteristic = null
+
+        if (!wasActive && oldServer == null) {
             Log.i(TAG, "GATT server stopped (already inactive)")
             return
         }
 
-        isActive = false
+        val serverDevices = try {
+            connectionTracker.getConnectedDevices().values
+                .filter { !it.isClient }
+                .map { it.device }
+        } catch (_: Exception) {
+            emptyList()
+        }
 
         connectionScope.launch {
-            stopAdvertising()
-            
-            // Try to cancel any active connections explicitly before closing
-            try {
-                // Disconnect ALL server connections
-                val servers = connectionTracker.getConnectedDevices().values.filter { !it.isClient }
-                servers.forEach { d ->
-                    try { gattServer?.cancelConnection(d.device) } catch (_: Exception) { }
-                }
-            } catch (_: Exception) { }
-            
-            // Close GATT server
-            gattServer?.close()
-            gattServer = null
-            
+            // Disconnect all old server connections, then close the old server instance.
+            serverDevices.forEach { device ->
+                runCatching { oldServer?.cancelConnection(device) }
+            }
+            runCatching { oldServer?.close() }
             Log.i(TAG, "GATT server stopped")
         }
     }

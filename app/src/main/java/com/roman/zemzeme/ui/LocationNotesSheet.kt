@@ -51,7 +51,7 @@ fun LocationNotesSheet(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val isDark = isSystemInDarkTheme()
+    val isDark = com.roman.zemzeme.ui.theme.isAppInDarkTheme()
     
     // iOS color scheme
     val accentGreen = if (isDark) Color.Green else Color(0xFF008000) // dark: green, light: dark green (0, 0.5, 0)
@@ -449,7 +449,7 @@ private fun LocationNotesInputSection(
     accentGreen: Color,
     onSend: () -> Unit
 ) {
-    val isDark = isSystemInDarkTheme()
+    val isDark = com.roman.zemzeme.ui.theme.isAppInDarkTheme()
     val colorScheme = MaterialTheme.colorScheme
     
     Row(

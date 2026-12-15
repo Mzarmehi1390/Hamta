@@ -59,7 +59,7 @@ object AppConstants {
     }
 
     object Verification {
-        const val QR_MAX_AGE_SECONDS: Long = 300L // 5 minutes
+        const val QR_MAX_AGE_SECONDS: Long = 600L // 10 minutes (tolerates clock skew between phones)
     }
 
     object Protocol {
