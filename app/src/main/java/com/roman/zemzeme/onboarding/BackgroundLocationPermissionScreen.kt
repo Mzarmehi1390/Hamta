@@ -35,6 +35,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.stringResource
 import com.roman.zemzeme.R
+import com.roman.zemzeme.ui.theme.FaIcon
+import com.roman.zemzeme.ui.theme.FaIcons
 
 /**
  * Explanation screen shown before requesting background location permission.
@@ -75,13 +77,12 @@ fun BackgroundLocationPermissionScreen(
                         verticalAlignment = Alignment.Top,
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Filled.LocationOn,
+                        FaIcon(
+                            glyph = FaIcons.LocationDot,
                             contentDescription = stringResource(R.string.cd_location_services),
                             tint = colorScheme.primary,
-                            modifier = Modifier
-                                .padding(top = 2.dp)
-                                .size(20.dp)
+                            size = 18.dp,
+                            modifier = Modifier.padding(top = 2.dp)
                         )
                         Column {
                             Text(
@@ -122,13 +123,12 @@ fun BackgroundLocationPermissionScreen(
                         verticalAlignment = Alignment.Top,
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Filled.Security,
+                        FaIcon(
+                            glyph = FaIcons.Shield,
                             contentDescription = stringResource(R.string.cd_privacy_protected),
                             tint = colorScheme.primary,
-                            modifier = Modifier
-                                .padding(top = 2.dp)
-                                .size(20.dp)
+                            size = 18.dp,
+                            modifier = Modifier.padding(top = 2.dp)
                         )
                         Column {
                             Text(

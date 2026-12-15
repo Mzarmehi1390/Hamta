@@ -17,6 +17,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import com.roman.zemzeme.R
+import com.roman.zemzeme.ui.theme.FaIcon
+import com.roman.zemzeme.ui.theme.FaIcons
 
 /**
  * Screen shown when checking Bluetooth status or requesting Bluetooth enable
@@ -72,12 +74,12 @@ private fun BluetoothDisabledContent(
         verticalArrangement = Arrangement.spacedBy(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // Bluetooth icon - using Bluetooth outlined icon in app's green color
-        Icon(
-            imageVector = Icons.Outlined.Bluetooth,
+        // Bluetooth icon in app's green color
+        FaIcon(
+            glyph = FaIcons.Bluetooth,
             contentDescription = stringResource(R.string.cd_bluetooth),
-            modifier = Modifier.size(64.dp),
-            tint = Color(0xFF00C851) // App's main green color
+            size = 56.dp,
+            tint = MaterialTheme.colorScheme.primary
         )
 
         Text(

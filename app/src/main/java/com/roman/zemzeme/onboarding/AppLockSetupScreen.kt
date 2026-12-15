@@ -29,6 +29,8 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import com.roman.zemzeme.R
+import com.roman.zemzeme.ui.theme.FaIcon
+import com.roman.zemzeme.ui.theme.FaIcons
 import com.roman.zemzeme.security.AppLockPreferenceManager
 
 private enum class SetupSubStep { INTRO, SET_PIN, CONFIRM_PIN }
@@ -119,13 +121,12 @@ fun AppLockSetupScreen(
                         }
 
                         // Lock icon
-                        Icon(
-                            imageVector = Icons.Filled.Lock,
+                        FaIcon(
+                            glyph = FaIcons.Lock,
                             contentDescription = null,
                             tint = colorScheme.primary,
-                            modifier = Modifier
-                                .size(64.dp)
-                                .align(Alignment.CenterHorizontally)
+                            size = 56.dp,
+                            modifier = Modifier.align(Alignment.CenterHorizontally)
                         )
 
                         // Biometric card (only if available)

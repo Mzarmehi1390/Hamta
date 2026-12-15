@@ -18,6 +18,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import com.roman.zemzeme.R
+import com.roman.zemzeme.ui.theme.FaIcon
+import com.roman.zemzeme.ui.theme.FaIcons
 
 /**
  * Screen shown when checking location services status or requesting location services enable
@@ -70,12 +72,12 @@ private fun LocationDisabledContent(
         verticalArrangement = Arrangement.spacedBy(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // Location icon - using LocationOn outlined icon in app's green color
-        Icon(
-            imageVector = Icons.Outlined.LocationOn,
+        // Location icon in app's green color
+        FaIcon(
+            glyph = FaIcons.LocationDot,
             contentDescription = stringResource(R.string.cd_location_services),
-            modifier = Modifier.size(64.dp),
-            tint = Color(0xFF00C851) // App's main green color
+            size = 56.dp,
+            tint = MaterialTheme.colorScheme.primary
         )
 
         Text(
@@ -104,11 +106,11 @@ private fun LocationDisabledContent(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Icon(
-                        imageVector = Icons.Filled.Security,
+                    FaIcon(
+                        glyph = FaIcons.Shield,
                         contentDescription = stringResource(R.string.cd_privacy),
-                        tint = Color(0xFF4CAF50),
-                        modifier = Modifier.size(20.dp)
+                        tint = MaterialTheme.colorScheme.primary,
+                        size = 18.dp
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                         Text(
@@ -200,10 +202,10 @@ private fun LocationNotAvailableContent(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         // Error icon
-        Icon(
-            imageVector = Icons.Filled.ErrorOutline,
+        FaIcon(
+            glyph = FaIcons.CircleExclamation,
             contentDescription = stringResource(R.string.cd_error),
-            modifier = Modifier.size(64.dp),
+            size = 56.dp,
             tint = colorScheme.error
         )
 

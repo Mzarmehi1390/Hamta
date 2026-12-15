@@ -34,6 +34,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.roman.zemzeme.R
+import com.roman.zemzeme.ui.theme.FaIcon
+import com.roman.zemzeme.ui.theme.FaIcons
 import kotlinx.coroutines.delay
 
 /**
@@ -172,13 +174,12 @@ fun PermissionExplanationScreen(
                         verticalAlignment = Alignment.Top,
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Filled.Security,
+                        FaIcon(
+                            glyph = FaIcons.Shield,
                             contentDescription = stringResource(R.string.cd_privacy_protected),
                             tint = colorScheme.primary,
-                            modifier = Modifier
-                                .padding(top = 2.dp)
-                                .size(20.dp)
+                            size = 18.dp,
+                            modifier = Modifier.padding(top = 2.dp)
                         )
                         Column {
                             Text(
@@ -300,13 +301,12 @@ private fun PermissionChecklistRow(
             .padding(vertical = 8.dp)
     ) {
         // Permission icon
-        Icon(
-            imageVector = getPermissionIcon(category.type),
+        FaIcon(
+            glyph = getPermissionIcon(category.type),
             contentDescription = stringResource(category.type.nameRes),
             tint = colorScheme.primary,
-            modifier = Modifier
-                .padding(top = 2.dp)
-                .size(20.dp)
+            size = 18.dp,
+            modifier = Modifier.padding(top = 2.dp)
         )
         Spacer(modifier = Modifier.width(16.dp))
 
@@ -353,11 +353,11 @@ private fun PermissionChecklistRow(
             onClick = onInfoClick,
             modifier = Modifier.size(32.dp)
         ) {
-            Icon(
-                imageVector = Icons.Filled.Info,
+            FaIcon(
+                glyph = FaIcons.CircleInfo,
                 contentDescription = null,
                 tint = colorScheme.onBackground.copy(alpha = 0.5f),
-                modifier = Modifier.size(18.dp)
+                size = 16.dp
             )
         }
 
@@ -376,11 +376,11 @@ private fun PermissionChecklistRow(
             contentAlignment = Alignment.Center
         ) {
             if (category.isGranted) {
-                Icon(
-                    imageVector = Icons.Filled.Check,
+                FaIcon(
+                    glyph = FaIcons.Check,
                     contentDescription = null,
                     tint = Color.White,
-                    modifier = Modifier.size(16.dp)
+                    size = 13.dp
                 )
             }
         }
@@ -404,14 +404,14 @@ private fun findNextUngranted(
     }
 }
 
-private fun getPermissionIcon(permissionType: PermissionType): ImageVector {
+private fun getPermissionIcon(permissionType: PermissionType): String {
     return when (permissionType) {
-        PermissionType.NEARBY_DEVICES -> Icons.Filled.Bluetooth
-        PermissionType.PRECISE_LOCATION -> Icons.Filled.LocationOn
-        PermissionType.BACKGROUND_LOCATION -> Icons.Filled.LocationOn
-        PermissionType.MICROPHONE -> Icons.Filled.Mic
-        PermissionType.NOTIFICATIONS -> Icons.Filled.Notifications
-        PermissionType.BATTERY_OPTIMIZATION -> Icons.Filled.Power
-        PermissionType.OTHER -> Icons.Filled.Settings
+        PermissionType.NEARBY_DEVICES -> FaIcons.Bluetooth
+        PermissionType.PRECISE_LOCATION -> FaIcons.LocationDot
+        PermissionType.BACKGROUND_LOCATION -> FaIcons.LocationDot
+        PermissionType.MICROPHONE -> FaIcons.Microphone
+        PermissionType.NOTIFICATIONS -> FaIcons.Bell
+        PermissionType.BATTERY_OPTIMIZATION -> FaIcons.Bolt
+        PermissionType.OTHER -> FaIcons.Gear
     }
 }

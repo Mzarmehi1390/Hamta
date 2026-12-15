@@ -22,6 +22,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.roman.zemzeme.R
+import com.roman.zemzeme.ui.theme.FaIcon
+import com.roman.zemzeme.ui.theme.FaIcons
 
 /**
  * Screen shown when checking battery optimization status or requesting battery optimization disable
@@ -135,13 +137,12 @@ private fun BatteryOptimizationEnabledContent(
                         verticalAlignment = Alignment.Top,
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Filled.Power,
+                        FaIcon(
+                            glyph = FaIcons.Bolt,
                             contentDescription = stringResource(R.string.cd_battery_optimization),
                             tint = colorScheme.primary,
-                            modifier = Modifier
-                                .padding(top = 2.dp)
-                                .size(20.dp)
+                            size = 18.dp,
+                            modifier = Modifier.padding(top = 2.dp)
                         )
                         Column {
                                 Text(
@@ -175,13 +176,12 @@ private fun BatteryOptimizationEnabledContent(
                         verticalAlignment = Alignment.Top,
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Filled.CheckCircle,
+                        FaIcon(
+                            glyph = FaIcons.CheckCircle,
                             contentDescription = stringResource(R.string.cd_benefits),
                             tint = colorScheme.primary,
-                            modifier = Modifier
-                                .padding(top = 2.dp)
-                                .size(20.dp)
+                            size = 18.dp,
+                            modifier = Modifier.padding(top = 2.dp)
                         )
                         Column {
                                 Text(
@@ -311,12 +311,11 @@ private fun BatteryOptimizationCheckingContent(
             label = "rotation"
         )
         
-        Icon(
-            imageVector = Icons.Filled.BatteryStd,
+        FaIcon(
+            glyph = FaIcons.BatteryFull,
             contentDescription = stringResource(R.string.cd_checking_battery_optimization),
-            modifier = Modifier
-                .size(64.dp)
-                .rotate(rotation),
+            size = 56.dp,
+            modifier = Modifier.rotate(rotation),
             tint = colorScheme.primary
         )
         
@@ -363,10 +362,10 @@ private fun BatteryOptimizationNotSupportedContent(
             )
         }
         
-        Icon(
-            imageVector = Icons.Filled.CheckCircle,
+        FaIcon(
+            glyph = FaIcons.CheckCircle,
             contentDescription = stringResource(R.string.cd_not_supported_battery_optimization),
-            modifier = Modifier.size(64.dp),
+            size = 56.dp,
             tint = colorScheme.primary
         )
         
