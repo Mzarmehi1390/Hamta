@@ -28,6 +28,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.text.font.FontFamily
 import com.roman.zemzeme.ui.theme.NunitoFontFamily
+import com.roman.zemzeme.ui.theme.FaIcon
+import com.roman.zemzeme.ui.theme.FaIcons
 import com.roman.zemzeme.mesh.BluetoothMeshService
 import com.roman.zemzeme.model.ZemzemeMessage
 import com.roman.zemzeme.model.ZemzemeMessageType
@@ -153,7 +155,7 @@ fun ImageMessageItem(
                                 .clickable { onCancelTransfer?.invoke(message) },
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(imageVector = Icons.Filled.Close, contentDescription = stringResource(com.roman.zemzeme.R.string.cd_cancel), tint = MaterialTheme.colorScheme.surface, modifier = Modifier.size(14.dp))
+                            FaIcon(glyph = FaIcons.Close, contentDescription = stringResource(com.roman.zemzeme.R.string.cd_cancel), tint = MaterialTheme.colorScheme.surface, size = 12.dp)
                         }
                     }
                 }

@@ -28,6 +28,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.res.stringResource
 import com.roman.zemzeme.R
+import com.roman.zemzeme.ui.theme.FaIcon
+import com.roman.zemzeme.ui.theme.FaIcons
 
 /**
  * Media picker that offers image and file options
@@ -53,11 +55,11 @@ fun MediaPickerOptions(
                 },
             contentAlignment = Alignment.Center
         ) {
-            Icon(
-                imageVector = Icons.Filled.Add,
+            FaIcon(
+                glyph = FaIcons.Plus,
                 contentDescription = stringResource(R.string.cd_pick_media),
-                tint = Color.Black,
-                modifier = Modifier.size(20.dp)
+                tint = MaterialTheme.colorScheme.onSurface,
+                size = 18.dp
             )
         }
 
@@ -93,11 +95,11 @@ fun MediaPickerOptions(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Add,
+                        FaIcon(
+                            glyph = FaIcons.Image,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.size(16.dp)
+                            size = 14.dp
                         )
                         androidx.compose.material3.Text(
                             text = stringResource(R.string.media_type_image),
@@ -121,11 +123,11 @@ fun MediaPickerOptions(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Description,
+                        FaIcon(
+                            glyph = FaIcons.FileLines,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                            modifier = Modifier.size(16.dp)
+                            size = 14.dp
                         )
                         androidx.compose.material3.Text(
                             text = stringResource(R.string.media_type_file),

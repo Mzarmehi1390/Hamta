@@ -19,6 +19,8 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.font.FontFamily
 import com.roman.zemzeme.ui.theme.NunitoFontFamily
+import com.roman.zemzeme.ui.theme.FaIcon
+import com.roman.zemzeme.ui.theme.FaIcons
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import com.roman.zemzeme.R
@@ -94,7 +96,7 @@ fun AudioMessageItem(
                         .clickable { onCancelTransfer?.invoke(message) },
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(imageVector = Icons.Filled.Close, contentDescription = stringResource(R.string.cd_cancel), tint = Color.White, modifier = Modifier.size(16.dp))
+                    FaIcon(glyph = FaIcons.Close, contentDescription = stringResource(R.string.cd_cancel), tint = Color.White, size = 14.dp)
                 }
             }
         }

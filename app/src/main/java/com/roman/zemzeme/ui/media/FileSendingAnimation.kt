@@ -31,6 +31,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.roman.zemzeme.R
+import com.roman.zemzeme.ui.theme.FaIcon
+import com.roman.zemzeme.ui.theme.FaIcons
 import com.roman.zemzeme.ui.theme.NunitoFontFamily
 import kotlinx.coroutines.delay
 
@@ -79,11 +81,11 @@ fun FileSendingAnimation(
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         // File icon
-        Icon(
-            imageVector = Icons.Filled.Description,
+        FaIcon(
+            glyph = FaIcons.FileLines,
             contentDescription = stringResource(R.string.cd_file),
             tint = MaterialTheme.colorScheme.tertiary, // theme success color
-            modifier = Modifier.size(32.dp)
+            size = 28.dp
         )
 
         Column(

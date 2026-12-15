@@ -23,6 +23,8 @@ import com.roman.zemzeme.ui.theme.NunitoFontFamily
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
 import com.roman.zemzeme.R
+import com.roman.zemzeme.ui.theme.FaIcon
+import com.roman.zemzeme.ui.theme.FaIcons
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -513,10 +515,10 @@ private fun LocationNotesInputSection(
                     ),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = Icons.Filled.ArrowUpward,
+                FaIcon(
+                    glyph = FaIcons.ArrowUp,
                     contentDescription = stringResource(R.string.send_message),
-                    modifier = Modifier.size(20.dp),
+                    size = 18.dp,
                     tint = if (!sendButtonEnabled) {
                         colorScheme.onSurface.copy(alpha = 0.5f)
                     } else if (isDark) {

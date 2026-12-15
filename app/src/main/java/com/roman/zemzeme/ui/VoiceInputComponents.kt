@@ -20,6 +20,8 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.unit.dp
 import com.roman.zemzeme.features.voice.VoiceRecorder
+import com.roman.zemzeme.ui.theme.FaIcon
+import com.roman.zemzeme.ui.theme.FaIcons
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.PermissionStatus
 import com.google.accompanist.permissions.rememberPermissionState
@@ -128,11 +130,11 @@ fun VoiceRecordButton(
             },
         contentAlignment = Alignment.Center
     ) {
-        Icon(
-            imageVector = Icons.Filled.Mic,
+        FaIcon(
+            glyph = FaIcons.Microphone,
             contentDescription = stringResource(com.roman.zemzeme.R.string.cd_record_voice),
             tint = Color.Black,
-            modifier = Modifier.size(20.dp)
+            size = 18.dp
         )
     }
 }

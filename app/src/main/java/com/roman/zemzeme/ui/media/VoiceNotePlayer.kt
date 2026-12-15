@@ -22,6 +22,8 @@ import androidx.compose.ui.unit.sp
 import com.roman.zemzeme.R
 import androidx.compose.ui.text.font.FontFamily
 import com.roman.zemzeme.ui.theme.NunitoFontFamily
+import com.roman.zemzeme.ui.theme.FaIcon
+import com.roman.zemzeme.ui.theme.FaIcons
 
 @Composable
 fun VoiceNotePlayer(
@@ -96,9 +98,10 @@ fun VoiceNotePlayer(
         // Disable play/pause while showing send progress override (optional UX choice)
         val controlsEnabled = isPrepared && !isError && progressOverride == null
         FilledTonalIconButton(onClick = { if (controlsEnabled) isPlaying = !isPlaying }, enabled = controlsEnabled, modifier = Modifier.size(28.dp)) {
-            Icon(
-                imageVector = if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                contentDescription = stringResource(if (isPlaying) R.string.cd_pause_voice else R.string.cd_play_voice)
+            FaIcon(
+                glyph = if (isPlaying) FaIcons.Pause else FaIcons.Play,
+                contentDescription = stringResource(if (isPlaying) R.string.cd_pause_voice else R.string.cd_play_voice),
+                size = 13.dp
             )
         }
         val progressBarColor = progressColor ?: MaterialTheme.colorScheme.primary

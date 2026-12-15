@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Description
+import com.roman.zemzeme.ui.theme.FaIcon
+import com.roman.zemzeme.ui.theme.FaIcons
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -61,11 +63,11 @@ fun FileMessageItem(
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             // File icon
-            Icon(
-                imageVector = Icons.Filled.Description,
+            FaIcon(
+                glyph = FaIcons.FileLines,
                 contentDescription = stringResource(com.roman.zemzeme.R.string.cd_file),
                 tint = getFileIconColor(packet.fileName),
-                modifier = Modifier.size(32.dp)
+                size = 28.dp
             )
 
             Column(

@@ -24,6 +24,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.roman.zemzeme.R
+import com.roman.zemzeme.ui.theme.FaIcon
+import com.roman.zemzeme.ui.theme.FaIcons
 import com.roman.zemzeme.nostr.NostrRelayManager
 import com.roman.zemzeme.p2p.P2PConfig
 import com.roman.zemzeme.ui.connectioninfo.ChannelConnectionIndicator
@@ -119,10 +121,10 @@ fun GeohashPeopleList(
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(
-                imageVector = Icons.Default.LocationOn,
+            FaIcon(
+                glyph = FaIcons.LocationDot,
                 contentDescription = null,
-                modifier = Modifier.size(12.dp),
+                size = 11.dp,
                 tint = colorScheme.onSurface.copy(alpha = 0.6f)
             )
             Spacer(modifier = Modifier.width(6.dp))
@@ -296,10 +298,10 @@ private fun GeohashPersonItem(
         // Icon logic matching iOS exactly
         if (hasUnreadDM) {
             // Unread DM indicator (orange envelope)
-            Icon(
-                imageVector = Icons.Filled.Email,
+            FaIcon(
+                glyph = FaIcons.Envelope,
                 contentDescription = stringResource(R.string.cd_unread_message),
-                modifier = Modifier.size(12.dp),
+                size = 12.dp,
                 tint = Color(0xFFFF9500) // iOS orange
             )
         } else {
@@ -311,16 +313,16 @@ private fun GeohashPersonItem(
                 else -> "face.smiling" to colorScheme.onSurface // Regular color for others
             }
 
-            // Use appropriate Material icon (closest match to iOS SF Symbols)
+            // Use appropriate Font Awesome icon (closest match to iOS SF Symbols)
             val icon = when (iconName) {
-                "face.dashed" -> Icons.Outlined.Explore
-                else -> Icons.Outlined.LocationOn
+                "face.dashed" -> FaIcons.Plane
+                else -> FaIcons.User
             }
 
-            Icon(
-                imageVector = icon,
+            FaIcon(
+                glyph = icon,
                 contentDescription = stringResource(if (isTeleported || isMyTeleported) R.string.cd_teleported_user else R.string.cd_user),
-                modifier = Modifier.size(12.dp),
+                size = 12.dp,
                 tint = iconColor.copy(alpha = if (iconName == "face.dashed") 0.6f else 1.0f) // Make dashed faces slightly transparent
             )
         }

@@ -92,34 +92,35 @@ fun NoiseSessionIcon(
 ) {
     val (icon, color, contentDescription) = when (sessionState) {
         "uninitialized" -> Triple(
-            Icons.Outlined.NoEncryption,
+            FaIcons.LockOpen,
             Color(0x87878700), // Grey - ready to establish
             stringResource(R.string.cd_ready_for_handshake)
         )
         "handshaking" -> Triple(
-            Icons.Outlined.Sync,
+            FaIcons.ArrowsRotate,
             Color(0x87878700), // Grey - in progress
             stringResource(R.string.cd_handshake_in_progress)
         )
         "established" -> Triple(
-            Icons.Filled.Lock,
+            FaIcons.Lock,
             Color(0xFFFF9500), // Orange - secure
             stringResource(R.string.cd_encrypted)
         )
         else -> { // "failed" or any other state
             Triple(
-                Icons.Outlined.Warning,
+                FaIcons.TriangleWarning,
                 Color(0xFFFF4444), // Red - error
                 stringResource(R.string.cd_handshake_failed)
             )
         }
     }
     
-    Icon(
-        imageVector = icon,
+    FaIcon(
+        glyph = icon,
         contentDescription = contentDescription,
         modifier = modifier,
-        tint = color
+        tint = color,
+        size = 18.dp
     )
 }
 
@@ -249,13 +250,13 @@ fun PeerCounter(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier.clickable { onClick() }.padding(horizontal = 8.dp)
     ) {
-        Icon(
-            imageVector = Icons.Default.Group,
+        FaIcon(
+            glyph = FaIcons.Users,
             contentDescription = when (selectedLocationChannel) {
                 is ChannelID.Location -> stringResource(R.string.cd_geohash_participants)
                 else -> stringResource(R.string.cd_connected_peers)
             },
-            modifier = Modifier.size(24.dp),
+            size = 22.dp,
             tint = countColor
         )
         Spacer(modifier = Modifier.width(4.dp))
@@ -512,13 +513,14 @@ private fun MainHeader(
         ) {
             // Unread private messages badge
             if (hasUnreadPrivateMessages.isNotEmpty()) {
-                Icon(
-                    imageVector = Icons.Filled.Email,
+                FaIcon(
+                    glyph = FaIcons.Envelope,
                     contentDescription = stringResource(R.string.cd_unread_private_messages),
                     modifier = Modifier
-                        .size(24.dp)
+                        .clip(CircleShape)
                         .clickable { viewModel.openLatestUnreadPrivateChat() },
-                    tint = colorScheme.secondary
+                    tint = colorScheme.secondary,
+                    size = 22.dp
                 )
             }
 

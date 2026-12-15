@@ -19,6 +19,8 @@ import com.roman.zemzeme.nostr.NostrProofOfWork
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.roman.zemzeme.R
+import com.roman.zemzeme.ui.theme.FaIcon
+import com.roman.zemzeme.ui.theme.FaIcons
 import com.roman.zemzeme.nostr.PoWPreferenceManager
 
 /**
@@ -56,20 +58,19 @@ fun PoWStatusIndicator(
                         label = "pow-icon-rotation"
                     )
                     
-                    Icon(
-                        imageVector = Icons.Filled.Security,
+                    FaIcon(
+                        glyph = FaIcons.Bolt,
                         contentDescription = stringResource(R.string.cd_mining_pow),
                         tint = Color(0xFFFF9500), // Orange for mining
-                        modifier = Modifier
-                            .size(20.dp)
-                            .graphicsLayer { rotationZ = rotation }
+                        size = 18.dp,
+                        modifier = Modifier.graphicsLayer { rotationZ = rotation }
                     )
                 } else {
-                    Icon(
-                        imageVector = Icons.Filled.Security,
+                    FaIcon(
+                        glyph = FaIcons.Bolt,
                         contentDescription = stringResource(R.string.cd_pow_enabled),
                         tint = if (isDark) com.roman.zemzeme.ui.theme.HamtaSageLight else com.roman.zemzeme.ui.theme.HamtaSageDark, // Green when ready
-                        modifier = Modifier.size(20.dp)
+                        size = 18.dp
                     )
                 }
             }
@@ -87,13 +88,13 @@ fun PoWStatusIndicator(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     // PoW icon
-                    Icon(
-                        imageVector = Icons.Filled.Security,
+                    FaIcon(
+                        glyph = FaIcons.Bolt,
                         contentDescription = stringResource(R.string.cd_proof_of_work),
                         tint = if (isMining) Color(0xFFFF9500) else {
                             if (isDark) com.roman.zemzeme.ui.theme.HamtaSageLight else com.roman.zemzeme.ui.theme.HamtaSageDark
                         },
-                        modifier = Modifier.size(14.dp)
+                        size = 13.dp
                     )
                     
                     // Status text

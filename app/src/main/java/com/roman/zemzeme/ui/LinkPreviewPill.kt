@@ -19,6 +19,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import com.roman.zemzeme.ui.theme.NunitoFontFamily
+import com.roman.zemzeme.ui.theme.FaIcon
+import com.roman.zemzeme.ui.theme.FaIcons
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -94,11 +96,11 @@ fun LinkPreviewPill(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Link,
+                    FaIcon(
+                        glyph = FaIcons.Link,
                         contentDescription = stringResource(com.roman.zemzeme.R.string.cd_link),
-                        modifier = Modifier.size(24.dp),
-                        tint = Color.Blue
+                        size = 22.dp,
+                        tint = MaterialTheme.colorScheme.tertiary
                     )
                 }
             }

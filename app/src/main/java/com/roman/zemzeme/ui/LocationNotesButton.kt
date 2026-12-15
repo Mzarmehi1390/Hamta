@@ -16,6 +16,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.roman.zemzeme.R
+import com.roman.zemzeme.ui.theme.FaIcon
+import com.roman.zemzeme.ui.theme.FaIcons
 import com.roman.zemzeme.geohash.ChannelID
 import com.roman.zemzeme.geohash.LocationChannelManager
 import com.roman.zemzeme.nostr.LocationNotesManager
@@ -56,10 +58,10 @@ fun LocationNotesButton(
             onClick = onClick,
             modifier = modifier.size(40.dp)
         ) {
-            Icon(
-                imageVector = Icons.Outlined.Description, // "long.text.page.and.pencil" equivalent
+            FaIcon(
+                glyph = FaIcons.Note, // notes page
                 contentDescription = stringResource(R.string.cd_location_notes),
-                modifier = Modifier.size(24.dp),
+                size = 22.dp,
                 tint = if (hasNotes) colorScheme.primary else colorScheme.onSurface.copy(alpha = 0.45f)
             )
         }

@@ -38,6 +38,8 @@ import com.roman.zemzeme.R
 import com.roman.zemzeme.security.AppLockManager
 import com.roman.zemzeme.security.AppLockPreferenceManager
 import com.roman.zemzeme.ui.theme.ClayIconButton
+import com.roman.zemzeme.ui.theme.FaIcon
+import com.roman.zemzeme.ui.theme.FaIcons
 import com.roman.zemzeme.ui.theme.ZemzemeElevation
 import com.roman.zemzeme.ui.theme.claySurface
 import kotlinx.coroutines.Dispatchers
@@ -223,11 +225,11 @@ fun AppLockScreen(
                     ),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = Icons.Filled.Lock,
+                FaIcon(
+                    glyph = FaIcons.Lock,
                     contentDescription = null,
                     tint = colorScheme.primary,
-                    modifier = Modifier.size(40.dp)
+                    size = 38.dp
                 )
             }
 
@@ -308,11 +310,11 @@ fun AppLockScreen(
 
                 else -> {
                     // Biometric waiting state
-                    Icon(
-                        imageVector = Icons.Filled.Fingerprint,
+                    FaIcon(
+                        glyph = FaIcons.Fingerprint,
                         contentDescription = null,
                         tint = colorScheme.primary,
-                        modifier = Modifier.size(64.dp)
+                        size = 60.dp
                     )
                     Text(
                         text = stringResource(R.string.app_lock_biometric_subtitle),
@@ -342,10 +344,10 @@ fun AppLockScreen(
                 // Retry biometric button
                 if (canUseBiometric) {
                     TextButton(onClick = { launchBiometric() }) {
-                        Icon(
-                            imageVector = Icons.Filled.Fingerprint,
+                        FaIcon(
+                            glyph = FaIcons.Fingerprint,
                             contentDescription = null,
-                            modifier = Modifier.size(18.dp)
+                            size = 16.dp
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
@@ -420,11 +422,11 @@ private fun PinNumpad(
                             onClick = onBackspace
                         ) {
                             Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Filled.Backspace,
+                                FaIcon(
+                                    glyph = FaIcons.DeleteLeft,
                                     contentDescription = stringResource(R.string.cd_backspace),
                                     tint = textColor.copy(alpha = 0.7f),
-                                    modifier = Modifier.size(26.dp)
+                                    size = 24.dp
                                 )
                             }
                         }
