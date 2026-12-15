@@ -112,6 +112,7 @@ android {
             excludes += "/META-INF/INDEX.LIST"
             excludes += "/META-INF/LICENSE*"
             excludes += "/META-INF/NOTICE*"
+            excludes += "META-INF/versions/**/OSGI-INF/MANIFEST.MF"
             excludes += "**/module-info.class"
         }
     }
