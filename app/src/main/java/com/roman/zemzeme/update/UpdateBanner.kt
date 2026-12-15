@@ -5,12 +5,10 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import com.roman.zemzeme.ui.theme.FaIcon
+import com.roman.zemzeme.ui.theme.FaIcons
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -62,14 +60,14 @@ fun UpdateBanner(modifier: Modifier = Modifier) {
 private fun DownloadingBanner(progress: Float, versionName: String, contentColor: Color, onCancel: () -> Unit) {
     Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Default.Download, null, tint = contentColor, modifier = Modifier.size(20.dp))
+            FaIcon(glyph = FaIcons.Download, contentDescription = null, tint = contentColor, size = 20.dp)
             Spacer(Modifier.width(8.dp))
             Text(stringResource(R.string.update_downloading, versionName), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, color = contentColor)
             Spacer(Modifier.weight(1f))
             if (progress >= 0) Text("${(progress * 100).toInt()}%", style = MaterialTheme.typography.bodySmall, color = contentColor.copy(alpha = 0.7f))
             Spacer(Modifier.width(8.dp))
             IconButton(onClick = onCancel, modifier = Modifier.size(24.dp)) {
-                Icon(Icons.Default.Close, stringResource(R.string.update_cancel), tint = contentColor.copy(alpha = 0.7f), modifier = Modifier.size(18.dp))
+                FaIcon(glyph = FaIcons.Close, contentDescription = stringResource(R.string.update_cancel), tint = contentColor.copy(alpha = 0.7f), size = 18.dp)
             }
         }
         Spacer(Modifier.height(8.dp))
@@ -84,7 +82,7 @@ private fun DownloadingBanner(progress: Float, versionName: String, contentColor
 @Composable
 private fun ReadyBanner(versionName: String, contentColor: Color, onInstall: () -> Unit, onDismiss: () -> Unit) {
     Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(Icons.Default.SystemUpdate, null, tint = contentColor, modifier = Modifier.size(24.dp))
+        FaIcon(glyph = FaIcons.CircleDown, contentDescription = null, tint = contentColor, size = 24.dp)
         Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(stringResource(R.string.update_ready), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = contentColor)

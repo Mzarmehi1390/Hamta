@@ -45,6 +45,7 @@ import com.roman.zemzeme.ui.ChatViewModel
 import com.roman.zemzeme.ui.HomeScreen
 import com.roman.zemzeme.ui.OrientationAwareActivity
 import com.roman.zemzeme.ui.theme.ZemzemeTheme
+import com.roman.zemzeme.ui.theme.motionMillis
 import androidx.activity.compose.BackHandler
 import com.roman.zemzeme.nostr.PoWPreferenceManager
 import com.roman.zemzeme.security.AppLockManager
@@ -341,7 +342,7 @@ class MainActivity : OrientationAwareActivity() {
                     }
                     Crossfade(
                         targetState = isInChat,
-                        animationSpec = tween(durationMillis = 180),
+                        animationSpec = tween(durationMillis = motionMillis(180)),
                         label = "home_chat"
                     ) { inChat ->
                         if (inChat) {

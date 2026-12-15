@@ -14,13 +14,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Bluetooth
-import androidx.compose.material.icons.filled.BugReport
-import androidx.compose.material.icons.filled.Devices
-import androidx.compose.material.icons.filled.PowerSettingsNew
-import androidx.compose.material.icons.filled.SettingsEthernet
-import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -66,7 +59,7 @@ fun MeshTopologySection() {
     Surface(shape = RoundedCornerShape(12.dp), color = colorScheme.surfaceVariant.copy(alpha = 0.2f)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(Icons.Filled.SettingsEthernet, contentDescription = null, tint = Color(0xFF8E8E93))
+                FaIcon(glyph = FaIcons.Ethernet, contentDescription = null, tint = Color(0xFF8E8E93), size = 22.dp)
                 Text(stringResource(R.string.debug_mesh_topology), fontFamily = NunitoFontFamily, fontSize = 14.sp, fontWeight = FontWeight.Medium)
             }
             val nodes = snapshot.nodes
@@ -208,7 +201,7 @@ fun DebugSettingsSheet(
                 Surface(shape = RoundedCornerShape(12.dp), color = colorScheme.surfaceVariant.copy(alpha = 0.2f)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Icon(Icons.Filled.SettingsEthernet, contentDescription = null, tint = Color(0xFF00C851))
+                            FaIcon(glyph = FaIcons.Ethernet, contentDescription = null, tint = Color(0xFF00C851), size = 22.dp)
                             Text(stringResource(R.string.debug_verbose_logging), fontFamily = NunitoFontFamily, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                             Spacer(Modifier.weight(1f))
                             Switch(checked = verboseLogging, onCheckedChange = { manager.setVerboseLoggingEnabled(it) })
@@ -239,7 +232,7 @@ fun DebugSettingsSheet(
                 Surface(shape = RoundedCornerShape(12.dp), color = colorScheme.surfaceVariant.copy(alpha = 0.2f)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Icon(Icons.Filled.SystemUpdate, contentDescription = null, tint = Color(0xFF5AC8FA))
+                            FaIcon(glyph = FaIcons.Download, contentDescription = null, tint = Color(0xFF5AC8FA), size = 22.dp)
                             Text(stringResource(R.string.debug_self_update), fontFamily = NunitoFontFamily, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                         }
                         Text(stringResource(R.string.debug_current_version_fmt, versionInfo), fontFamily = NunitoFontFamily, fontSize = 12.sp, fontWeight = FontWeight.Medium, color = Color(0xFF5AC8FA))
@@ -317,7 +310,7 @@ fun DebugSettingsSheet(
                             modifier = Modifier.fillMaxWidth(),
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFFF9500))
                         ) {
-                            Icon(Icons.Filled.BugReport, contentDescription = null, modifier = Modifier.size(18.dp))
+                            FaIcon(glyph = FaIcons.Bug, contentDescription = null, size = 18.dp)
                             Spacer(Modifier.width(8.dp))
                             Text(stringResource(R.string.debug_test_update_dialog), fontFamily = NunitoFontFamily, fontWeight = FontWeight.Medium)
                         }
@@ -342,7 +335,7 @@ fun DebugSettingsSheet(
                 Surface(shape = RoundedCornerShape(12.dp), color = colorScheme.surfaceVariant.copy(alpha = 0.2f)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Icon(Icons.Filled.Bluetooth, contentDescription = null, tint = Color(0xFF007AFF))
+                            FaIcon(glyph = FaIcons.Bluetooth, contentDescription = null, tint = Color(0xFF007AFF), size = 22.dp)
                             Text(stringResource(R.string.debug_bluetooth_roles), fontFamily = NunitoFontFamily, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                         }
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -413,7 +406,7 @@ fun DebugSettingsSheet(
                         // Persistent notification is controlled by About sheet (MeshServicePreferences.isBackgroundEnabled)
 
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Icon(Icons.Filled.PowerSettingsNew, contentDescription = null, tint = Color(0xFFFF9500))
+                            FaIcon(glyph = FaIcons.PowerOff, contentDescription = null, tint = Color(0xFFFF9500), size = 22.dp)
                             Text(stringResource(R.string.debug_packet_relay), fontFamily = NunitoFontFamily, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                             Spacer(Modifier.weight(1f))
                             Switch(checked = packetRelayEnabled, onCheckedChange = { manager.setPacketRelayEnabled(it) })
@@ -456,13 +449,13 @@ fun DebugSettingsSheet(
                                     selected = graphMode == GraphMode.PER_DEVICE,
                                     onClick = { graphMode = GraphMode.PER_DEVICE },
                                     label = { Text(stringResource(R.string.debug_per_device)) },
-                                    leadingIcon = { Icon(Icons.Filled.Devices, contentDescription = null) }
+                                    leadingIcon = { FaIcon(glyph = FaIcons.Desktop, contentDescription = null, size = 20.dp) }
                                 )
                                 FilterChip(
                                     selected = graphMode == GraphMode.PER_PEER,
                                     onClick = { graphMode = GraphMode.PER_PEER },
                                     label = { Text(stringResource(R.string.debug_per_peer)) },
-                                    leadingIcon = { Icon(Icons.Filled.SettingsEthernet, contentDescription = null) }
+                                    leadingIcon = { FaIcon(glyph = FaIcons.Ethernet, contentDescription = null, size = 20.dp) }
                                 )
                             }
 
@@ -670,7 +663,7 @@ fun DebugSettingsSheet(
                 Surface(shape = RoundedCornerShape(12.dp), color = colorScheme.surfaceVariant.copy(alpha = 0.2f)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Icon(Icons.Filled.SettingsEthernet, contentDescription = null, tint = Color(0xFF9C27B0))
+                            FaIcon(glyph = FaIcons.Ethernet, contentDescription = null, tint = Color(0xFF9C27B0), size = 22.dp)
                             Text(stringResource(R.string.debug_sync_settings), fontFamily = NunitoFontFamily, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                         }
                         Text(stringResource(R.string.debug_max_packets_per_sync_fmt, seenCapacity), fontFamily = NunitoFontFamily, fontSize = 11.sp, color = colorScheme.onSurface.copy(alpha = 0.7f))
@@ -691,7 +684,7 @@ fun DebugSettingsSheet(
                 Surface(shape = RoundedCornerShape(12.dp), color = colorScheme.surfaceVariant.copy(alpha = 0.2f)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Icon(Icons.Filled.Devices, contentDescription = null, tint = Color(0xFF4CAF50))
+                            FaIcon(glyph = FaIcons.Desktop, contentDescription = null, tint = Color(0xFF4CAF50), size = 22.dp)
                             Text(stringResource(R.string.debug_connected_devices), fontFamily = NunitoFontFamily, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                         }
                         val localAddr = remember { meshService.connectionManager.getLocalAdapterAddress() }
@@ -723,7 +716,7 @@ fun DebugSettingsSheet(
                 Surface(shape = RoundedCornerShape(12.dp), color = colorScheme.surfaceVariant.copy(alpha = 0.2f)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Icon(Icons.Filled.Bluetooth, contentDescription = null, tint = Color(0xFF007AFF))
+                            FaIcon(glyph = FaIcons.Bluetooth, contentDescription = null, tint = Color(0xFF007AFF), size = 22.dp)
                             Text(stringResource(R.string.debug_recent_scan_results), fontFamily = NunitoFontFamily, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                         }
                         if (scanResults.isEmpty()) {
@@ -752,7 +745,7 @@ fun DebugSettingsSheet(
                 Surface(shape = RoundedCornerShape(12.dp), color = colorScheme.surfaceVariant.copy(alpha = 0.2f)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Icon(Icons.Filled.BugReport, contentDescription = null, tint = Color(0xFFFF9500))
+                            FaIcon(glyph = FaIcons.Bug, contentDescription = null, tint = Color(0xFFFF9500), size = 22.dp)
                             Text(stringResource(R.string.debug_debug_console), fontFamily = NunitoFontFamily, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                             Spacer(Modifier.weight(1f))
                             Text(stringResource(R.string.debug_clear), color = Color(0xFFBF1A1A), fontFamily = NunitoFontFamily, modifier = Modifier.clickable {
@@ -878,7 +871,7 @@ private fun P2PDiagnosticsSection(manager: DebugSettingsManager) {
     Surface(shape = RoundedCornerShape(12.dp), color = colorScheme.surfaceVariant.copy(alpha = 0.2f)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(Icons.Filled.SettingsEthernet, contentDescription = null, tint = Color(0xFF5AC8FA))
+                FaIcon(glyph = FaIcons.Ethernet, contentDescription = null, tint = Color(0xFF5AC8FA), size = 22.dp)
                 Text("p2p diagnostics", fontFamily = NunitoFontFamily, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                 Spacer(Modifier.weight(1f))
                 Box(Modifier.size(10.dp).background(statusColor, RoundedCornerShape(99.dp)))

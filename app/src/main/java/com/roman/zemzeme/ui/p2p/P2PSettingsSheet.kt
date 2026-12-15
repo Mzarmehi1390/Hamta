@@ -4,6 +4,7 @@ import android.util.Log
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -19,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
@@ -201,13 +203,33 @@ fun P2PSettingsSheet(
                                     }
 
                                     p2pTransport.getMyPeerID()?.let { peerID ->
+                                        val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
+                                        val copiedLabel = stringResource(R.string.copied_to_clipboard)
                                         Spacer(modifier = Modifier.height(8.dp))
-                                        Text(
-                                            text = stringResource(R.string.p2p_peer_id_fmt, peerID.take(12), peerID.takeLast(6)),
-                                            fontSize = 11.sp,
-                                            fontFamily = NunitoFontFamily,
-                                            color = colorScheme.onSurface.copy(alpha = 0.5f)
-                                        )
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(8.dp))
+                                                .clickable {
+                                                    clipboard.setText(androidx.compose.ui.text.AnnotatedString(peerID))
+                                                    android.widget.Toast.makeText(context, copiedLabel, android.widget.Toast.LENGTH_SHORT).show()
+                                                }
+                                                .padding(horizontal = 2.dp, vertical = 2.dp)
+                                        ) {
+                                            Text(
+                                                text = stringResource(R.string.p2p_peer_id_fmt, peerID.take(12), peerID.takeLast(6)),
+                                                fontSize = 11.sp,
+                                                fontFamily = NunitoFontFamily,
+                                                color = colorScheme.onSurface.copy(alpha = 0.5f)
+                                            )
+                                            Spacer(Modifier.width(4.dp))
+                                            FaIcon(
+                                                glyph = FaIcons.Copy,
+                                                contentDescription = stringResource(R.string.cd_copy_peer_id),
+                                                tint = colorScheme.primary.copy(alpha = 0.8f),
+                                                size = 11.dp
+                                            )
+                                        }
                                     }
 
                                     // Recovery button when unhealthy

@@ -42,6 +42,7 @@ import com.roman.zemzeme.ui.theme.FaIcon
 import com.roman.zemzeme.ui.theme.FaIcons
 import com.roman.zemzeme.ui.theme.ZemzemeElevation
 import com.roman.zemzeme.ui.theme.claySurface
+import com.roman.zemzeme.ui.theme.motionMillis
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -264,7 +265,7 @@ fun AppLockScreen(
                                     filled -> colorScheme.primary
                                     else -> colorScheme.onBackground.copy(alpha = 0.25f)
                                 },
-                                animationSpec = tween(durationMillis = 180),
+                                animationSpec = tween(durationMillis = motionMillis(180)),
                                 label = "pinDotColor"
                             )
                             val dotScale by animateFloatAsState(

@@ -10,10 +10,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -34,6 +30,8 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.res.stringResource
 import com.roman.zemzeme.R
+import com.roman.zemzeme.ui.theme.FaIcon
+import com.roman.zemzeme.ui.theme.FaIcons
 import com.roman.zemzeme.ui.theme.NunitoFontFamily
 import java.io.File
 
@@ -121,7 +119,7 @@ fun FullScreenImageViewer(imagePaths: List<String>, initialIndex: Int = 0, onClo
                             .clickable { saveToDownloads(context, imagePaths[pagerState.currentPage].toString()) },
                         contentAlignment = Alignment.Center
                     ) {
-                        androidx.compose.material3.Icon(Icons.Filled.Download, stringResource(R.string.cd_save_current_image), tint = Color.White)
+                        FaIcon(glyph = FaIcons.Download, contentDescription = stringResource(R.string.cd_save_current_image), tint = Color.White, size = 20.dp)
                     }
                     Spacer(Modifier.width(12.dp))
                     Box(
@@ -131,7 +129,7 @@ fun FullScreenImageViewer(imagePaths: List<String>, initialIndex: Int = 0, onClo
                             .clickable { onClose() },
                         contentAlignment = Alignment.Center
                     ) {
-                        androidx.compose.material3.Icon(Icons.Filled.Close, stringResource(R.string.cd_close), tint = Color.White)
+                        FaIcon(glyph = FaIcons.Close, contentDescription = stringResource(R.string.cd_close), tint = Color.White, size = 18.dp)
                     }
                 }
             }
