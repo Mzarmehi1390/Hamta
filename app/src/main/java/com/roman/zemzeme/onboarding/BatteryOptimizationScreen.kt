@@ -1,22 +1,19 @@
 package com.roman.zemzeme.onboarding
 
-import androidx.compose.animation.core.*
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.outlined.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
-import com.roman.zemzeme.ui.theme.NunitoFontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -24,11 +21,12 @@ import androidx.compose.ui.unit.sp
 import com.roman.zemzeme.R
 import com.roman.zemzeme.ui.theme.FaIcon
 import com.roman.zemzeme.ui.theme.FaIcons
+import com.roman.zemzeme.ui.theme.extendedColors
 
 /**
- * Screen shown when checking battery optimization status or requesting battery optimization disable
+ * Screen shown when checking battery optimization status or requesting battery
+ * optimization disable.
  */
-
 @Composable
 fun BatteryOptimizationScreen(
     modifier: Modifier,
@@ -39,40 +37,36 @@ fun BatteryOptimizationScreen(
     isLoading: Boolean = false
 ) {
     val context = LocalContext.current
-    val colorScheme = MaterialTheme.colorScheme
-    
+
     // Initialize preference manager
     LaunchedEffect(Unit) {
         BatteryOptimizationPreferenceManager.init(context)
     }
 
-    Box(
-        modifier = modifier.padding(24.dp),
-        contentAlignment = Alignment.Center
+    OnboardingPage(
+        modifier = modifier,
+        title = stringResource(R.string.app_name),
+        subtitle = when (status) {
+            BatteryOptimizationStatus.ENABLED ->
+                stringResource(R.string.battery_optimization_detected_title)
+            BatteryOptimizationStatus.DISABLED ->
+                stringResource(R.string.battery_optimization_disabled_title)
+            BatteryOptimizationStatus.NOT_SUPPORTED ->
+                stringResource(R.string.battery_optimization_not_required)
+        },
+        icon = FaIcons.Bolt
     ) {
         when (status) {
-            BatteryOptimizationStatus.ENABLED -> {
-                BatteryOptimizationEnabledContent(
-                    onDisableBatteryOptimization = onDisableBatteryOptimization,
-                    onRetry = onRetry,
-                    onSkip = onSkip,
-                    colorScheme = colorScheme,
-                    isLoading = isLoading
-                )
-            }
-            
-            BatteryOptimizationStatus.DISABLED -> {
-                BatteryOptimizationCheckingContent(
-                    colorScheme = colorScheme
-                )
-            }
-            
-            BatteryOptimizationStatus.NOT_SUPPORTED -> {
-                BatteryOptimizationNotSupportedContent(
-                    onRetry = onRetry,
-                    colorScheme = colorScheme
-                )
-            }
+            BatteryOptimizationStatus.ENABLED -> BatteryOptimizationEnabledContent(
+                onDisableBatteryOptimization = onDisableBatteryOptimization,
+                onRetry = onRetry,
+                onSkip = onSkip,
+                isLoading = isLoading
+            )
+            BatteryOptimizationStatus.DISABLED -> BatteryOptimizationCheckingContent()
+            BatteryOptimizationStatus.NOT_SUPPORTED -> BatteryOptimizationNotSupportedContent(
+                onRetry = onRetry
+            )
         }
     }
 }
@@ -82,249 +76,123 @@ private fun BatteryOptimizationEnabledContent(
     onDisableBatteryOptimization: () -> Unit,
     onRetry: () -> Unit,
     onSkip: () -> Unit,
-    colorScheme: ColorScheme,
     isLoading: Boolean
 ) {
+    val colorScheme = MaterialTheme.colorScheme
+    val extended = MaterialTheme.extendedColors
     val context = LocalContext.current
-    
-    Column(
-        modifier = Modifier.fillMaxSize()
-    ) {
-        // Scrollable content area
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .verticalScroll(rememberScrollState())
-                .padding(bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            // Header Section - matching AboutSheet style
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                    Text(
-                        text = stringResource(R.string.app_name),
-                    style = MaterialTheme.typography.headlineLarge.copy(
-                        fontFamily = NunitoFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 32.sp
-                    ),
-                    color = colorScheme.onBackground
-                )
 
-                    Text(
-                        text = stringResource(R.string.battery_optimization_detected_title),
-                    fontSize = 12.sp,
-                    fontFamily = NunitoFontFamily,
-                    color = colorScheme.onBackground.copy(alpha = 0.7f)
+    Column(
+        modifier = Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        OnboardingCard {
+            Row(
+                verticalAlignment = Alignment.Top,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                FaIcon(
+                    glyph = FaIcons.Bolt,
+                    contentDescription = stringResource(R.string.cd_battery_optimization),
+                    tint = colorScheme.primary,
+                    size = 18.dp
                 )
-            }
-            
-            // Battery optimization info section
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                color = colorScheme.surfaceVariant.copy(alpha = 0.25f),
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.Top,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        FaIcon(
-                            glyph = FaIcons.Bolt,
-                            contentDescription = stringResource(R.string.cd_battery_optimization),
-                            tint = colorScheme.primary,
-                            size = 18.dp,
-                            modifier = Modifier.padding(top = 2.dp)
-                        )
-                        Column {
-                                Text(
-                                    text = stringResource(R.string.battery_optimization_enabled_title),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Medium,
-                                color = colorScheme.onBackground
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
-                                Text(
-                                    text = stringResource(R.string.battery_optimization_explanation_short),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = colorScheme.onBackground.copy(alpha = 0.8f)
-                            )
-                        }
-                    }
-                }
-            }
-            
-            // Benefits section
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                color = colorScheme.surfaceVariant.copy(alpha = 0.25f),
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.Top,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        FaIcon(
-                            glyph = FaIcons.CheckCircle,
-                            contentDescription = stringResource(R.string.cd_benefits),
-                            tint = colorScheme.primary,
-                            size = 18.dp,
-                            modifier = Modifier.padding(top = 2.dp)
-                        )
-                        Column {
-                                Text(
-                                    text = stringResource(R.string.benefits_of_disabling),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Medium,
-                                color = colorScheme.onBackground
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
-                                Text(
-                                    text = stringResource(R.string.battery_benefits_short),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = colorScheme.onBackground.copy(alpha = 0.8f)
-                            )
-                        }
-                    }
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        text = stringResource(R.string.battery_optimization_enabled_title),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colorScheme.onSurface
+                    )
+                    Text(
+                        text = stringResource(R.string.battery_optimization_explanation_short),
+                        style = MaterialTheme.typography.bodySmall,
+                        lineHeight = 18.sp,
+                        color = extended.textSecondary
+                    )
                 }
             }
         }
-        
-        // Fixed buttons at the bottom
-        Column(
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Button(
-                onClick = onDisableBatteryOptimization,
-                modifier = Modifier.fillMaxWidth(),
-                enabled = !isLoading,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = colorScheme.primary
-                )
-            ) {
-                if (isLoading) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(16.dp),
-                        strokeWidth = 2.dp,
-                        color = colorScheme.onPrimary
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                }
-                    Text(
-                        text = stringResource(R.string.disable_battery_optimization),
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        fontFamily = NunitoFontFamily,
-                        fontWeight = FontWeight.Bold
-                    )
-                )
-            }
-            
+
+        OnboardingCard {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.Top,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                OutlinedButton(
-                    onClick = onRetry,
-                    modifier = Modifier.weight(1f),
-                    enabled = !isLoading
-                ) {
-                        Text(
-                            text = stringResource(R.string.check_again),
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            fontFamily = NunitoFontFamily
-                        )
+                FaIcon(
+                    glyph = FaIcons.CheckCircle,
+                    contentDescription = stringResource(R.string.cd_benefits),
+                    tint = extended.success,
+                    size = 18.dp
+                )
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        text = stringResource(R.string.benefits_of_disabling),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colorScheme.onSurface
+                    )
+                    Text(
+                        text = stringResource(R.string.battery_benefits_short),
+                        style = MaterialTheme.typography.bodySmall,
+                        lineHeight = 18.sp,
+                        color = extended.textSecondary
                     )
                 }
-                
-                TextButton(
+            }
+        }
+
+        if (isLoading) {
+            OnboardingLoader()
+        } else {
+            OnboardingPrimaryButton(
+                text = stringResource(R.string.disable_battery_optimization),
+                icon = FaIcons.Bolt,
+                onClick = onDisableBatteryOptimization
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                OnboardingSecondaryButton(
+                    text = stringResource(R.string.check_again),
+                    onClick = onRetry,
+                    modifier = Modifier.weight(1f)
+                )
+                OnboardingSecondaryButton(
+                    text = stringResource(R.string.battery_optimization_skip),
                     onClick = {
                         BatteryOptimizationPreferenceManager.setSkipped(context, true)
                         onSkip()
                     },
                     modifier = Modifier.weight(1f),
-                    enabled = !isLoading
-                ) {
-                        Text(
-                            text = stringResource(R.string.battery_optimization_skip),
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            fontFamily = NunitoFontFamily
-                        )
-                    )
-                }
+                    color = extended.textSecondary
+                )
             }
         }
     }
 }
 
 @Composable
-private fun BatteryOptimizationCheckingContent(
-    colorScheme: ColorScheme
-) {
+private fun BatteryOptimizationCheckingContent() {
+    val extended = MaterialTheme.extendedColors
+
     Column(
-        verticalArrangement = Arrangement.spacedBy(24.dp),
+        modifier = Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.spacedBy(18.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // Header Section - matching AboutSheet style
-        Column(
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(
-                text = stringResource(R.string.app_name),
-                style = MaterialTheme.typography.headlineLarge.copy(
-                    fontFamily = NunitoFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 32.sp
-                ),
-                color = colorScheme.onBackground
-            )
-
-                Text(
-                    text = stringResource(R.string.battery_optimization_disabled_title),
-                fontSize = 12.sp,
-                fontFamily = NunitoFontFamily,
-                color = colorScheme.onBackground.copy(alpha = 0.7f)
-            )
-        }
-        
-        val infiniteTransition = rememberInfiniteTransition(label = "rotation")
-        val rotation by infiniteTransition.animateFloat(
-            initialValue = 0f,
-            targetValue = 360f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(2000, easing = LinearEasing),
-                repeatMode = RepeatMode.Restart
-            ),
-            label = "rotation"
-        )
-        
-        FaIcon(
+        OnboardingBadge(
             glyph = FaIcons.BatteryFull,
+            tint = MaterialTheme.colorScheme.primary,
             contentDescription = stringResource(R.string.cd_checking_battery_optimization),
-            size = 56.dp,
-            modifier = Modifier.rotate(rotation),
-            tint = colorScheme.primary
+            size = 60.dp
         )
-        
-            Text(
-                text = stringResource(R.string.battery_optimization_success_message),
-            style = MaterialTheme.typography.bodyMedium.copy(
-                fontFamily = NunitoFontFamily,
-                color = colorScheme.onBackground.copy(alpha = 0.8f)
-            ),
+        Text(
+            text = stringResource(R.string.battery_optimization_success_message),
+            style = MaterialTheme.typography.bodyMedium,
+            color = extended.textSecondary,
             textAlign = TextAlign.Center
         )
     }
@@ -332,66 +200,31 @@ private fun BatteryOptimizationCheckingContent(
 
 @Composable
 private fun BatteryOptimizationNotSupportedContent(
-    onRetry: () -> Unit,
-    colorScheme: ColorScheme
+    onRetry: () -> Unit
 ) {
+    val extended = MaterialTheme.extendedColors
+
     Column(
-        verticalArrangement = Arrangement.spacedBy(24.dp),
+        modifier = Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // Header Section - matching AboutSheet style
-        Column(
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(
-                text = stringResource(R.string.app_name),
-                style = MaterialTheme.typography.headlineLarge.copy(
-                    fontFamily = NunitoFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 32.sp
-                ),
-                color = colorScheme.onBackground
-            )
-
-            Text(
-                text = stringResource(R.string.battery_optimization_not_required),
-                fontSize = 12.sp,
-                fontFamily = NunitoFontFamily,
-                color = colorScheme.onBackground.copy(alpha = 0.7f)
-            )
-        }
-        
-        FaIcon(
+        OnboardingBadge(
             glyph = FaIcons.CheckCircle,
+            tint = extended.success,
             contentDescription = stringResource(R.string.cd_not_supported_battery_optimization),
-            size = 56.dp,
-            tint = colorScheme.primary
+            size = 60.dp
         )
-        
         Text(
             text = stringResource(R.string.battery_optimization_not_supported_message),
-            style = MaterialTheme.typography.bodyMedium.copy(
-                fontFamily = NunitoFontFamily,
-                color = colorScheme.onBackground.copy(alpha = 0.8f)
-            ),
+            style = MaterialTheme.typography.bodyMedium,
+            color = extended.textSecondary,
             textAlign = TextAlign.Center
         )
-        
-        Button(
-            onClick = onRetry,
-            modifier = Modifier.fillMaxWidth(),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = colorScheme.primary
-            )
-        ) {
-                Text(
-                    text = stringResource(R.string.continue_btn),
-                style = MaterialTheme.typography.bodyMedium.copy(
-                    fontFamily = NunitoFontFamily,
-                    fontWeight = FontWeight.Bold
-                )
-            )
-        }
+        OnboardingPrimaryButton(
+            text = stringResource(R.string.continue_btn),
+            icon = FaIcons.ArrowRight,
+            onClick = onRetry
+        )
     }
 }

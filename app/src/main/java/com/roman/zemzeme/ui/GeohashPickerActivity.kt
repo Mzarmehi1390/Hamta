@@ -15,41 +15,36 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Remove
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontFamily
-import com.roman.zemzeme.ui.theme.NunitoFontFamily
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.compose.ui.res.stringResource
-import com.roman.zemzeme.R
 import androidx.core.view.updateLayoutParams
+import com.roman.zemzeme.R
 import com.roman.zemzeme.geohash.Geohash
 import com.roman.zemzeme.geohash.LocationChannelManager
 import com.roman.zemzeme.ui.theme.BASE_FONT_SIZE
-import com.roman.zemzeme.ui.theme.ZemzemeTheme
+import com.roman.zemzeme.ui.theme.ClayButton
+import com.roman.zemzeme.ui.theme.ClayIconButton
 import com.roman.zemzeme.ui.theme.FaIcon
 import com.roman.zemzeme.ui.theme.FaIcons
+import com.roman.zemzeme.ui.theme.NunitoFontFamily
+import com.roman.zemzeme.ui.theme.ZemzemeElevation
+import com.roman.zemzeme.ui.theme.ZemzemeShapes
+import com.roman.zemzeme.ui.theme.ZemzemeTheme
+import com.roman.zemzeme.ui.theme.claySurface
+import com.roman.zemzeme.ui.theme.isAppInDarkTheme
 
-@OptIn(ExperimentalMaterial3Api::class)
 class GeohashPickerActivity : OrientationAwareActivity() {
 
     companion object {
@@ -100,10 +95,18 @@ class GeohashPickerActivity : OrientationAwareActivity() {
                 var precision by remember { mutableStateOf(initialPrecision.coerceIn(1, 12)) }
                 var webViewRef by remember { mutableStateOf<WebView?>(null) }
 
-                // iOS system-like colors used across app
+                // Palette from the app theme (Telegram day / night)
                 val colorScheme = MaterialTheme.colorScheme
-                val isDark = colorScheme.background.red + colorScheme.background.green + colorScheme.background.blue < 1.5f
-                val standardGreen = if (isDark) com.roman.zemzeme.ui.theme.HamtaSageLight else com.roman.zemzeme.ui.theme.HamtaSageDark
+                val isDark = isAppInDarkTheme()
+                val isDarkState = rememberUpdatedState(isDark)
+
+                // Re-apply map tiles theme when the app theme changes
+                LaunchedEffect(isDark) {
+                    webViewRef?.evaluateJavascript(
+                        "window.setMapTheme('${if (isDark) "dark" else "light"}')",
+                        null
+                    )
+                }
 
                 Scaffold { padding ->
                     Box(Modifier.fillMaxSize()) {
@@ -153,9 +156,8 @@ class GeohashPickerActivity : OrientationAwareActivity() {
                                                 )
                                             }
 
-                                            // Apply theme to map tiles
-                                            val nightModeFlags = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
-                                            val theme = if (nightModeFlags == Configuration.UI_MODE_NIGHT_YES) "dark" else "light"
+                                            // Apply theme to map tiles, following the app theme preference
+                                            val theme = if (isDarkState.value) "dark" else "light"
                                             evaluateJavascript("window.setMapTheme('" + theme + "')", null)
                                         }
                                     }
@@ -197,23 +199,25 @@ class GeohashPickerActivity : OrientationAwareActivity() {
                         )
 
                         // Floating info pill
-                        Surface(
+                        Box(
                             modifier = Modifier
                                 .align(Alignment.TopCenter)
                                 .padding(top = 20.dp)
-                                .fillMaxWidth(0.75f),
-                            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
-                            shape = RoundedCornerShape(12.dp),
-                            tonalElevation = 3.dp,
-                            shadowElevation = 6.dp
+                                .fillMaxWidth(0.75f)
+                                .claySurface(
+                                    shape = RoundedCornerShape(ZemzemeShapes.CardRadius),
+                                    color = colorScheme.surface,
+                                    elevation = ZemzemeElevation.Low
+                                )
                         ) {
                             Text(
                                 text = stringResource(R.string.pan_zoom_instruction),
                                 fontSize = 12.sp,
                                 textAlign = TextAlign.Center,
                                 fontFamily = NunitoFontFamily,
-                                color = MaterialTheme.colorScheme.onSurface,
+                                color = colorScheme.onSurface,
                                 modifier = Modifier
+                                    .fillMaxWidth()
                                     .padding(horizontal = 14.dp, vertical = 10.dp)
                             )
                         }
@@ -226,19 +230,23 @@ class GeohashPickerActivity : OrientationAwareActivity() {
                             verticalArrangement = Arrangement.spacedBy(10.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            // Geohash label (monospace, app style)
-                            Surface(
-                                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
-                                shape = RoundedCornerShape(12.dp),
-                                tonalElevation = 3.dp,
-                                shadowElevation = 6.dp
+                            // Geohash label
+                            Box(
+                                modifier = Modifier.claySurface(
+                                    shape = RoundedCornerShape(ZemzemeShapes.ChipRadius),
+                                    color = colorScheme.surface,
+                                    elevation = ZemzemeElevation.Low
+                                )
                             ) {
                                 Text(
-                                    text = if (currentGeohash.isNotEmpty()) "#${currentGeohash}" else "select location",
+                                    text = if (currentGeohash.isNotEmpty())
+                                        "#$currentGeohash"
+                                    else
+                                        stringResource(R.string.select),
                                     fontSize = BASE_FONT_SIZE.sp,
                                     fontFamily = NunitoFontFamily,
                                     fontWeight = FontWeight.Medium,
-                                    color = MaterialTheme.colorScheme.onSurface,
+                                    color = colorScheme.onSurface,
                                     modifier = Modifier
                                         .padding(horizontal = 14.dp, vertical = 10.dp)
                                 )
@@ -250,39 +258,43 @@ class GeohashPickerActivity : OrientationAwareActivity() {
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 // Decrease precision
-                                Button(
+                                ClayIconButton(
                                     onClick = {
                                         precision = (precision - 1).coerceAtLeast(1)
                                         webViewRef?.evaluateJavascript("window.setPrecision($precision)", null)
                                     },
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = standardGreen.copy(alpha = 0.12f),
-                                        contentColor = standardGreen
-                                    )
+                                    size = 46.dp,
+                                    shape = CircleShape,
+                                    containerColor = colorScheme.surface,
+                                    contentColor = colorScheme.onSurface
                                 ) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        FaIcon(FaIcons.ChevronDown, contentDescription = stringResource(R.string.cd_decrease_precision), size = 16.dp)
-                                    }
+                                    FaIcon(
+                                        glyph = FaIcons.ChevronDown,
+                                        contentDescription = stringResource(R.string.cd_decrease_precision),
+                                        size = 16.dp
+                                    )
                                 }
 
                                 // Increase precision
-                                Button(
+                                ClayIconButton(
                                     onClick = {
                                         precision = (precision + 1).coerceAtMost(12)
                                         webViewRef?.evaluateJavascript("window.setPrecision($precision)", null)
                                     },
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = standardGreen.copy(alpha = 0.12f),
-                                        contentColor = standardGreen
-                                    )
+                                    size = 46.dp,
+                                    shape = CircleShape,
+                                    containerColor = colorScheme.surface,
+                                    contentColor = colorScheme.onSurface
                                 ) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        FaIcon(FaIcons.Plus, contentDescription = stringResource(R.string.cd_increase_precision), size = 16.dp)
-                                    }
+                                    FaIcon(
+                                        glyph = FaIcons.Plus,
+                                        contentDescription = stringResource(R.string.cd_increase_precision),
+                                        size = 16.dp
+                                    )
                                 }
 
                                 // Select button
-                                Button(
+                                ClayButton(
                                     onClick = {
                                         webViewRef?.evaluateJavascript("window.getGeohash()") { value ->
                                             val candidate = value?.trim('"')?.trim()?.lowercase() ?: ""
@@ -296,20 +308,23 @@ class GeohashPickerActivity : OrientationAwareActivity() {
                                             finish()
                                         }
                                     },
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.12f),
-                                        contentColor = MaterialTheme.colorScheme.onSurface
-                                    )
+                                    shape = RoundedCornerShape(ZemzemeShapes.ButtonRadius),
+                                    color = colorScheme.primary,
+                                    contentColor = colorScheme.onPrimary,
+                                    contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp)
                                 ) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        FaIcon(FaIcons.Check, contentDescription = stringResource(R.string.cd_select_geohash), size = 16.dp)
-                                        Spacer(Modifier.width(6.dp))
-                                        Text(
-                                            text = stringResource(R.string.select),
-                                            fontSize = (BASE_FONT_SIZE - 2).sp,
-                                            fontFamily = NunitoFontFamily
-                                        )
-                                    }
+                                    FaIcon(
+                                        glyph = FaIcons.Check,
+                                        contentDescription = stringResource(R.string.cd_select_geohash),
+                                        size = 16.dp
+                                    )
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(
+                                        text = stringResource(R.string.select),
+                                        fontSize = (BASE_FONT_SIZE - 2).sp,
+                                        fontFamily = NunitoFontFamily,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
                                 }
                             }
                         }

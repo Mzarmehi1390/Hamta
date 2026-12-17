@@ -10,6 +10,7 @@ import androidx.activity.viewModels
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -167,15 +168,17 @@ class MainActivity : OrientationAwareActivity() {
             ZemzemeTheme {
                 Scaffold(
                     modifier = Modifier.fillMaxSize(),
-                    containerColor = MaterialTheme.colorScheme.background
-                ) { innerPadding ->
+                    containerColor = MaterialTheme.colorScheme.background,
+                    // Each screen handles its own system-bar insets (HomeScreen
+                    // pads its top bar, ChatScreen pads status/navigation/IME,
+                    // onboarding pages pad their page). Leaving the insets at zero
+                    // here avoids a second status-bar gap at the top of the screen.
+                    contentWindowInsets = WindowInsets(0, 0, 0, 0)
+                ) { _ ->
                     Box(modifier = Modifier.fillMaxSize()) {
                         // Only render chat content when not locked — prevents flash of content
                         if (!isLocked || currentOnboardingState != OnboardingState.COMPLETE) {
-                            OnboardingFlowScreen(modifier = Modifier
-                                .fillMaxSize()
-                                .padding(innerPadding)
-                            )
+                            OnboardingFlowScreen(modifier = Modifier.fillMaxSize())
                         }
                         if (isLocked && currentOnboardingState == OnboardingState.COMPLETE) {
                             AppLockScreen(
@@ -305,8 +308,15 @@ class MainActivity : OrientationAwareActivity() {
                         onboardingCoordinator.openAppSettings()
                     },
                     onContinue = {
-                        mainViewModel.updateOnboardingState(OnboardingState.PERMISSION_REQUESTING)
-                        onboardingCoordinator.startOnboarding()
+                        // Only leave the permission screen once every required
+                        // permission is actually granted, so the user can never be
+                        // left on the initializing screen with missing access.
+                        if (permissionManager.areRequiredPermissionsGranted()) {
+                            mainViewModel.updateOnboardingState(OnboardingState.PERMISSION_REQUESTING)
+                            onboardingCoordinator.startOnboarding()
+                        } else {
+                            mainViewModel.updateOnboardingState(OnboardingState.PERMISSION_EXPLANATION)
+                        }
                     }
                 )
             }

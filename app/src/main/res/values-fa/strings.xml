@@ -29,12 +29,12 @@
     <string name="battery_optimization_not_required">بهینه‌سازی باتری لازم نیست</string>
     <string name="battery_optimization_checking">در حال بررسی بهینه‌سازی باتری</string>
     <string name="battery_optimization_why_disable">چرا بهینه‌سازی باتری را غیرفعال کنیم؟</string>
-    <string name="battery_optimization_explanation">زمزمه برای حفظ اتصال مِش با دستگاه‌های نزدیک در پس‌زمینه اجرا می‌شود. بهینه‌سازی باتری می‌تواند این اتصال‌ها را قطع کند و باعث تأخیر یا از دست رفتن پیام‌ها شود.\n\nغیرفعال‌کردن بهینه‌سازی باتری، ارتباط همتابه‌همتای قابل اعتماد را تضمین می‌کند.</string>
+    <string name="battery_optimization_explanation">همتا برای حفظ اتصال مِش با دستگاه‌های نزدیک در پس‌زمینه اجرا می‌شود. بهینه‌سازی باتری می‌تواند این اتصال‌ها را قطع کند و باعث تأخیر یا از دست رفتن پیام‌ها شود.\n\nغیرفعال‌کردن بهینه‌سازی باتری، ارتباط همتابه‌همتای قابل اعتماد را تضمین می‌کند.</string>
     <string name="battery_optimization_disable_button">غیرفعال‌کردن بهینه‌سازی باتری</string>
-    <string name="battery_optimization_note">توجه: می‌توانید بعداً در تنظیمات اندروید &gt; برنامه‌ها &gt; زمزمه &gt; باتری این مورد را تغییر دهید.</string>
-    <string name="battery_optimization_not_supported_explanation">دستگاه شما به تنظیمات بهینه‌سازی باتری نیاز ندارد. زمزمه به‌صورت عادی اجرا می‌شود.</string>
-    <string name="battery_optimization_not_supported_message">دستگاه شما به تنظیمات بهینه‌سازی باتری نیاز ندارد. زمزمه به‌صورت عادی اجرا می‌شود.</string>
-    <string name="battery_optimization_success_message">زمزمه می‌تواند با اطمینان در پس‌زمینه اجرا شود</string>
+    <string name="battery_optimization_note">توجه: می‌توانید بعداً در تنظیمات اندروید &gt; برنامه‌ها &gt; همتا &gt; باتری این مورد را تغییر دهید.</string>
+    <string name="battery_optimization_not_supported_explanation">دستگاه شما به تنظیمات بهینه‌سازی باتری نیاز ندارد. همتا به‌صورت عادی اجرا می‌شود.</string>
+    <string name="battery_optimization_not_supported_message">دستگاه شما به تنظیمات بهینه‌سازی باتری نیاز ندارد. همتا به‌صورت عادی اجرا می‌شود.</string>
+    <string name="battery_optimization_success_message">همتا می‌تواند با اطمینان در پس‌زمینه اجرا شود</string>
     <string name="battery_optimization_benefits">• تحویل مطمئن پیام‌ها\n• حفظ اتصال مِش\n• رلهٔ پیام در پس‌زمینه\n• جلوگیری از قطع اتصال</string>
     <string name="battery_optimization_check_again">بررسی مجدد</string>
     <string name="battery_optimization_skip">فعلاً رد کردن</string>
@@ -46,7 +46,7 @@
     <string name="notification_summary_more">و %1$d مورد دیگر</string>
     <string name="notification_messages_from_people">%1$d پیام از %2$d نفر</string>
     <string name="notification_more_conversations">و %1$d گفت‌وگوی دیگر</string>
-    <string name="notification_active_peers_title">👥 کاربران زمزمه در نزدیکی!</string>
+    <string name="notification_active_peers_title">👥 کاربران همتا در نزدیکی!</string>
     <string name="notification_active_peers_one">۱ نفر در نزدیکی</string>
     <string name="notification_active_peers_many">%1$d نفر در نزدیکی</string>
     <string name="notification_new_messages">پیام‌های جدید</string>
@@ -57,8 +57,8 @@
     <string name="notification_new_activity_in">فعالیت جدید در %1$s</string>
     <string name="notification_messages_in">پیام‌ها در %1$s</string>
     <string name="notification_joined_conversation">%1$s به گفت‌وگو پیوست</string>
-    <string name="notification_geohash_summary_title_mentions">زمزمه – %1$d مورد ذکر</string>
-    <string name="notification_geohash_summary_title">زمزمه – گفت‌وگوی مکانی</string>
+    <string name="notification_geohash_summary_title_mentions">همتا – %1$d مورد ذکر</string>
+    <string name="notification_geohash_summary_title">همتا – گفت‌وگوی مکانی</string>
     <string name="notification_geohash_summary_text">%1$d پیام از %2$d موقعیت</string>
     <string name="notification_mesh_mention_title_singular">ذکر در گفت‌وگوی Bluetooth</string>
     <string name="notification_mesh_mention_title_plural">%1$d مورد ذکر در گفت‌وگوی Bluetooth</string>
@@ -253,24 +253,25 @@
     <!-- صفحه‌های آغازین -->
     <string name="location_services_required">خدمات مکان لازم است</string>
     <string name="privacy_first">حریم خصوصی در اولویت</string>
-    <string name="location_explanation">زمزمه موقعیت شما را پیگیری نمی‌کند.\n\nبرای اسکن بلوتوث و قابلیت گفت‌وگوی geohash، خدمات مکان لازم است.</string>
-    <string name="location_needs_for">زمزمه به خدمات مکان برای موارد زیر نیاز دارد:</string>
+    <string name="location_explanation">همتا موقعیت شما را پیگیری نمی‌کند.\n\nبرای اسکن بلوتوث و قابلیت گفت‌وگوی geohash، خدمات مکان لازم است.</string>
+    <string name="location_needs_for">همتا به خدمات مکان برای موارد زیر نیاز دارد:</string>
     <string name="location_needs_bullets">• اسکن دستگاه‌های بلوتوث\n• یافتن کاربران نزدیک در شبکهٔ مِش\n• قابلیت گفت‌وگوی geohash\n• بدون پیگیری یا جمع‌آوری موقعیت</string>
     <string name="open_location_settings">باز کردن تنظیمات مکان</string>
     <string name="check_again">بررسی دوباره</string>
     <string name="location_services_unavailable">خدمات مکان در دسترس نیست</string>
-    <string name="location_unavailable_explanation">خدمات مکان در این دستگاه در دسترس نیست. این غیرمعمول است زیرا خدمات مکان در دستگاه‌های اندرویدی استاندارد است.\n\nبرای عملکرد صحیح اسکن بلوتوث (الزام اندروید) زمزمه به خدمات مکان نیاز دارد. بدون آن، برنامه نمی‌تواند کاربران نزدیک را بیابد.</string>
+    <string name="location_unavailable_explanation">خدمات مکان در این دستگاه در دسترس نیست. این غیرمعمول است زیرا خدمات مکان در دستگاه‌های اندرویدی استاندارد است.\n\nبرای عملکرد صحیح اسکن بلوتوث (الزام اندروید) همتا به خدمات مکان نیاز دارد. بدون آن، برنامه نمی‌تواند کاربران نزدیک را بیابد.</string>
     <string name="checking_location_services">در حال بررسی خدمات مکان …</string>
     <string name="bluetooth_required">بلوتوث لازم است</string>
-    <string name="bluetooth_needs_for">زمزمه به بلوتوث برای موارد زیر نیاز دارد:</string>
+    <string name="bluetooth_needs_for">همتا به بلوتوث برای موارد زیر نیاز دارد:</string>
     <string name="bluetooth_needs_bullets">• یافتن کاربران نزدیک\n• ایجاد اتصال‌های شبکهٔ مِش\n• ارسال و دریافت پیام‌ها\n• کار بدون اینترنت یا سرور</string>
     <string name="enable_bluetooth">فعال‌کردن بلوتوث</string>
+    <string name="bluetooth_continue_without">ادامه بدون بلوتوث</string>
     <string name="bluetooth_not_supported">بلوتوث پشتیبانی نمی‌شود</string>
-    <string name="bluetooth_unsupported_explanation">این دستگاه از Bluetooth Low Energy (BLE) که برای کارکرد زمزمه لازم است پشتیبانی نمی‌کند.\n\nزمزمه برای ایجاد شبکهٔ مِش و ارتباط با دستگاه‌های نزدیک بدون اینترنت به BLE نیاز دارد.</string>
+    <string name="bluetooth_unsupported_explanation">این دستگاه از Bluetooth Low Energy (BLE) که برای کارکرد همتا لازم است پشتیبانی نمی‌کند.\n\nهمتا برای ایجاد شبکهٔ مِش و ارتباط با دستگاه‌های نزدیک بدون اینترنت به BLE نیاز دارد.</string>
     <string name="checking_bluetooth_status">در حال بررسی وضعیت بلوتوث …</string>
     <string name="battery_optimization_detected_title">بهینه‌سازی باتری شناسایی شد</string>
     <string name="battery_optimization_enabled_title">بهینه‌سازی باتری فعال است</string>
-    <string name="battery_optimization_explanation_short">برای حفظ اتصال مِش، زمزمه باید در پس‌زمینه اجرا شود. بهینه‌سازی باتری می‌تواند این اتصال‌ها را مختل کند.</string>
+    <string name="battery_optimization_explanation_short">برای حفظ اتصال مِش، همتا باید در پس‌زمینه اجرا شود. بهینه‌سازی باتری می‌تواند این اتصال‌ها را مختل کند.</string>
     <string name="benefits_of_disabling">مزایای غیرفعالسازی</string>
     <string name="battery_benefits_short">• تحویل مطمئن پیام‌ها\n• حفظ اتصال مِش\n• جلوگیری از قطع اتصال</string>
     <string name="disable_battery_optimization">غیرفعال‌کردن بهینه‌سازی باتری</string>
@@ -285,7 +286,7 @@
     <string name="privacy_bullets">• بدون پیگیری یا جمع‌آوری داده\n• گفت‌وگوی مِش بلوتوث کاملاً آفلاین است\n• گفت‌وگوی geohash از اینترنت استفاده می‌کند</string>
     <string name="permissions_header">مجوزها</string>
     <string name="grant_permissions">اعطای مجوزها</string>
-    <string name="location_tracking_warning">زمزمه موقعیت شما را پیگیری نمی‌کند</string>
+    <string name="location_tracking_warning">همتا موقعیت شما را پیگیری نمی‌کند</string>
     <string name="geohash_people_header">افراد</string>
     <string name="nobody_around">کسی در اطراف نیست …</string>
     <string name="you_suffix"> (شما)</string>
@@ -314,14 +315,14 @@
     <string name="pow_label_format">pow: %1$dbit</string>
 
     <!-- توضیحات مجوز -->
-    <string name="perm_nearby_devices_desc">برای یافتن کاربران زمزمه از طریق بلوتوث لازم است</string>
-    <string name="perm_nearby_devices_system">به زمزمه اجازه دهید با دستگاه‌های نزدیک متصل شود</string>
-    <string name="perm_location_desc">برای یافتن کاربران نزدیک زمزمه از طریق بلوتوث به‌وسیلهٔ اندروید لازم است</string>
-    <string name="perm_location_system">زمزمه برای اسکن دستگاه‌های نزدیک به این مورد نیاز دارد</string>
+    <string name="perm_nearby_devices_desc">برای یافتن کاربران همتا از طریق بلوتوث لازم است</string>
+    <string name="perm_nearby_devices_system">به همتا اجازه دهید با دستگاه‌های نزدیک متصل شود</string>
+    <string name="perm_location_desc">برای یافتن کاربران نزدیک همتا از طریق بلوتوث به‌وسیلهٔ اندروید لازم است</string>
+    <string name="perm_location_system">همتا برای اسکن دستگاه‌های نزدیک به این مورد نیاز دارد</string>
     <string name="perm_notifications_desc">هنگام دریافت پیام خصوصی اعلان دریافت کنید</string>
-    <string name="perm_notifications_system">به زمزمه اجازه دهید برای شما اعلان ارسال کند</string>
-    <string name="perm_battery_desc">بهینه‌سازی باتری را غیرفعال کنید تا اطمینان حاصل شود زمزمه به‌طور قابل اعتماد در پس‌زمینه اجرا شده و اتصال‌های شبکهٔ مِش را حفظ می‌کند</string>
-    <string name="perm_battery_system">به زمزمه اجازه دهید بدون محدودیت باتری اجرا شود</string>
+    <string name="perm_notifications_system">به همتا اجازه دهید برای شما اعلان ارسال کند</string>
+    <string name="perm_battery_desc">بهینه‌سازی باتری را غیرفعال کنید تا اطمینان حاصل شود همتا به‌طور قابل اعتماد در پس‌زمینه اجرا شده و اتصال‌های شبکهٔ مِش را حفظ می‌کند</string>
+    <string name="perm_battery_system">به همتا اجازه دهید بدون محدودیت باتری اجرا شود</string>
 
     <!-- گونه‌های مجوز -->
     <string name="perm_type_nearby_devices">دستگاه‌های نزدیک</string>
@@ -390,11 +391,11 @@
     <string name="verify_success_body">شما %1$s را تأیید کردید</string>
     <string name="verify_success_system_message">%1$s تأیید شد</string>
 
-    <string name="mesh_service_channel_name">سرویس Bluetooth زمزمه</string>
+    <string name="mesh_service_channel_name">سرویس Bluetooth همتا</string>
     <string name="mesh_service_channel_desc">سرویس بلوتوث مِش را در پس‌زمینه فعال نگه می‌دارد</string>
     <string name="cd_settings">تنظیمات</string>
     <string name="cd_location_notes">یادداشت‌های مکان</string>
-    <string name="notification_action_quit_bitchat">خروج از زمزمه</string>
+    <string name="notification_action_quit_bitchat">خروج از همتا</string>
     <string name="about_background_title">اجرا در پس‌زمینه</string>
     <string name="about_background_desc">برای حفظ اتصال مِش پس از بستن برنامه (سرویس پیش‌زمینه)</string>
     <string name="about_p2p_subtitle">اتصال مستقیم همتابه‌همتا</string>
@@ -425,9 +426,9 @@
 
     <string name="background_location_required_title">موقعیت پس‌زمینه توصیه می‌شود</string>
     <string name="background_location_required_subtitle">اختیاری، قابلیت اطمینان مِش را بهبود می‌دهد</string>
-    <string name="background_location_explanation">اندروید موقعیت پس‌زمینه را توصیه می‌کند تا زمزمه بتواند هنگامی که برنامه باز نیست دستگاه‌های نزدیک را اسکن کند. این کار باعث می‌شود مِش پس از راه‌اندازی مجدد فعال بماند.</string>
+    <string name="background_location_explanation">اندروید موقعیت پس‌زمینه را توصیه می‌کند تا همتا بتواند هنگامی که برنامه باز نیست دستگاه‌های نزدیک را اسکن کند. این کار باعث می‌شود مِش پس از راه‌اندازی مجدد فعال بماند.</string>
     <string name="background_location_settings_tip">وقتی تنظیمات باز می‌شود، «همیشه مجاز» را انتخاب کنید.</string>
-    <string name="background_location_needs_for">زمزمه از موقعیت پس‌زمینه برای موارد زیر استفاده می‌کند:</string>
+    <string name="background_location_needs_for">همتا از موقعیت پس‌زمینه برای موارد زیر استفاده می‌کند:</string>
     <string name="background_location_needs_bullets">- اسکن دستگاه‌های نزدیک هنگام بسته بودن برنامه\n- اتصال مجدد پس از راه‌اندازی\n- حفظ اجرای مِش در پس‌زمینه</string>
     <string name="background_location_privacy_note">ما موقعیت شما را هرگز جمع‌آوری یا ذخیره نمی‌کنیم. حریم خصوصی شما در امان است.</string>
     <string name="grant_background_location">اجازهٔ موقعیت پس‌زمینه</string>
@@ -586,7 +587,7 @@
     <!-- تنظیمات P2P -->
     <string name="p2p_settings_header">تنظیمات</string>
     <string name="p2p_enable">فعال‌سازی P2P</string>
-    <string name="p2p_enable_desc">اتصال مستقیم با سایر همتایان زمزمه</string>
+    <string name="p2p_enable_desc">اتصال مستقیم با سایر همتایان همتا</string>
     <string name="p2p_use_default_nodes">استفاده از گره‌های پیش‌فرض</string>
     <string name="p2p_default_nodes_desc">اتصال به گره‌های عمومی IPFS</string>
     <string name="p2p_custom_nodes_header">گره‌های بوت‌استرپ سفارشی</string>
@@ -644,11 +645,11 @@
     <string name="perm_required_label">ضروری</string>
     <string name="perm_recommended_label">توصیه‌شده</string>
     <string name="perm_info_dialog_ok">تأیید</string>
-    <string name="perm_benefit_nearby_devices">مجوزهای بلوتوث به زمزمه اجازه می‌دهند از طریق شبکهٔ مِش کاربران نزدیک را کشف و ارتباط برقرار کند. این امکان پیام‌رسانی کاملاً آفلاین و همتابه‌همتا بدون اتصال اینترنت را فراهم می‌کند.</string>
-    <string name="perm_benefit_location">اندروید برای اسکن دستگاه‌های بلوتوث نزدیک به مجوز مکان نیاز دارد. زمزمه موقعیت شما را ردیابی یا ذخیره نمی‌کند.</string>
-    <string name="perm_benefit_background_location">موقعیت پس‌زمینه به زمزمه اجازه می‌دهد حتی هنگامی که برنامه در پس‌زمینه است، کاربران نزدیک را بیابد. بدون آن، شبکهٔ مِش فقط هنگام باز بودن برنامه کار می‌کند.</string>
+    <string name="perm_benefit_nearby_devices">مجوزهای بلوتوث به همتا اجازه می‌دهند از طریق شبکهٔ مِش کاربران نزدیک را کشف و ارتباط برقرار کند. این امکان پیام‌رسانی کاملاً آفلاین و همتابه‌همتا بدون اتصال اینترنت را فراهم می‌کند.</string>
+    <string name="perm_benefit_location">اندروید برای اسکن دستگاه‌های بلوتوث نزدیک به مجوز مکان نیاز دارد. همتا موقعیت شما را ردیابی یا ذخیره نمی‌کند.</string>
+    <string name="perm_benefit_background_location">موقعیت پس‌زمینه به همتا اجازه می‌دهد حتی هنگامی که برنامه در پس‌زمینه است، کاربران نزدیک را بیابد. بدون آن، شبکهٔ مِش فقط هنگام باز بودن برنامه کار می‌کند.</string>
     <string name="perm_benefit_notifications">اعلان‌ها به شما اطلاع می‌دهند وقتی پیام خصوصی دریافت می‌کنید یا فعالیت جدیدی در کانال‌هایتان رخ می‌دهد، حتی هنگامی که برنامه در پس‌زمینه است.</string>
-    <string name="perm_benefit_battery_optimization">غیرفعال‌کردن بهینه‌سازی باتری تضمین می‌کند زمزمه به‌طور قابل اعتماد در پس‌زمینه اجرا شود و اتصال‌های مِش را حفظ کند. بدون آن، اندروید ممکن است برنامه را برای صرفه‌جویی باتری متوقف کند.</string>
+    <string name="perm_benefit_battery_optimization">غیرفعال‌کردن بهینه‌سازی باتری تضمین می‌کند همتا به‌طور قابل اعتماد در پس‌زمینه اجرا شود و اتصال‌های مِش را حفظ کند. بدون آن، اندروید ممکن است برنامه را برای صرفه‌جویی باتری متوقف کند.</string>
 
     <!-- FAB menu items -->
     <string name="fab_scan_qr">اسکن QR</string>
@@ -726,6 +727,7 @@
     <!-- صفحه اصلی / راه‌اندازی -->
     <string name="home_locating">در حال مکان‌یابی…</string>
     <string name="home_unknown_user">کاربر</string>
+    <string name="msg_sender_you">شما</string>
     <string name="onboarding_permissions_revoked_error">برخی دسترسی‌ها لغو شده‌اند. برای ادامه همهٔ دسترسی‌ها را فعال کنید.</string>
     <string name="onboarding_initialization_failed_error">راه‌اندازی برنامه ناموفق بود: %1$s</string>
 

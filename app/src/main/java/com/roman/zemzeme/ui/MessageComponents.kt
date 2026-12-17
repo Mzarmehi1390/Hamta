@@ -584,7 +584,7 @@ private fun RenderFileMessage(
     val (overrideProgress, _) = when (val st = message.deliveryStatus) {
         is com.roman.zemzeme.model.DeliveryStatus.PartiallyDelivered -> {
             if (st.total > 0 && st.reached < st.total) {
-                (st.reached.toFloat() / st.total.toFloat()) to Color(0xFF1E88E5)
+                (st.reached.toFloat() / st.total.toFloat()) to MaterialTheme.colorScheme.primary
             } else null to null
         }
         else -> null to null
@@ -705,7 +705,7 @@ private fun RenderFileMessage(
         val (overrideProgress, _) = when (val st = message.deliveryStatus) {
             is com.roman.zemzeme.model.DeliveryStatus.PartiallyDelivered -> {
                 if (st.total > 0 && st.reached < st.total) {
-                    (st.reached.toFloat() / st.total.toFloat()) to Color(0xFF1E88E5) // blue while sending
+                    (st.reached.toFloat() / st.total.toFloat()) to MaterialTheme.colorScheme.primary
                 } else null to null
             }
             else -> null to null
@@ -950,7 +950,7 @@ fun DeliveryStatusIcon(status: DeliveryStatus) {
             Text(
                 text = stringResource(R.string.status_delivered),
                 fontSize = 10.sp,
-                color = Color(0xFF007AFF), // Blue
+                color = colorScheme.primary,
                 fontWeight = FontWeight.Bold
             )
         }
@@ -958,7 +958,7 @@ fun DeliveryStatusIcon(status: DeliveryStatus) {
             Text(
                 text = stringResource(R.string.status_failed),
                 fontSize = 10.sp,
-                color = Color.Red.copy(alpha = 0.8f)
+                color = MaterialTheme.colorScheme.error.copy(alpha = 0.8f)
             )
         }
         is DeliveryStatus.PartiallyDelivered -> {

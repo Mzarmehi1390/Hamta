@@ -1,27 +1,27 @@
 package com.roman.zemzeme.onboarding
 
-import androidx.compose.animation.core.*
-import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontFamily
-import com.roman.zemzeme.ui.theme.NunitoFontFamily
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.sp
 import com.roman.zemzeme.R
-import com.roman.zemzeme.ui.theme.FaIcon
 import com.roman.zemzeme.ui.theme.FaIcons
+import com.roman.zemzeme.ui.theme.NunitoFontFamily
+import com.roman.zemzeme.ui.theme.extendedColors
 
 /**
- * Screen shown when checking Bluetooth status or requesting Bluetooth enable
+ * Screen shown when checking Bluetooth status or requesting Bluetooth enable.
  */
 @Composable
 fun BluetoothCheckScreen(
@@ -34,30 +34,20 @@ fun BluetoothCheckScreen(
 ) {
     val colorScheme = MaterialTheme.colorScheme
 
-    Box(
-        modifier = modifier.padding(32.dp),
-        contentAlignment = Alignment.Center
+    OnboardingPage(
+        modifier = modifier,
+        title = stringResource(R.string.app_name),
+        subtitle = stringResource(R.string.bluetooth_required),
+        icon = FaIcons.Bluetooth
     ) {
         when (status) {
-            BluetoothStatus.DISABLED -> {
-                BluetoothDisabledContent(
-                    onEnableBluetooth = onEnableBluetooth,
-                    onRetry = onRetry,
-                    onSkip = onSkip,
-                    colorScheme = colorScheme,
-                    isLoading = isLoading
-                )
-            }
-            BluetoothStatus.NOT_SUPPORTED -> {
-                BluetoothNotSupportedContent(
-                    colorScheme = colorScheme
-                )
-            }
-            BluetoothStatus.ENABLED -> {
-                BluetoothCheckingContent(
-                    colorScheme = colorScheme
-                )
-            }
+            BluetoothStatus.DISABLED -> BluetoothDisabledContent(
+                onEnableBluetooth = onEnableBluetooth,
+                onSkip = onSkip,
+                isLoading = isLoading
+            )
+            BluetoothStatus.NOT_SUPPORTED -> BluetoothNotSupportedContent()
+            BluetoothStatus.ENABLED -> BluetoothCheckingContent()
         }
     }
 }
@@ -65,229 +55,101 @@ fun BluetoothCheckScreen(
 @Composable
 private fun BluetoothDisabledContent(
     onEnableBluetooth: () -> Unit,
-    onRetry: () -> Unit,
     onSkip: (() -> Unit)?,
-    colorScheme: ColorScheme,
     isLoading: Boolean
 ) {
+    val colorScheme = MaterialTheme.colorScheme
+    val extended = MaterialTheme.extendedColors
+
     Column(
-        verticalArrangement = Arrangement.spacedBy(24.dp),
+        modifier = Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // Bluetooth icon in app's green color
-        FaIcon(
-            glyph = FaIcons.Bluetooth,
-            contentDescription = stringResource(R.string.cd_bluetooth),
-            size = 56.dp,
-            tint = MaterialTheme.colorScheme.primary
-        )
-
-        Text(
-            text = stringResource(R.string.bluetooth_required),
-            style = MaterialTheme.typography.headlineSmall.copy(
-                fontFamily = NunitoFontFamily,
-                fontWeight = FontWeight.Bold,
-                color = colorScheme.primary
-            ),
-            textAlign = TextAlign.Center
-        )
-
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(
-                containerColor = colorScheme.surfaceVariant.copy(alpha = 0.3f)
-            ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-        ) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                    Text(
-                        text = stringResource(R.string.bluetooth_needs_for),
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        fontWeight = FontWeight.Medium,
-                        color = colorScheme.onSurface
-                    ),
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                
-                    Text(
-                        text = stringResource(R.string.bluetooth_needs_bullets),
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        fontFamily = NunitoFontFamily,
-                        color = colorScheme.onSurface.copy(alpha = 0.8f)
-                    )
-                )
-            }
+        OnboardingCard {
+            Text(
+                text = stringResource(R.string.bluetooth_needs_for),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = colorScheme.onSurface
+            )
+            Text(
+                text = stringResource(R.string.bluetooth_needs_bullets),
+                style = MaterialTheme.typography.bodySmall,
+                lineHeight = 18.sp,
+                color = extended.textSecondary
+            )
         }
 
         if (isLoading) {
-            BluetoothLoadingIndicator()
+            OnboardingLoader()
         } else {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Button(
-                    onClick = onEnableBluetooth,
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFF00C851) // App's main green color
-                    )
-                ) {
-                        Text(
-                            text = stringResource(R.string.enable_bluetooth),
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            fontFamily = NunitoFontFamily,
-                            fontWeight = FontWeight.Bold
-                        ),
-                        modifier = Modifier.padding(vertical = 4.dp)
-                    )
-                }
-                
-                // Skip button for emulator testing
-                if (onSkip != null) {
-                    OutlinedButton(
-                        onClick = onSkip,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(
-                            text = "Continue Without Bluetooth",
-                            style = MaterialTheme.typography.bodyMedium.copy(
-                                fontFamily = NunitoFontFamily
-                            ),
-                            modifier = Modifier.padding(vertical = 4.dp)
-                        )
-                    }
-                }
-
-                //Since we are automatically checking bluetooth state -- commented
-
-//                OutlinedButton(
-//                    onClick = onRetry,
-//                    modifier = Modifier.fillMaxWidth()
-//                ) {
-//                    Text(
-//                        text = "Check Again",
-//                        style = MaterialTheme.typography.bodyMedium.copy(
-//                            fontFamily = NunitoFontFamily
-//                        ),
-//                        modifier = Modifier.padding(vertical = 4.dp)
-//                    )
-//                }
+            OnboardingPrimaryButton(
+                text = stringResource(R.string.enable_bluetooth),
+                icon = FaIcons.Bluetooth,
+                onClick = onEnableBluetooth
+            )
+            if (onSkip != null) {
+                OnboardingSecondaryButton(
+                    text = stringResource(R.string.bluetooth_continue_without),
+                    onClick = onSkip
+                )
             }
         }
     }
 }
 
 @Composable
-private fun BluetoothNotSupportedContent(
-    colorScheme: ColorScheme
-) {
+private fun BluetoothNotSupportedContent() {
+    val colorScheme = MaterialTheme.colorScheme
+    val extended = MaterialTheme.extendedColors
+
     Column(
-        verticalArrangement = Arrangement.spacedBy(24.dp),
+        modifier = Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // Error icon
-        Card(
-            colors = CardDefaults.cardColors(
-                containerColor = Color(0xFFFFEBEE)
-            ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
-        ) {
-            Text(
-                text = stringResource(R.string.warning_emoji),
-                style = MaterialTheme.typography.headlineLarge,
-                modifier = Modifier.padding(16.dp)
-            )
-        }
-
+        OnboardingBadge(
+            glyph = FaIcons.CircleExclamation,
+            tint = colorScheme.error,
+            containerColor = colorScheme.errorContainer,
+            size = 60.dp,
+            contentDescription = stringResource(R.string.cd_error)
+        )
         Text(
             text = stringResource(R.string.bluetooth_not_supported),
-            style = MaterialTheme.typography.headlineSmall.copy(
-                fontFamily = NunitoFontFamily,
-                fontWeight = FontWeight.Bold,
-                color = colorScheme.error
-            ),
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold,
+            color = colorScheme.onBackground,
             textAlign = TextAlign.Center
         )
-
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(
-                containerColor = colorScheme.errorContainer.copy(alpha = 0.1f)
-            ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-        ) {
+        OnboardingCard {
             Text(
                 text = stringResource(R.string.bluetooth_unsupported_explanation),
-                style = MaterialTheme.typography.bodyMedium.copy(
-                    fontFamily = NunitoFontFamily,
-                    color = colorScheme.onSurface
-                ),
-                modifier = Modifier.padding(16.dp),
-                textAlign = TextAlign.Center
+                style = MaterialTheme.typography.bodyMedium,
+                color = extended.textSecondary,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
             )
         }
     }
 }
 
 @Composable
-private fun BluetoothCheckingContent(
-    colorScheme: ColorScheme
-) {
+private fun BluetoothCheckingContent() {
+    val extended = MaterialTheme.extendedColors
+
     Column(
-        verticalArrangement = Arrangement.spacedBy(32.dp),
+        modifier = Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.spacedBy(18.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(
-            text = stringResource(R.string.app_name),
-            style = MaterialTheme.typography.headlineLarge.copy(
-                fontFamily = NunitoFontFamily,
-                fontWeight = FontWeight.Bold,
-                color = colorScheme.primary
-            ),
-            textAlign = TextAlign.Center
-        )
-
-        BluetoothLoadingIndicator()
-
+        OnboardingLoader()
         Text(
             text = stringResource(R.string.checking_bluetooth_status),
-            style = MaterialTheme.typography.bodyLarge.copy(
-                fontFamily = NunitoFontFamily,
-                color = colorScheme.onSurface.copy(alpha = 0.7f)
-            )
-        )
-    }
-}
-
-@Composable
-private fun BluetoothLoadingIndicator() {
-    // Animated rotation for the loading indicator
-    val infiniteTransition = rememberInfiniteTransition(label = "bluetooth_loading")
-    val rotationAngle by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 2000, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "rotation"
-    )
-
-    Box(
-        modifier = Modifier.size(60.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        CircularProgressIndicator(
-            modifier = Modifier
-                .fillMaxSize()
-                .rotate(rotationAngle),
-            color = Color(0xFF2196F3), // Bluetooth blue
-            strokeWidth = 3.dp
+            style = MaterialTheme.typography.bodyLarge,
+            color = extended.textSecondary,
+            textAlign = TextAlign.Center
         )
     }
 }

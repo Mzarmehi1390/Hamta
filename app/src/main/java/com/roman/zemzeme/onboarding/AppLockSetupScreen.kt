@@ -8,21 +8,18 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Fingerprint
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Security
-import androidx.compose.material3.*
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
-import com.roman.zemzeme.ui.theme.NunitoFontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -31,6 +28,11 @@ import androidx.fragment.app.FragmentActivity
 import com.roman.zemzeme.R
 import com.roman.zemzeme.ui.theme.FaIcon
 import com.roman.zemzeme.ui.theme.FaIcons
+import com.roman.zemzeme.ui.theme.NunitoFontFamily
+import com.roman.zemzeme.ui.theme.ZemzemeElevation
+import com.roman.zemzeme.ui.theme.ZemzemeShapes
+import com.roman.zemzeme.ui.theme.claySurface
+import com.roman.zemzeme.ui.theme.extendedColors
 import com.roman.zemzeme.security.AppLockPreferenceManager
 
 private enum class SetupSubStep { INTRO, SET_PIN, CONFIRM_PIN }
@@ -43,6 +45,7 @@ fun AppLockSetupScreen(
     val context = LocalContext.current
     val activity = LocalContext.current as? FragmentActivity
     val colorScheme = MaterialTheme.colorScheme
+    val extended = MaterialTheme.extendedColors
 
     val biometricManager = remember { BiometricManager.from(context) }
     val canUseBiometric = remember {
@@ -85,7 +88,9 @@ fun AppLockSetupScreen(
     }
 
     Box(
-        modifier = modifier.padding(24.dp),
+        modifier = modifier
+            .windowInsetsPadding(WindowInsets.systemBars)
+            .padding(24.dp),
         contentAlignment = Alignment.Center
     ) {
         when (subStep) {
@@ -108,56 +113,50 @@ fun AppLockSetupScreen(
                                 style = MaterialTheme.typography.headlineLarge.copy(
                                     fontFamily = NunitoFontFamily,
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 32.sp
+                                    fontSize = 24.sp
                                 ),
                                 color = colorScheme.onBackground
                             )
                             Text(
                                 text = stringResource(R.string.app_lock_protect_title),
-                                fontSize = 14.sp,
+                                fontSize = 12.sp,
                                 fontFamily = NunitoFontFamily,
-                                color = colorScheme.onBackground.copy(alpha = 0.7f)
+                                color = extended.textSecondary
                             )
                         }
 
                         // Lock icon
-                        FaIcon(
+                        OnboardingBadge(
                             glyph = FaIcons.Lock,
-                            contentDescription = null,
                             tint = colorScheme.primary,
-                            size = 56.dp,
+                            size = 60.dp,
                             modifier = Modifier.align(Alignment.CenterHorizontally)
                         )
 
                         // Biometric card (only if available)
                         if (canUseBiometric) {
-                            Surface(
-                                modifier = Modifier.fillMaxWidth(),
-                                color = colorScheme.surfaceVariant.copy(alpha = 0.25f),
-                                shape = RoundedCornerShape(12.dp)
-                            ) {
+                            OnboardingCard {
                                 Row(
-                                    modifier = Modifier.padding(16.dp),
                                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                                     verticalAlignment = Alignment.Top
                                 ) {
-                                    Icon(
-                                        Icons.Filled.Fingerprint,
+                                    FaIcon(
+                                        glyph = FaIcons.Fingerprint,
                                         contentDescription = null,
                                         tint = colorScheme.primary,
-                                        modifier = Modifier.size(20.dp).padding(top = 2.dp)
+                                        size = 18.dp
                                     )
                                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                         Text(
                                             text = stringResource(R.string.app_lock_biometric_title),
                                             style = MaterialTheme.typography.titleSmall,
-                                            fontWeight = FontWeight.Medium,
-                                            color = colorScheme.onBackground
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = colorScheme.onSurface
                                         )
                                         Text(
                                             text = stringResource(R.string.app_lock_biometric_subtitle),
                                             style = MaterialTheme.typography.bodySmall,
-                                            color = colorScheme.onBackground.copy(alpha = 0.7f)
+                                            color = extended.textSecondary
                                         )
                                     }
                                 }
@@ -165,33 +164,28 @@ fun AppLockSetupScreen(
                         }
 
                         // PIN card
-                        Surface(
-                            modifier = Modifier.fillMaxWidth(),
-                            color = colorScheme.surfaceVariant.copy(alpha = 0.25f),
-                            shape = RoundedCornerShape(12.dp)
-                        ) {
+                        OnboardingCard {
                             Row(
-                                modifier = Modifier.padding(16.dp),
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                                 verticalAlignment = Alignment.Top
                             ) {
-                                Icon(
-                                    Icons.Filled.Security,
+                                FaIcon(
+                                    glyph = FaIcons.Shield,
                                     contentDescription = null,
                                     tint = colorScheme.primary,
-                                    modifier = Modifier.size(20.dp).padding(top = 2.dp)
+                                    size = 18.dp
                                 )
                                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                     Text(
                                         text = stringResource(R.string.app_lock_set_pin),
                                         style = MaterialTheme.typography.titleSmall,
-                                        fontWeight = FontWeight.Medium,
-                                        color = colorScheme.onBackground
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = colorScheme.onSurface
                                     )
                                     Text(
                                         text = stringResource(R.string.app_lock_protect_desc),
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = colorScheme.onBackground.copy(alpha = 0.7f)
+                                        color = extended.textSecondary
                                     )
                                 }
                             }
@@ -199,46 +193,26 @@ fun AppLockSetupScreen(
                     }
 
                     // Fixed bottom buttons
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Button(
+                    Column(
+                        modifier = Modifier.padding(bottom = 14.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        OnboardingPrimaryButton(
+                            text = stringResource(R.string.app_lock_enable),
+                            icon = FaIcons.Lock,
                             onClick = {
                                 if (canUseBiometric && activity != null) {
                                     launchBiometric()
                                 } else {
                                     subStep = SetupSubStep.SET_PIN
                                 }
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = colorScheme.primary
-                            )
-                        ) {
-                            Icon(
-                                Icons.Filled.Lock,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            Text(
-                                text = stringResource(R.string.app_lock_enable),
-                                style = MaterialTheme.typography.bodyMedium.copy(
-                                    fontFamily = NunitoFontFamily,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            )
-                        }
-                        TextButton(
+                            }
+                        )
+                        OnboardingSecondaryButton(
+                            text = stringResource(R.string.app_lock_not_now),
                             onClick = onComplete,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text(
-                                text = stringResource(R.string.app_lock_not_now),
-                                style = MaterialTheme.typography.bodyMedium.copy(
-                                    fontFamily = NunitoFontFamily
-                                ),
-                                color = colorScheme.onBackground.copy(alpha = 0.5f)
-                            )
-                        }
+                            color = extended.textSecondary
+                        )
                     }
                 }
             }
@@ -261,7 +235,7 @@ fun AppLockSetupScreen(
                             style = MaterialTheme.typography.headlineLarge.copy(
                                 fontFamily = NunitoFontFamily,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 32.sp
+                                fontSize = 24.sp
                             ),
                             color = colorScheme.onBackground
                         )
@@ -270,9 +244,9 @@ fun AppLockSetupScreen(
                                 stringResource(R.string.app_lock_confirm_pin)
                             else
                                 stringResource(R.string.app_lock_set_pin),
-                            fontSize = 14.sp,
+                            fontSize = 12.sp,
                             fontFamily = NunitoFontFamily,
-                            color = colorScheme.onBackground.copy(alpha = 0.7f)
+                            color = extended.textSecondary
                         )
                     }
 
@@ -308,7 +282,7 @@ fun AppLockSetupScreen(
                         if (pinError != null) {
                             Text(
                                 text = pinError!!,
-                                color = Color(0xFFFF3B30),
+                                color = colorScheme.error,
                                 style = MaterialTheme.typography.bodySmall
                             )
                         }
@@ -415,7 +389,11 @@ private fun SetupNumpad(
                             .then(
                                 if (key.isNotEmpty())
                                     Modifier
-                                        .background(colorScheme.surface, RoundedCornerShape(12.dp))
+                                        .claySurface(
+                                            shape = RoundedCornerShape(ZemzemeShapes.InputRadius),
+                                            color = colorScheme.surface,
+                                            elevation = ZemzemeElevation.Low
+                                        )
                                         .clickable {
                                             if (key == "⌫") onBackspace() else onDigit(key)
                                         }

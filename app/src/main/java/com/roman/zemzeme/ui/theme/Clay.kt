@@ -60,10 +60,10 @@ fun Modifier.claySurface(
     val extended = MaterialTheme.extendedColors
     val isDark = isAppInDarkTheme()
 
-    val light = if (isDark) Color(0xFF33424C) else extended.clayHighlight
-    val dark = if (isDark) Color(0xFF04080B) else extended.clayShadow
-    val lightAlpha = if (isDark) 0.55f else 0.95f
-    val darkAlpha = if (isDark) 0.65f else 0.5f
+    val light = extended.clayHighlight
+    val dark = extended.clayShadow
+    val lightAlpha = if (isDark) 0.30f else 0.95f
+    val darkAlpha = if (isDark) 0.55f else 0.45f
 
     val depth = if (pressed) (elevation.value * 0.4f).dp else elevation
 
@@ -95,10 +95,10 @@ fun Modifier.clayInset(
         shape = shape,
         color = color,
         depth = depth,
-        lightColor = if (isDark) Color(0xFF33424C) else extended.clayHighlight,
-        lightAlpha = if (isDark) 0.5f else 0.85f,
-        darkColor = if (isDark) Color(0xFF04080B) else extended.clayShadow,
-        darkAlpha = if (isDark) 0.6f else 0.45f,
+        lightColor = extended.clayHighlight,
+        lightAlpha = if (isDark) 0.28f else 0.85f,
+        darkColor = extended.clayShadow,
+        darkAlpha = if (isDark) 0.55f else 0.40f,
         inset = true
     )
 }

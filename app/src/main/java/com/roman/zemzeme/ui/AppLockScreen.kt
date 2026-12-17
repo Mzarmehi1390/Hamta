@@ -14,11 +14,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Backspace
-import androidx.compose.material.icons.filled.Fingerprint
-import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -202,7 +199,8 @@ fun AppLockScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(colorScheme.background),
+            .background(colorScheme.background)
+            .windowInsetsPadding(WindowInsets.systemBars),
         contentAlignment = Alignment.Center
     ) {
         Column(
@@ -246,7 +244,7 @@ fun AppLockScreen(
                     Text(
                         text = stringResource(R.string.app_lock_cooldown, remainingCooldown),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = Color(0xFFFF3B30)
+                        color = colorScheme.error
                     )
                 }
 
@@ -261,7 +259,7 @@ fun AppLockScreen(
                             val filled = i < enteredPin.length
                             val dotColor by animateColorAsState(
                                 targetValue = when {
-                                    showPinError -> Color(0xFFFF3B30)
+                                    showPinError -> colorScheme.error
                                     filled -> colorScheme.primary
                                     else -> colorScheme.onBackground.copy(alpha = 0.25f)
                                 },
@@ -298,7 +296,7 @@ fun AppLockScreen(
                             else
                                 stringResource(R.string.app_lock_wrong_pin),
                             style = MaterialTheme.typography.bodySmall,
-                            color = Color(0xFFFF3B30)
+                            color = colorScheme.error
                         )
                     } else {
                         Text(

@@ -14,12 +14,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Alignment
 import android.content.Intent
 import android.provider.Settings
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDownward
-import androidx.compose.material.icons.filled.BluetoothDisabled
-import androidx.compose.material.icons.filled.WifiOff
-import androidx.compose.material.icons.filled.CloudOff
-import androidx.compose.material.icons.filled.AirplanemodeActive
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.IconButton

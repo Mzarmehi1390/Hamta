@@ -371,6 +371,7 @@
   <string name="bluetooth_needs_for">Hamta needs Bluetooth to:</string>
   <string name="bluetooth_needs_bullets">• Discover nearby users\n• Create mesh network connections\n• Send and receive messages\n• Work without internet or servers</string>
   <string name="enable_bluetooth">Enable Bluetooth</string>
+  <string name="bluetooth_continue_without">Continue without Bluetooth</string>
   <string name="bluetooth_not_supported">Bluetooth Not Supported</string>
   <string name="bluetooth_unsupported_explanation">This device doesn\'t support Bluetooth Low Energy (BLE), which is required for Hamta to function.\n\nbHamta needs BLE to create mesh networks and communicate with nearby devices without internet.</string>
   <string name="checking_bluetooth_status">Checking Bluetooth status...</string>
@@ -833,6 +834,7 @@
     <!-- Home / onboarding -->
     <string name="home_locating">Locating…</string>
     <string name="home_unknown_user">User</string>
+    <string name="msg_sender_you">You</string>
     <string name="onboarding_permissions_revoked_error">Some permissions were revoked. Please grant all permissions to continue.</string>
     <string name="onboarding_initialization_failed_error">Failed to initialize the app: %1$s</string>
 

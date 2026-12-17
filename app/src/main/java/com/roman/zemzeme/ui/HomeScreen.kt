@@ -272,24 +272,46 @@ fun HomeScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        // Left: title + nickname subtitle (matching LocationChannelsButton layout)
-                        Column(
-                            modifier = Modifier.padding(start = 16.dp, end = 8.dp, top = 2.dp, bottom = 2.dp)
+                        // Left: app badge + title + nickname subtitle (same header
+                        // language as the onboarding pages)
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.padding(start = 12.dp, end = 8.dp)
                         ) {
-                            Text(
-                                stringResource(R.string.app_name),
-                                fontSize = 22.sp,
-                                fontFamily = NunitoFontFamily,
-                                fontWeight = FontWeight.Bold,
-                                color = colorScheme.onSurface
-                            )
-                            Text(
-                                "@${nickname.ifEmpty { myPeerID.take(8) }}",
-                                fontSize = 12.sp,
-                                color = colorScheme.onSurface.copy(alpha = 0.5f),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .claySurface(
+                                        shape = RoundedCornerShape(ZemzemeShapes.IconButtonRadius),
+                                        color = colorScheme.primary,
+                                        elevation = ZemzemeElevation.Low
+                                    ),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                FaIcon(
+                                    glyph = FaIcons.TowerBroadcast,
+                                    contentDescription = null,
+                                    tint = colorScheme.onPrimary,
+                                    size = 17.dp
+                                )
+                            }
+                            Column {
+                                Text(
+                                    stringResource(R.string.app_name),
+                                    fontSize = 22.sp,
+                                    fontFamily = NunitoFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    color = colorScheme.onSurface
+                                )
+                                Text(
+                                    "@${nickname.ifEmpty { myPeerID.take(8) }}",
+                                    fontSize = 12.sp,
+                                    color = colorScheme.onSurface.copy(alpha = 0.5f),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                         }
 
                         // Right: refresh + settings
@@ -405,6 +427,7 @@ fun HomeScreen(
 
             item(key = "mesh") {
                 val meshPeerCount = connectedPeers.size
+                val meshTitle = stringResource(R.string.mesh_intro_title)
                 val meshConnectionData = ConnectionDisplayData.ChannelConnection(
                     stage = when {
                         meshPeerCount > 0 -> ConnectionDisplayData.ChannelStage.CONNECTED
@@ -414,7 +437,7 @@ fun HomeScreen(
                     peerCount = meshPeerCount
                 )
                 GroupRow(
-                    name = "Bluetooth",
+                    name = meshTitle,
                     lastMessage = messages.lastOrNull(),
                     avatarColor = extended.electricCyan,
                     icon = FaIcons.Sitemap,
@@ -429,7 +452,7 @@ fun HomeScreen(
                             chatViewModel.navigateToMesh(); onGroupSelected()
                         }
                     },
-                    onLongPress = { actionTarget = ActionTarget("mesh", "mesh", "Bluetooth") }
+                    onLongPress = { actionTarget = ActionTarget("mesh", "mesh", meshTitle) }
                 )
             }
 
@@ -904,12 +927,14 @@ private fun GroupRow(
                 if (lastMessage != null) {
                     val isMe = (myPeerID.isNotEmpty() && lastMessage.senderPeerID == myPeerID) ||
                         (myNickname.isNotEmpty() && lastMessage.sender == myNickname)
-                    val prefix = if (isMe) "You" else {
+                    val youLabel = stringResource(R.string.msg_sender_you)
+                    val unknownUser = stringResource(R.string.home_unknown_user)
+                    val prefix = if (isMe) youLabel else {
                         val sender = lastMessage.sender
                         if (sender.startsWith("p2p:")) {
                             lastMessage.senderPeerID?.let { pid ->
                                 com.roman.zemzeme.p2p.P2PAliasRegistry.getDisplayName(pid)
-                            } ?: "User"
+                            } ?: unknownUser
                         } else sender
                     }
                     Row(

@@ -55,9 +55,9 @@ fun formatMessageAsAnnotatedString(
                  message.sender.startsWith("$currentUserNickname#")
     
     if (message.sender != "system") {
-        // Get base color for this peer (iOS-style color assignment)
+        // Get base color for this peer
         val baseColor = if (isSelf) {
-            Color(0xFFFF9500) // Orange for self (iOS orange)
+            colorScheme.primary // Telegram accent for own messages
         } else {
             getPeerColor(message, isDark)
         }
@@ -175,7 +175,7 @@ fun formatMessageHeaderAnnotatedString(
             message.sender.startsWith("$currentUserNickname#")
 
     if (message.sender != "system") {
-        val baseColor = if (isSelf) Color(0xFFFF9500) else getPeerColor(message, isDark)
+        val baseColor = if (isSelf) colorScheme.primary else getPeerColor(message, isDark)
         val (baseName, suffix) = splitSuffix(message.sender)
 
         // "<@"
@@ -448,11 +448,11 @@ private fun appendModernFormattedContent(
                 val mentionWithoutAt = matchText.removePrefix("@")
                 val (mBase, mSuffix) = splitSuffix(mentionWithoutAt)
                 val isMentionToMe = mBase == currentUserNickname
-                val mentionColor = if (isMentionToMe) Color(0xFFFF9500) else Color(0xFF007AFF)
+                val mentionColor = colorScheme.primary
 
                 builder.pushStyle(SpanStyle(
                     color = mentionColor,
-                    fontWeight = FontWeight.SemiBold
+                    fontWeight = if (isMentionToMe) FontWeight.Bold else FontWeight.SemiBold
                 ))
                 builder.append("@")
                 builder.append(truncateNickname(mBase))
@@ -465,7 +465,7 @@ private fun appendModernFormattedContent(
             }
             "geohash" -> {
                 builder.pushStyle(SpanStyle(
-                    color = Color(0xFF007AFF),
+                    color = colorScheme.primary,
                     fontWeight = FontWeight.SemiBold,
                     textDecoration = TextDecoration.Underline
                 ))
@@ -483,7 +483,7 @@ private fun appendModernFormattedContent(
             }
             "url" -> {
                 builder.pushStyle(SpanStyle(
-                    color = Color(0xFF007AFF),
+                    color = colorScheme.primary,
                     fontWeight = FontWeight.SemiBold,
                     textDecoration = TextDecoration.Underline
                 ))
@@ -629,7 +629,7 @@ private fun appendIOSFormattedContent(
                 
                 // Check if this mention targets current user
                 val isMentionToMe = mBase == currentUserNickname
-                val mentionColor = if (isMentionToMe) Color(0xFFFF9500) else baseColor
+                val mentionColor = if (isMentionToMe) colorScheme.primary else baseColor
                 
                 // "@" symbol
                 builder.pushStyle(SpanStyle(
@@ -680,7 +680,7 @@ private fun appendIOSFormattedContent(
                 if (type == "geohash") {
                     // Style geohash in blue, underlined, and add click annotation
                     builder.pushStyle(SpanStyle(
-                        color = Color(0xFF007AFF),
+                        color = colorScheme.primary,
                         fontSize = BASE_FONT_SIZE.sp,
                         fontWeight = if (isSelf) FontWeight.Bold else FontWeight.SemiBold,
                         textDecoration = TextDecoration.Underline
@@ -699,7 +699,7 @@ private fun appendIOSFormattedContent(
                 } else if (type == "url") {
                     // Style URL in blue, underlined, and add click annotation with the raw text
                     builder.pushStyle(SpanStyle(
-                        color = Color(0xFF007AFF),
+                        color = colorScheme.primary,
                         fontSize = BASE_FONT_SIZE.sp,
                         fontWeight = if (isSelf) FontWeight.Bold else FontWeight.SemiBold,
                         textDecoration = TextDecoration.Underline

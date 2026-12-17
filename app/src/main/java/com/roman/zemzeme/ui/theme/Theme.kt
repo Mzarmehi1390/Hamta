@@ -38,7 +38,7 @@ val LocalReducedMotion = staticCompositionLocalOf { false }
 /**
  * Composition local that provides whether the app is in dark theme.
  */
-val LocalIsDarkTheme = staticCompositionLocalOf { true }
+val LocalIsDarkTheme = staticCompositionLocalOf { false }
 
 /**
  * Multiplier taken from the Android developer setting "Animator duration
@@ -58,61 +58,61 @@ fun motionMillis(baseMillis: Int): Int {
 }
 
 // ============================================================================
-// HAMTA - SOFT NEO-MORPHIC / WHATSAPP-STYLE PALETTE
+// HAMTA - TELEGRAM PALETTE
 // ============================================================================
 
-// Primary: WhatsApp deep green - connectivity and primary actions
-val HamtaIndigo = Color(0xFF008069)
-val HamtaIndigoDark = Color(0xFF006A57)
-val HamtaIndigoLight = Color(0xFF00A884)
+// Accent - Telegram blue (day) / Telegram violet (night)
+val HamtaIndigo = Color(0xFF3390EC)
+val HamtaIndigoDark = Color(0xFF2A7BC8)
+val HamtaIndigoLight = Color(0xFF8774E1)
 
-// Secondary: fresh WhatsApp accent green
-val HamtaClay = Color(0xFF25D366)
-val HamtaClayDark = Color(0xFF1DA851)
-val HamtaClayLight = Color(0xFF5BE08A)
+// Positive / online - Telegram online green
+val HamtaClay = Color(0xFF4CAF50)
+val HamtaClayDark = Color(0xFF3F9A45)
+val HamtaClayLight = Color(0xFF63C76A)
 
-// Tertiary: link / info blue
-val HamtaSage = Color(0xFF027EB5)
-val HamtaSageDark = Color(0xFF01608A)
-val HamtaSageLight = Color(0xFF53BDEB)
+// Tertiary - secondary blue tone from the Telegram palette
+val HamtaSage = Color(0xFF2A7BC8)
+val HamtaSageDark = Color(0xFF2069AE)
+val HamtaSageLight = Color(0xFF64B5F6)
 
-// Warning / error
-val SolarOrange = Color(0xFFD89A3C)
-val SolarOrangeDark = Color(0xFFB87C24)
-val SignalRed = Color(0xFFD9534F)
-val SignalRedDark = Color(0xFFB63A37)
-val SignalRedDarkTheme = Color(0xFFFF7A70)
+// Warning / error - Telegram red
+val SolarOrange = Color(0xFFF5A623)
+val SolarOrangeDark = Color(0xFFD98E0F)
+val SignalRed = Color(0xFFDF3F40)
+val SignalRedDark = Color(0xFFC93536)
+val SignalRedDarkTheme = Color(0xFFFF6B6B)
 
-// Light neutrals - soft paper (surfaces sit close to the background tone so the
-// neomorphic double shadow stays readable)
-val ClayBackgroundLight = Color(0xFFF2F1ED)
-val ClaySurfaceLight = Color(0xFFF7F6F2)
-val ClaySurfaceVariantLight = Color(0xFFE9E8E3)
-val ClayElevatedLight = Color(0xFFFBFAF7)
-val ClayBorderLight = Color(0xFFDEDCD5)
-val ClayInk = Color(0xFF111B21)
-val ClayTextSecondaryLight = Color(0xFF5F6B70)
-val ClayTextTertiaryLight = Color(0xFF8B969B)
+// Light neutrals - Telegram "Day": pure white pages and cards with a soft
+// gray secondary background and very light bevels
+val ClayBackgroundLight = Color(0xFFFFFFFF)
+val ClaySurfaceLight = Color(0xFFFFFFFF)
+val ClaySurfaceVariantLight = Color(0xFFF5F5F5)
+val ClayElevatedLight = Color(0xFFF8F8F8)
+val ClayBorderLight = Color(0xFFE5E5E5)
+val ClayInk = Color(0xFF222222)
+val ClayTextSecondaryLight = Color(0xFF8A8A8E)
+val ClayTextTertiaryLight = Color(0xFF999999)
 val ClayHighlightLight = Color(0xFFFFFFFF)
-val ClayShadowLight = Color(0xFFC9C6BE)
+val ClayShadowLight = Color(0xFFDADADA)
 
-// Dark neutrals - WhatsApp charcoal
-val ClayBackgroundDark = Color(0xFF0B141A)
-val ClaySurfaceDark = Color(0xFF111B21)
-val ClaySurfaceVariantDark = Color(0xFF1C2A32)
-val ClayElevatedDark = Color(0xFF16222A)
-val ClayBorderDark = Color(0xFF24343D)
-val ClayMoonlight = Color(0xFFE9EDEF)
-val ClayTextSecondaryDark = Color(0xFF8696A0)
-val ClayTextTertiaryDark = Color(0xFF667781)
-val ClayHighlightDark = Color(0xFF22313A)
+// Dark neutrals - Telegram "Night"
+val ClayBackgroundDark = Color(0xFF212121)
+val ClaySurfaceDark = Color(0xFF212121)
+val ClaySurfaceVariantDark = Color(0xFF2C2C2C)
+val ClayElevatedDark = Color(0xFF262626)
+val ClayBorderDark = Color(0xFF333333)
+val ClayMoonlight = Color(0xFFFFFFFF)
+val ClayTextSecondaryDark = Color(0xFFAAAAAA)
+val ClayTextTertiaryDark = Color(0xFF8A8A8E)
+val ClayHighlightDark = Color(0xFF3A3A3A)
 val ClayShadowDark = Color(0xFF000000)
 
-// Message bubbles
-val SentBubbleDark = Color(0xFF005C4B)
-val ReceivedBubbleDark = Color(0xFF202C33)
-val SentBubbleLight = Color(0xFFD9FDD3)
-val ReceivedBubbleLight = Color(0xFFFFFDFA)
+// Message bubbles - Telegram
+val SentBubbleDark = Color(0xFF2B5278)
+val ReceivedBubbleDark = Color(0xFF212121)
+val SentBubbleLight = Color(0xFFEEFFDE)
+val ReceivedBubbleLight = Color(0xFFFFFFFF)
 
 // Backwards-compatible aliases used across existing screens
 val ElectricCyan = HamtaIndigo
@@ -137,8 +137,8 @@ val FogGray = ClayBorderLight
 val AsphaltGray = ClayTextSecondaryLight
 val InkBlack = ClayInk
 val TextTertiaryLight = ClayTextTertiaryLight
-val SemanticSuccess = HamtaIndigo
-val SemanticLink = Color(0xFF027EB5)
+val SemanticSuccess = HamtaClay
+val SemanticLink = Color(0xFF3390EC)
 
 // ============================================================================
 // EXTENDED COLOR PALETTE FOR UI COMPONENTS
@@ -167,10 +167,10 @@ data class ExtendedColors(
 
 val DarkExtendedColors = ExtendedColors(
     electricCyan = HamtaIndigoLight,
-    electricCyanVariant = HamtaIndigo,
-    neonPurple = HamtaClayLight,
+    electricCyanVariant = Color(0xFF9B8AEA),
+    neonPurple = HamtaSageLight,
     matrixGreen = HamtaSageLight,
-    solarOrange = Color(0xFFF2BB6B),
+    solarOrange = SolarOrange,
     signalRed = SignalRedDarkTheme,
     sentBubble = SentBubbleDark,
     receivedBubble = ReceivedBubbleDark,
@@ -178,10 +178,10 @@ val DarkExtendedColors = ExtendedColors(
     borderSubtle = ClayBorderDark,
     textSecondary = ClayTextSecondaryDark,
     textTertiary = ClayTextTertiaryDark,
-    glowColor = HamtaIndigoLight.copy(alpha = 0.22f),
-    success = Color(0xFF25D366),
-    link = Color(0xFF53BDEB),
-    contactGreen = Color(0xFF25D366),
+    glowColor = HamtaIndigoLight.copy(alpha = 0.26f),
+    success = Color(0xFF4CAF50),
+    link = HamtaIndigoLight,
+    contactGreen = Color(0xFF4CAF50),
     clayHighlight = ClayHighlightDark,
     clayShadow = ClayShadowDark
 )
@@ -189,9 +189,9 @@ val DarkExtendedColors = ExtendedColors(
 val LightExtendedColors = ExtendedColors(
     electricCyan = HamtaIndigo,
     electricCyanVariant = HamtaIndigoDark,
-    neonPurple = HamtaClayDark,
+    neonPurple = HamtaIndigoLight,
     matrixGreen = HamtaSageDark,
-    solarOrange = SolarOrangeDark,
+    solarOrange = SolarOrange,
     signalRed = SignalRedDark,
     sentBubble = SentBubbleLight,
     receivedBubble = ReceivedBubbleLight,
@@ -199,15 +199,15 @@ val LightExtendedColors = ExtendedColors(
     borderSubtle = ClayBorderLight,
     textSecondary = ClayTextSecondaryLight,
     textTertiary = ClayTextTertiaryLight,
-    glowColor = HamtaIndigo.copy(alpha = 0.14f),
-    success = Color(0xFF1DA851),
+    glowColor = HamtaIndigo.copy(alpha = 0.16f),
+    success = HamtaClay,
     link = SemanticLink,
-    contactGreen = Color(0xFF1DA851),
+    contactGreen = HamtaClay,
     clayHighlight = ClayHighlightLight,
     clayShadow = ClayShadowLight
 )
 
-val LocalExtendedColors = staticCompositionLocalOf { DarkExtendedColors }
+val LocalExtendedColors = staticCompositionLocalOf { LightExtendedColors }
 
 // ============================================================================
 // MATERIAL 3 COLOR SCHEMES
@@ -215,25 +215,25 @@ val LocalExtendedColors = staticCompositionLocalOf { DarkExtendedColors }
 
 private val DarkColorScheme = darkColorScheme(
     primary = HamtaIndigoLight,
-    onPrimary = Color(0xFF04231D),
-    primaryContainer = Color(0xFF0B3D33),
-    onPrimaryContainer = Color(0xFFC7F5E7),
-    secondary = HamtaClayLight,
-    onSecondary = Color(0xFF05301A),
-    secondaryContainer = Color(0xFF13402A),
-    onSecondaryContainer = Color(0xFFD8F7DF),
+    onPrimary = Color.White,
+    primaryContainer = Color(0xFF3B2E63),
+    onPrimaryContainer = Color(0xFFE6DEFF),
+    secondary = HamtaClay,
+    onSecondary = Color.White,
+    secondaryContainer = Color(0xFF23412A),
+    onSecondaryContainer = Color(0xFFD6F5D8),
     tertiary = HamtaSageLight,
-    onTertiary = Color(0xFF04212E),
-    tertiaryContainer = Color(0xFF123A4C),
-    onTertiaryContainer = Color(0xFFCCEBFA),
+    onTertiary = Color(0xFF06283C),
+    tertiaryContainer = Color(0xFF1E3A4F),
+    onTertiaryContainer = Color(0xFFD3E9FA),
     background = ClayBackgroundDark,
     onBackground = ClayMoonlight,
     surface = ClaySurfaceDark,
     onSurface = ClayMoonlight,
     surfaceVariant = ClaySurfaceVariantDark,
     onSurfaceVariant = ClayTextSecondaryDark,
-    outline = ClayBorderDark,
-    outlineVariant = Color(0xFF1D2A32),
+    outline = Color(0xFF3A3A3A),
+    outlineVariant = Color(0xFF2E2E2E),
     error = SignalRedDarkTheme,
     onError = Color(0xFF3D0A08),
     errorContainer = Color(0xFF4A1F1C),
@@ -243,28 +243,28 @@ private val DarkColorScheme = darkColorScheme(
 private val LightColorScheme = lightColorScheme(
     primary = HamtaIndigo,
     onPrimary = Color.White,
-    primaryContainer = Color(0xFFD3F0E9),
-    onPrimaryContainer = Color(0xFF06382F),
-    secondary = HamtaClayDark,
+    primaryContainer = Color(0xFFE3EFFB),
+    onPrimaryContainer = Color(0xFF0B3A66),
+    secondary = HamtaClay,
     onSecondary = Color.White,
-    secondaryContainer = Color(0xFFDCF8C6),
-    onSecondaryContainer = Color(0xFF14380C),
-    tertiary = HamtaSage,
+    secondaryContainer = Color(0xFFE4F5E5),
+    onSecondaryContainer = Color(0xFF1B4D1F),
+    tertiary = HamtaIndigoLight,
     onTertiary = Color.White,
-    tertiaryContainer = Color(0xFFD6EEF9),
-    onTertiaryContainer = Color(0xFF05283A),
+    tertiaryContainer = Color(0xFFECE6FA),
+    onTertiaryContainer = Color(0xFF3B2E63),
     background = ClayBackgroundLight,
     onBackground = ClayInk,
     surface = ClaySurfaceLight,
     onSurface = ClayInk,
     surfaceVariant = ClaySurfaceVariantLight,
     onSurfaceVariant = ClayTextSecondaryLight,
-    outline = ClayBorderLight,
-    outlineVariant = Color(0xFFE4E2DB),
-    error = SignalRedDark,
+    outline = Color(0xFFD5D5DA),
+    outlineVariant = Color(0xFFEBEBEF),
+    error = SignalRed,
     onError = Color.White,
-    errorContainer = Color(0xFFF8DAD8),
-    onErrorContainer = Color(0xFF4A1210)
+    errorContainer = Color(0xFFFBE3E3),
+    onErrorContainer = Color(0xFF6B1B1B)
 )
 
 // ============================================================================
@@ -289,11 +289,8 @@ object ZemzemeGradients {
         )
 
     val sentMessageGradient: (Boolean) -> Brush = { isDark ->
-        if (isDark) {
-            Brush.verticalGradient(colors = listOf(SentBubbleDark, SentBubbleDark))
-        } else {
-            Brush.verticalGradient(colors = listOf(SentBubbleLight, SentBubbleLight))
-        }
+        val color = if (isDark) SentBubbleDark else SentBubbleLight
+        Brush.verticalGradient(colors = listOf(color, color))
     }
 }
 
@@ -333,6 +330,31 @@ object ZemzemeElevation {
 }
 
 // ============================================================================
+// SYSTEM MOTION SETTINGS
+// ============================================================================
+
+private data class MotionSettings(
+    val scale: Float,
+    val reduced: Boolean
+)
+
+private fun readMotionSettings(context: Context): MotionSettings {
+    return try {
+        val accessibility = context.getSystemService(Context.ACCESSIBILITY_SERVICE) as? AccessibilityManager
+        val scale = Settings.Global.getFloat(
+            context.contentResolver,
+            Settings.Global.ANIMATOR_DURATION_SCALE,
+            1f
+        ).coerceIn(0f, 2f)
+        val accessibilityEnabled = accessibility?.isEnabled == true
+        val reduced = scale == 0f || (accessibilityEnabled && accessibility?.isTouchExplorationEnabled == true)
+        MotionSettings(scale, reduced)
+    } catch (e: Exception) {
+        MotionSettings(1f, false)
+    }
+}
+
+// ============================================================================
 // MAIN THEME COMPOSABLE
 // ============================================================================
 
@@ -362,53 +384,25 @@ fun ZemzemeTheme(
     val view = LocalView.current
     SideEffect {
         (view.context as? Activity)?.window?.let { window ->
-            // Use WindowInsetsController for light/dark appearance
             val insetsController = WindowCompat.getInsetsController(window, view)
             insetsController.isAppearanceLightStatusBars = !shouldUseDark
             insetsController.isAppearanceLightNavigationBars = !shouldUseDark
 
-            // Disable navigation bar contrast enforcement
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 window.isNavigationBarContrastEnforced = false
+                window.isStatusBarContrastEnforced = false
             }
         }
     }
 
-    // Accessibility: reduced motion preference
-    val reduceMotion = remember(context) {
-        try {
-            val am = context.getSystemService(Context.ACCESSIBILITY_SERVICE) as? AccessibilityManager
-            val accessibilityEnabled = am?.isEnabled == true
-            val animatorDurationScale = Settings.Global.getFloat(
-                context.contentResolver,
-                Settings.Global.ANIMATOR_DURATION_SCALE,
-                1f
-            )
-            animatorDurationScale == 0f || (accessibilityEnabled && (am?.isTouchExplorationEnabled == true))
-        } catch (e: Exception) {
-            false
-        }
-    }
-
-    // Follow the system "Animator duration scale" so every animation in the app
-    // runs at the same speed as the rest of Android.
-    val motionScale = remember(context) {
-        try {
-            Settings.Global.getFloat(
-                context.contentResolver,
-                Settings.Global.ANIMATOR_DURATION_SCALE,
-                1f
-            ).coerceIn(0f, 2f)
-        } catch (e: Exception) {
-            1f
-        }
-    }
+    // Accessibility and motion scale, read once instead of on every frame
+    val motion = remember(context) { readMotionSettings(context) }
 
     CompositionLocalProvider(
         LocalExtendedColors provides extendedColors,
-        LocalReducedMotion provides reduceMotion,
+        LocalReducedMotion provides motion.reduced,
         LocalIsDarkTheme provides shouldUseDark,
-        LocalMotionScale provides if (reduceMotion) 0f else motionScale
+        LocalMotionScale provides if (motion.reduced) 0f else motion.scale
     ) {
         MaterialTheme(
             colorScheme = colorScheme,

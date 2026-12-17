@@ -1,41 +1,31 @@
 package com.roman.zemzeme.onboarding
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Bluetooth
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.Power
-import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.filled.Security
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.*
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.compose.ui.text.font.FontFamily
-import com.roman.zemzeme.ui.theme.NunitoFontFamily
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.roman.zemzeme.R
 import com.roman.zemzeme.ui.theme.FaIcon
 import com.roman.zemzeme.ui.theme.FaIcons
+import com.roman.zemzeme.ui.theme.NunitoFontFamily
+import com.roman.zemzeme.ui.theme.extendedColors
 import kotlinx.coroutines.delay
 
 /**
@@ -54,8 +44,7 @@ fun PermissionExplanationScreen(
     onOpenSettings: () -> Unit,
     onContinue: () -> Unit
 ) {
-    val colorScheme = MaterialTheme.colorScheme
-    val scrollState = rememberScrollState()
+    val extended = MaterialTheme.extendedColors
 
     var categories by remember { mutableStateOf(permissionManager.getCategorizedPermissions()) }
     var isGranting by remember { mutableStateOf(false) }
@@ -91,6 +80,9 @@ fun PermissionExplanationScreen(
     }
 
     val allRequiredGranted = categories.filter { it.isRequired }.all { it.isGranted }
+    val foregroundLocationGranted = categories.any {
+        it.type == PermissionType.PRECISE_LOCATION && it.isGranted
+    }
 
     // Info dialog
     showInfoDialogFor?.let { category ->
@@ -111,171 +103,138 @@ fun PermissionExplanationScreen(
             },
             confirmButton = {
                 TextButton(onClick = { showInfoDialogFor = null }) {
-                    Text(stringResource(R.string.perm_info_dialog_ok))
+                    Text(
+                        text = stringResource(R.string.perm_info_dialog_ok),
+                        fontFamily = NunitoFontFamily,
+                        fontWeight = FontWeight.SemiBold
+                    )
                 }
             }
         )
     }
 
-    Box(modifier = modifier) {
-        // Scrollable content
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 24.dp)
-                .padding(bottom = 88.dp)
-                .verticalScroll(scrollState),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Spacer(modifier = Modifier.height(24.dp))
-
-            // Header Section
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.Bottom,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        text = stringResource(R.string.app_name),
-                        style = MaterialTheme.typography.headlineLarge.copy(
-                            fontFamily = NunitoFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 32.sp
-                        ),
-                        color = colorScheme.onBackground
-                    )
-                }
-
-                Text(
-                    text = stringResource(R.string.about_tagline),
-                    fontSize = 12.sp,
-                    fontFamily = NunitoFontFamily,
-                    color = colorScheme.onBackground.copy(alpha = 0.7f)
-                )
-            }
-
-            // Privacy assurance section
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                color = colorScheme.surfaceVariant.copy(alpha = 0.25f),
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.Top,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        FaIcon(
-                            glyph = FaIcons.Shield,
-                            contentDescription = stringResource(R.string.cd_privacy_protected),
-                            tint = colorScheme.primary,
-                            size = 18.dp,
-                            modifier = Modifier.padding(top = 2.dp)
-                        )
-                        Column {
-                            Text(
-                                text = stringResource(R.string.privacy_protected),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Medium,
-                                color = colorScheme.onBackground
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = stringResource(R.string.privacy_bullets),
-                                style = MaterialTheme.typography.bodySmall,
-                                fontFamily = NunitoFontFamily,
-                                color = colorScheme.onBackground.copy(alpha = 0.8f)
-                            )
+    OnboardingPage(
+        modifier = modifier,
+        title = stringResource(R.string.app_name),
+        subtitle = stringResource(R.string.about_tagline),
+        icon = FaIcons.TowerBroadcast,
+        scrollable = true,
+        footer = {
+            OnboardingPrimaryButton(
+                text = if (allRequiredGranted)
+                    stringResource(R.string.continue_button)
+                else
+                    stringResource(R.string.grant_permissions),
+                icon = if (allRequiredGranted) FaIcons.ArrowRight else FaIcons.Check,
+                onClick = {
+                    when {
+                        allRequiredGranted -> onContinue()
+                        hasAttemptedGrant ->
+                            // Sequential flow already ran once — dialogs may not show again.
+                            // Send the user to app settings where they can grant manually.
+                            onOpenSettings()
+                        else -> {
+                            hasAttemptedGrant = true
+                            isGranting = true
+                            requestedCategories = emptySet()
+                            val first = findNextUngranted(categories, emptySet())
+                            if (first != null) {
+                                requestedCategories = setOf(first.type)
+                                onRequestPermissionForCategory(first)
+                            } else {
+                                isGranting = false
+                            }
                         }
                     }
                 }
-            }
-
-            // Section header
-            Text(
-                text = stringResource(R.string.permissions_header),
-                style = MaterialTheme.typography.labelLarge,
-                color = colorScheme.onBackground.copy(alpha = 0.7f),
-                modifier = Modifier.padding(top = 8.dp, bottom = 8.dp)
             )
+        }
+    ) {
+        // Privacy assurance
+        OnboardingCard {
+            Row(
+                verticalAlignment = Alignment.Top,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    FaIcon(
+                        glyph = FaIcons.Shield,
+                        contentDescription = stringResource(R.string.cd_privacy_protected),
+                        tint = MaterialTheme.colorScheme.primary,
+                        size = 16.dp
+                    )
+                }
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.privacy_protected),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = stringResource(R.string.privacy_bullets),
+                        style = MaterialTheme.typography.bodySmall,
+                        lineHeight = 18.sp,
+                        color = extended.textSecondary
+                    )
+                }
+            }
+        }
 
-            // Permission categories as checklist rows
-            categories.forEach { category ->
+        // Section header
+        Text(
+            text = stringResource(R.string.permissions_header).uppercase(),
+            style = MaterialTheme.typography.labelMedium.copy(
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 0.8.sp
+            ),
+            color = extended.textSecondary,
+            modifier = Modifier.padding(start = 4.dp, top = 4.dp)
+        )
+
+        // Permission categories as checklist rows
+        OnboardingCard(contentPadding = PaddingValues(horizontal = 14.dp, vertical = 2.dp)) {
+            categories.forEachIndexed { index, category ->
                 PermissionChecklistRow(
                     category = category,
-                    colorScheme = colorScheme,
                     onInfoClick = { showInfoDialogFor = category },
                     onRowClick = if (!category.isGranted) {
                         {
-                            if (category.type in requestedCategories) {
-                                // Already requested in this session — dialog won't show again
-                                onOpenSettings()
-                            } else {
-                                onRequestPermissionForCategory(category)
+                            when {
+                                // Android refuses a direct background request until
+                                // foreground location is already granted.
+                                category.type == PermissionType.BACKGROUND_LOCATION &&
+                                    !foregroundLocationGranted -> {
+                                    categories.firstOrNull {
+                                        it.type == PermissionType.PRECISE_LOCATION
+                                    }?.let(onRequestPermissionForCategory)
+                                }
+                                category.type in requestedCategories -> onOpenSettings()
+                                else -> {
+                                    requestedCategories = requestedCategories + category.type
+                                    onRequestPermissionForCategory(category)
+                                }
                             }
                         }
                     } else null
                 )
-            }
-
-            Spacer(modifier = Modifier.height(24.dp))
-        }
-
-        // Fixed button at bottom
-        Surface(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth(),
-            color = colorScheme.surface,
-            shadowElevation = 8.dp
-        ) {
-            Button(
-                onClick = {
-                    if (allRequiredGranted) {
-                        onContinue()
-                    } else if (hasAttemptedGrant) {
-                        // Sequential flow already ran once — dialogs may not show again.
-                        // Send user to app settings where they can grant manually.
-                        onOpenSettings()
-                    } else {
-                        hasAttemptedGrant = true
-                        isGranting = true
-                        requestedCategories = emptySet()
-                        val first = findNextUngranted(categories, emptySet())
-                        if (first != null) {
-                            requestedCategories = setOf(first.type)
-                            onRequestPermissionForCategory(first)
-                        }
-                    }
-                },
-                enabled = true,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 24.dp, vertical = 16.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = colorScheme.primary
-                )
-            ) {
-                Text(
-                    text = if (allRequiredGranted)
-                        stringResource(R.string.continue_button)
-                    else
-                        stringResource(R.string.grant_permissions),
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        fontFamily = NunitoFontFamily,
-                        fontWeight = FontWeight.Bold
-                    ),
-                    modifier = Modifier.padding(vertical = 4.dp)
-                )
+                if (index != categories.lastIndex) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(1.dp)
+                            .background(extended.borderSubtle)
+                    )
+                }
             }
         }
     }
@@ -284,94 +243,103 @@ fun PermissionExplanationScreen(
 @Composable
 private fun PermissionChecklistRow(
     category: PermissionCategory,
-    colorScheme: ColorScheme,
     onInfoClick: () -> Unit,
     onRowClick: (() -> Unit)? = null
 ) {
-    val grantedColor = Color(0xFF4CAF50)
+    val colorScheme = MaterialTheme.colorScheme
+    val extended = MaterialTheme.extendedColors
+    val rowClick = onRowClick
 
     Row(
-        verticalAlignment = Alignment.Top,
+        verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
             .then(
-                if (onRowClick != null) Modifier.clickable { onRowClick() }
+                if (rowClick != null) Modifier.clickable { rowClick() }
                 else Modifier
             )
-            .padding(vertical = 8.dp)
+            .padding(vertical = 10.dp)
     ) {
         // Permission icon
-        FaIcon(
-            glyph = getPermissionIcon(category.type),
-            contentDescription = stringResource(category.type.nameRes),
-            tint = colorScheme.primary,
-            size = 18.dp,
-            modifier = Modifier.padding(top = 2.dp)
-        )
-        Spacer(modifier = Modifier.width(16.dp))
+        Box(
+            modifier = Modifier
+                .size(34.dp)
+                .clip(CircleShape)
+                .background(colorScheme.primary.copy(alpha = 0.12f)),
+            contentAlignment = Alignment.Center
+        ) {
+            FaIcon(
+                glyph = getPermissionIcon(category.type),
+                contentDescription = stringResource(category.type.nameRes),
+                tint = colorScheme.primary,
+                size = 15.dp
+            )
+        }
+        Spacer(Modifier.width(12.dp))
 
         // Name, description, and required/recommended label
         Column(
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
-            Text(
-                text = stringResource(category.type.nameRes),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Medium,
-                color = colorScheme.onBackground
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = category.description,
-                style = MaterialTheme.typography.bodySmall,
-                color = colorScheme.onBackground.copy(alpha = 0.8f)
-            )
-            if (!category.isGranted) {
-                Spacer(modifier = Modifier.height(4.dp))
-                if (category.isRequired) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Text(
+                    text = stringResource(category.type.nameRes),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colorScheme.onSurface
+                )
+                if (!category.isGranted) {
                     Text(
-                        text = stringResource(R.string.perm_required_label),
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.Bold
+                        text = stringResource(
+                            if (category.isRequired) R.string.perm_required_label
+                            else R.string.perm_recommended_label
                         ),
-                        color = MaterialTheme.colorScheme.error
-                    )
-                } else {
-                    Text(
-                        text = stringResource(R.string.perm_recommended_label),
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.Bold
-                        ),
-                        color = colorScheme.primary.copy(alpha = 0.8f)
+                        fontFamily = NunitoFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 10.sp,
+                        color = if (category.isRequired) colorScheme.error else extended.textSecondary
                     )
                 }
             }
+            Text(
+                text = category.description,
+                style = MaterialTheme.typography.bodySmall,
+                color = extended.textSecondary
+            )
         }
 
         // (i) info button
-        IconButton(
-            onClick = onInfoClick,
-            modifier = Modifier.size(32.dp)
+        Box(
+            modifier = Modifier
+                .size(30.dp)
+                .clip(CircleShape)
+                .clickable(onClick = onInfoClick),
+            contentAlignment = Alignment.Center
         ) {
             FaIcon(
                 glyph = FaIcons.CircleInfo,
                 contentDescription = null,
-                tint = colorScheme.onBackground.copy(alpha = 0.5f),
-                size = 16.dp
+                tint = extended.textTertiary,
+                size = 14.dp
             )
         }
-
-        Spacer(modifier = Modifier.width(4.dp))
+        Spacer(Modifier.width(4.dp))
 
         // Status circle
         Box(
             modifier = Modifier
-                .padding(top = 4.dp)
                 .size(24.dp)
                 .clip(CircleShape)
                 .background(
-                    if (category.isGranted) grantedColor
-                    else colorScheme.outlineVariant.copy(alpha = 0.5f)
+                    if (category.isGranted) extended.success else Color.Transparent
+                )
+                .then(
+                    if (category.isGranted) Modifier
+                    else Modifier.border(1.5.dp, colorScheme.outline, CircleShape)
                 ),
             contentAlignment = Alignment.Center
         ) {
@@ -380,7 +348,7 @@ private fun PermissionChecklistRow(
                     glyph = FaIcons.Check,
                     contentDescription = null,
                     tint = Color.White,
-                    size = 13.dp
+                    size = 11.dp
                 )
             }
         }

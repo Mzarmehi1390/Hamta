@@ -6,25 +6,25 @@
     <meta http-equiv="Content-Security-Policy"
           content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.basemaps.cartocdn.com; font-src 'self'; base-uri 'none'; form-action 'none'" />
     <style>
-      :root { --text: #333; }
-      html, body, #map { height: 100%; margin: 0; padding: 0; background: #ffffff; }
-      .leaflet-container { background: #ffffff; }
+      /* Telegram palette (day) — kept in sync with ui/theme/Theme.kt */
+      :root { --text: #222222; --bg: #ffffff; --accent: #3390ec; --grid: #d5d5da; }
+      body.dark { --text: #ffffff; --bg: #212121; --accent: #8774e1; --grid: #3a3a3a; }
+      html, body, #map { height: 100%; margin: 0; padding: 0; background: var(--bg); }
+      .leaflet-container { background: var(--bg); }
       .leaflet-div-icon { background: transparent; border: none; }
       .gh-label { background: transparent; border: none; pointer-events: none; filter: none; }
       .gh-text {
-        color: #444444;
+        color: var(--text);
+        opacity: 0.75;
         font-weight: 700;
         font-size: 14px;
         line-height: 1;
-        text-shadow: 0 0 2px #ffffff, 0 0 2px #ffffff, 0 0 2px #ffffff;
+        text-shadow: 0 0 2px var(--bg), 0 0 2px var(--bg), 0 0 2px var(--bg);
         font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
       }
-      .dark .gh-text {
-        color: #dddddd;
-        text-shadow: 0 0 2px #000000, 0 0 2px #000000, 0 0 2px #000000;
-      }
       .gh-text-selected {
-        color: #00C851 !important;
+        color: var(--accent) !important;
+        opacity: 1;
       }
     </style>
     <link rel="stylesheet" href="leaflet/leaflet.css" />
@@ -73,12 +73,16 @@
       })();
 
       const map = L.map("map", { zoomControl: true, minZoom: 2, maxZoom: 21 }).setView([0, 0], 3);
-      L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png", { maxZoom: 21, attribution: "&copy; OpenStreetMap &copy; Carto", opacity: 1.0 }).addTo(map);
+      const LIGHT_TILES = "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png";
+      const DARK_TILES = "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png";
+      const tileLayer = L.tileLayer(LIGHT_TILES, { maxZoom: 21, attribution: "&copy; OpenStreetMap &copy; Carto", opacity: 1.0 }).addTo(map);
 
       let selectedGeohash = "";
       let gridLayer = L.layerGroup().addTo(map);
       let pinnedPrecision = null;
-      let outlineColor = "#00C851";
+      let outlineColor = "#3390ec";
+      let gridColor = "#d5d5da";
+      let mapIsDark = false;
 
       function getNeighbors(hash) {
         const neighbors = [];
@@ -161,7 +165,7 @@
             const isSelected = (gh === selectedGeohash);
 
             const rect = L.rectangle([sw, ne], {
-                color: isSelected ? outlineColor : '#cccccc',
+                color: isSelected ? outlineColor : gridColor,
                 weight: isSelected ? 3 : 1,
                 fillOpacity: 0.0,
                 opacity: 0.9,
@@ -203,9 +207,14 @@
       }
       function getGeohash() { return selectedGeohash; }
       
-      // Android side will call this with 'dark' or 'light'
+      // Android side calls this with 'dark' or 'light'
       function setMapTheme(theme) {
-        document.body.className = theme;
+        mapIsDark = theme === 'dark';
+        document.body.className = mapIsDark ? 'dark' : 'light';
+        outlineColor = mapIsDark ? '#8774e1' : '#3390ec';
+        gridColor = mapIsDark ? '#3a3a3a' : '#d5d5da';
+        tileLayer.setUrl(mapIsDark ? DARK_TILES : LIGHT_TILES);
+        updateOverlay();
       }
 
       window.setCenter = setCenter;

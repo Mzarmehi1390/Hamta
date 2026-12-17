@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_background">#212121</color>
+    <!-- Telegram night window background (see ui/theme/Theme.kt) -->
+    <color name="hamta_window_background">#212121</color>
+</resources>
