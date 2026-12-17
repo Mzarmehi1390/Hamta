@@ -118,7 +118,7 @@ fun formatMessageAsAnnotatedString(
         builder.pop()
         
         // Message content with iOS-style hashtag and mention highlighting
-        appendIOSFormattedContent(builder, message.content, message.mentions, currentUserNickname, baseColor, isSelf, isDark)
+        appendIOSFormattedContent(builder, message.content, message.mentions, currentUserNickname, baseColor, colorScheme.primary, isSelf, isDark)
         
         // iOS-style timestamp at the END (smaller, grey)
         // Timestamp (and optional PoW badge)
@@ -352,6 +352,7 @@ fun formatMessageContentOnly(
         mentions = message.mentions,
         currentUserNickname = currentUserNickname,
         contentColor = contentColor,
+        accentColor = colorScheme.primary,
         isSelf = isSelf,
         isDark = isDark
     )
@@ -368,6 +369,7 @@ private fun appendModernFormattedContent(
     mentions: List<String>?,
     currentUserNickname: String,
     contentColor: Color,
+    accentColor: Color,
     isSelf: Boolean,
     isDark: Boolean
 ) {
@@ -448,7 +450,7 @@ private fun appendModernFormattedContent(
                 val mentionWithoutAt = matchText.removePrefix("@")
                 val (mBase, mSuffix) = splitSuffix(mentionWithoutAt)
                 val isMentionToMe = mBase == currentUserNickname
-                val mentionColor = colorScheme.primary
+                val mentionColor = accentColor
 
                 builder.pushStyle(SpanStyle(
                     color = mentionColor,
@@ -465,7 +467,7 @@ private fun appendModernFormattedContent(
             }
             "geohash" -> {
                 builder.pushStyle(SpanStyle(
-                    color = colorScheme.primary,
+                    color = accentColor,
                     fontWeight = FontWeight.SemiBold,
                     textDecoration = TextDecoration.Underline
                 ))
@@ -483,7 +485,7 @@ private fun appendModernFormattedContent(
             }
             "url" -> {
                 builder.pushStyle(SpanStyle(
-                    color = colorScheme.primary,
+                    color = accentColor,
                     fontWeight = FontWeight.SemiBold,
                     textDecoration = TextDecoration.Underline
                 ))
@@ -524,6 +526,7 @@ private fun appendIOSFormattedContent(
     mentions: List<String>?,
     currentUserNickname: String,
     baseColor: Color,
+    accentColor: Color,
     isSelf: Boolean,
     isDark: Boolean
 ) {
@@ -629,7 +632,7 @@ private fun appendIOSFormattedContent(
                 
                 // Check if this mention targets current user
                 val isMentionToMe = mBase == currentUserNickname
-                val mentionColor = if (isMentionToMe) colorScheme.primary else baseColor
+                val mentionColor = if (isMentionToMe) accentColor else baseColor
                 
                 // "@" symbol
                 builder.pushStyle(SpanStyle(
@@ -678,9 +681,9 @@ private fun appendIOSFormattedContent(
             }
             else -> {
                 if (type == "geohash") {
-                    // Style geohash in blue, underlined, and add click annotation
+                    // Style geohash in accent colour, underlined, and add click annotation
                     builder.pushStyle(SpanStyle(
-                        color = colorScheme.primary,
+                        color = accentColor,
                         fontSize = BASE_FONT_SIZE.sp,
                         fontWeight = if (isSelf) FontWeight.Bold else FontWeight.SemiBold,
                         textDecoration = TextDecoration.Underline
@@ -697,9 +700,9 @@ private fun appendIOSFormattedContent(
                     )
                     builder.pop()
                 } else if (type == "url") {
-                    // Style URL in blue, underlined, and add click annotation with the raw text
+                    // Style URL in accent colour, underlined, and add click annotation with the raw text
                     builder.pushStyle(SpanStyle(
-                        color = colorScheme.primary,
+                        color = accentColor,
                         fontSize = BASE_FONT_SIZE.sp,
                         fontWeight = if (isSelf) FontWeight.Bold else FontWeight.SemiBold,
                         textDecoration = TextDecoration.Underline
