@@ -388,10 +388,8 @@ fun HamtaTheme(
             insetsController.isAppearanceLightStatusBars = !shouldUseDark
             insetsController.isAppearanceLightNavigationBars = !shouldUseDark
 
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                window.isNavigationBarContrastEnforced = false
-                window.isStatusBarContrastEnforced = false
-            }
+            window.isNavigationBarContrastEnforced = false
+            window.isStatusBarContrastEnforced = false
         }
     }
 

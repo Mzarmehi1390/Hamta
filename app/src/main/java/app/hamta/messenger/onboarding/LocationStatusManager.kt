@@ -102,14 +102,7 @@ class LocationStatusManager(
     fun isLocationEnabled(): Boolean {
         return try {
             locationManager?.let { lm ->
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                    // API 28+ (Android 9) - Modern approach
-                    lm.isLocationEnabled
-                } else {
-                    // Older devices - Check individual providers
-                    lm.isProviderEnabled(LocationManager.GPS_PROVIDER) ||
-                    lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER)
-                }
+                lm.isLocationEnabled
             } ?: false
         } catch (e: Exception) {
             Log.w(TAG, "Error checking location enabled state: ${e.message}")
@@ -206,11 +199,7 @@ class LocationStatusManager(
                     appendLine("Provider details: [Error: ${e.message}]")
                 }
                 
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                    appendLine("Using modern isLocationEnabled() API")
-                } else {
-                    appendLine("Using legacy provider check API")
-                }
+                appendLine("Using isLocationEnabled() API")
             }
         }
     }

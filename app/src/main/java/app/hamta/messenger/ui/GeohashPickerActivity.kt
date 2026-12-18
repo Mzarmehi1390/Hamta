@@ -125,9 +125,7 @@ class GeohashPickerActivity : OrientationAwareActivity() {
                                     settings.javaScriptCanOpenWindowsAutomatically = false
                                     settings.setSupportMultipleWindows(false)
                                     settings.setGeolocationEnabled(false)
-                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                                        settings.safeBrowsingEnabled = true
-                                    }
+                                    settings.safeBrowsingEnabled = true
                                     webChromeClient = WebChromeClient()
                                     webViewClient = object : WebViewClient() {
                                         override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {

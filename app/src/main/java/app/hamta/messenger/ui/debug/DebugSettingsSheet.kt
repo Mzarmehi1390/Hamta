@@ -224,7 +224,7 @@ fun DebugSettingsSheet(
                     try {
                         val pInfo = context.packageManager.getPackageInfo(context.packageName, 0)
                         val versionName = pInfo.versionName ?: "?"
-                        val versionCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) pInfo.longVersionCode else @Suppress("DEPRECATION") pInfo.versionCode.toLong()
+                        val versionCode = pInfo.longVersionCode
                         "$versionName (build $versionCode)"
                     } catch (e: Exception) { "unknown" }
                 }
@@ -275,11 +275,9 @@ fun DebugSettingsSheet(
                         Button(
                             onClick = {
                                 if (!updateManager.canRequestPackageInstalls()) {
-                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                                        val intent = android.content.Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}"))
-                                        intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-                                        context.startActivity(intent)
-                                    }
+                                    val intent = android.content.Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}"))
+                                    intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    context.startActivity(intent)
                                 } else if (isReadyToInstall) {
                                     updateManager.installUpdate()
                                 } else {

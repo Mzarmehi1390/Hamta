@@ -108,7 +108,6 @@ class MainActivity : OrientationAwareActivity() {
                 android.content.Context.RECEIVER_NOT_EXPORTED
             )
         } else {
-            @Suppress("DEPRECATION")
             registerReceiver(
                 forceFinishReceiver,
                 filter,

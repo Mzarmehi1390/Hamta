@@ -59,21 +59,15 @@ class BatteryOptimizationManager(
      * Check if battery optimization is disabled for this app
      */
     fun isBatteryOptimizationDisabled(): Boolean {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            try {
-                val powerManager = context.getSystemService(Context.POWER_SERVICE) as PowerManager
-                val isIgnoring = powerManager.isIgnoringBatteryOptimizations(context.packageName)
-                Log.d(TAG, "Battery optimization disabled: $isIgnoring")
-                isIgnoring
-            } catch (e: Exception) {
-                Log.e(TAG, "Error checking battery optimization status", e)
-                // If we can't check, assume it's enabled (more conservative)
-                false
-            }
-        } else {
-            // Battery optimization doesn't exist on Android < 6.0
-            Log.d(TAG, "Battery optimization not applicable for Android < 6.0")
-            true
+        return try {
+            val powerManager = context.getSystemService(Context.POWER_SERVICE) as PowerManager
+            val isIgnoring = powerManager.isIgnoringBatteryOptimizations(context.packageName)
+            Log.d(TAG, "Battery optimization disabled: $isIgnoring")
+            isIgnoring
+        } catch (e: Exception) {
+            Log.e(TAG, "Error checking battery optimization status", e)
+            // If we can't check, assume it's enabled (more conservative)
+            false
         }
     }
 
@@ -81,29 +75,24 @@ class BatteryOptimizationManager(
      * Request to disable battery optimization for this app
      */
     fun requestDisableBatteryOptimization() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            try {
-                Log.d(TAG, "Requesting to disable battery optimization")
-                
-                val intent = Intent().apply {
-                    action = Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS
-                    data = Uri.parse("package:${context.packageName}")
-                }
-                
-                // Check if the intent can be resolved
-                if (intent.resolveActivity(context.packageManager) != null) {
-                    batteryOptimizationLauncher?.launch(intent)
-                } else {
-                    Log.w(TAG, "Battery optimization settings not available, opening general settings")
-                    openBatteryOptimizationSettings()
-                }
-            } catch (e: Exception) {
-                Log.e(TAG, "Error requesting battery optimization disable", e)
-                onBatteryOptimizationFailed("Unable to open battery optimization settings: ${e.message}")
+        try {
+            Log.d(TAG, "Requesting to disable battery optimization")
+
+            val intent = Intent().apply {
+                action = Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS
+                data = Uri.parse("package:${context.packageName}")
             }
-        } else {
-            Log.d(TAG, "Battery optimization not applicable for Android < 6.0")
-            onBatteryOptimizationDisabled()
+
+            // Check if the intent can be resolved
+            if (intent.resolveActivity(context.packageManager) != null) {
+                batteryOptimizationLauncher?.launch(intent)
+            } else {
+                Log.w(TAG, "Battery optimization settings not available, opening general settings")
+                openBatteryOptimizationSettings()
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Error requesting battery optimization disable", e)
+            onBatteryOptimizationFailed("Unable to open battery optimization settings: ${e.message}")
         }
     }
 
@@ -148,7 +137,7 @@ class BatteryOptimizationManager(
      * Check if battery optimization is supported on this device
      */
     fun isBatteryOptimizationSupported(): Boolean {
-        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
+        return true
     }
 
     /**

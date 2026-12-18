@@ -3,7 +3,7 @@
 agp = "8.10.1"
 kotlin = "2.2.0"
 compileSdk = "35"
-minSdk = "26" # API 26 for proper BLE support
+minSdk = "31" # API 31 (Android 12)
 targetSdk = "35"
 
 # AndroidX Core

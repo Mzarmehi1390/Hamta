@@ -10,7 +10,6 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.os.Build
 import android.util.Log
-import androidx.core.content.FileProvider
 import app.hamta.messenger.util.AppConstants
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -146,8 +145,7 @@ class UpdateManager private constructor(private val context: Context) {
     fun getCurrentVersionCode(): Int {
         return try {
             val pInfo = context.packageManager.getPackageInfo(context.packageName, 0)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) pInfo.longVersionCode.toInt()
-            else @Suppress("DEPRECATION") pInfo.versionCode
+            pInfo.longVersionCode.toInt()
         } catch (e: Exception) { 0 }
     }
 
@@ -158,18 +156,12 @@ class UpdateManager private constructor(private val context: Context) {
     }
 
     fun canRequestPackageInstalls(): Boolean {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            try { context.packageManager.canRequestPackageInstalls() } catch (_: SecurityException) { false }
-        } else true
+        return try { context.packageManager.canRequestPackageInstalls() } catch (_: SecurityException) { false }
     }
 
     private fun isNetworkAvailable(): Boolean {
         val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            cm.activeNetwork?.let { cm.getNetworkCapabilities(it)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) } ?: false
-        } else {
-            @Suppress("DEPRECATION") cm.activeNetworkInfo?.isConnected == true
-        }
+        return cm.activeNetwork?.let { cm.getNetworkCapabilities(it)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) } ?: false
     }
 
     fun checkForUpdate() {
@@ -354,12 +346,7 @@ class UpdateManager private constructor(private val context: Context) {
     private fun verifyApkSigner(apkFile: File) {
         val pm = context.packageManager
         val archiveInfo = try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                pm.getPackageArchiveInfo(apkFile.absolutePath, PackageManager.GET_SIGNING_CERTIFICATES)
-            } else {
-                @Suppress("DEPRECATION")
-                pm.getPackageArchiveInfo(apkFile.absolutePath, PackageManager.GET_SIGNATURES)
-            }
+            pm.getPackageArchiveInfo(apkFile.absolutePath, PackageManager.GET_SIGNING_CERTIFICATES)
         } catch (e: Exception) {
             null
         }
@@ -369,12 +356,7 @@ class UpdateManager private constructor(private val context: Context) {
         }
 
         val currentInfo = try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                pm.getPackageInfo(context.packageName, PackageManager.GET_SIGNING_CERTIFICATES)
-            } else {
-                @Suppress("DEPRECATION")
-                pm.getPackageInfo(context.packageName, PackageManager.GET_SIGNATURES)
-            }
+            pm.getPackageInfo(context.packageName, PackageManager.GET_SIGNING_CERTIFICATES)
         } catch (e: Exception) {
             null
         }
@@ -389,12 +371,7 @@ class UpdateManager private constructor(private val context: Context) {
 
     private fun signatureDigests(info: PackageInfo?): Set<String> {
         if (info == null) return emptySet()
-        val signatures = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            info.signingInfo?.apkContentsSigners
-        } else {
-            @Suppress("DEPRECATION")
-            info.signatures
-        } ?: return emptySet()
+        val signatures = info.signingInfo?.apkContentsSigners ?: return emptySet()
         return signatures.map { signature ->
             MessageDigest.getInstance("SHA-256")
                 .digest(signature.toByteArray())
@@ -506,20 +483,14 @@ class UpdateManager private constructor(private val context: Context) {
     }
 
     private suspend fun installApk(apkFile: File) = withContext(Dispatchers.IO) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            installViaPackageInstaller(apkFile)
-        } else {
-            withContext(Dispatchers.Main) { installViaIntent(apkFile) }
-        }
+        installViaPackageInstaller(apkFile)
     }
 
     private fun installViaPackageInstaller(apkFile: File) {
         val packageInstaller = context.packageManager.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
         params.setAppPackageName(context.packageName)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
-        }
+        params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
         val sessionId = packageInstaller.createSession(params)
         packageInstaller.openSession(sessionId).use { session ->
             session.openWrite("update.apk", 0, apkFile.length()).use { output ->
@@ -536,17 +507,6 @@ class UpdateManager private constructor(private val context: Context) {
             )
             session.commit(pendingIntent.intentSender)
         }
-    }
-
-    private fun installViaIntent(apkFile: File) {
-        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", apkFile)
-        val intent = Intent(Intent.ACTION_VIEW).apply {
-            setDataAndType(uri, "application/vnd.android.package-archive")
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
-        context.startActivity(intent)
-        currentUpdateInfo?.let { _updateState.value = UpdateState.PendingUserAction(it) }
     }
 
     internal fun onInstallStatusReceived(status: Int, message: String?) {

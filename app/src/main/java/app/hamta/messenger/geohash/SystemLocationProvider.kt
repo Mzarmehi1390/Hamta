@@ -115,33 +115,17 @@ class SystemLocationProvider(private val context: Context) : LocationProvider {
             // Race GPS and network providers so an indoor fix still arrives quickly without Play Services.
             for (provider in providers) {
                 Log.d(TAG, "Requesting fresh location from $provider")
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                    val signal = android.os.CancellationSignal()
-                    signals.add(signal)
-                    synchronized(activeCancellationSignals) {
-                        activeCancellationSignals.add(signal)
-                    }
-                    locationManager.getCurrentLocation(
-                        provider,
-                        signal,
-                        context.mainExecutor
-                    ) { location ->
-                        if (location != null) finish(location)
-                    }
-                } else {
-                    val listener = object : LocationListener {
-                        override fun onLocationChanged(location: Location) {
-                            finish(location)
-                        }
-                        override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {}
-                        override fun onProviderEnabled(provider: String) {}
-                        override fun onProviderDisabled(provider: String) {}
-                    }
-                    listeners.add(listener)
-                    synchronized(activeOneShotListeners) {
-                        activeOneShotListeners[callback] = listener
-                    }
-                    locationManager.requestSingleUpdate(provider, listener, android.os.Looper.getMainLooper())
+                val signal = android.os.CancellationSignal()
+                signals.add(signal)
+                synchronized(activeCancellationSignals) {
+                    activeCancellationSignals.add(signal)
+                }
+                locationManager.getCurrentLocation(
+                    provider,
+                    signal,
+                    context.mainExecutor
+                ) { location ->
+                    if (location != null) finish(location)
                 }
             }
         } catch (e: Exception) {

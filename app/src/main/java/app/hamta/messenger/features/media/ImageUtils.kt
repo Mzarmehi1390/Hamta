@@ -191,7 +191,6 @@ object ImageUtils {
     }
 
     private fun decodeWithImageDecoder(path: String, maxDim: Int): Bitmap? {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return null
         return try {
             val source = ImageDecoder.createSource(File(path))
             ImageDecoder.decodeBitmap(source) { decoder, info, _ ->

@@ -91,29 +91,27 @@ class NotificationManager(
     }
 
     private fun createNotificationChannel() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            // DM notifications channel
-            val dmName = context.getString(R.string.notification_channel_direct_messages)
-            val dmDescriptionText = context.getString(R.string.notification_channel_dm_desc)
-            val dmImportance = NotificationManager.IMPORTANCE_HIGH
-            val dmChannel = NotificationChannel(CHANNEL_ID, dmName, dmImportance).apply {
-                description = dmDescriptionText
-                enableVibration(true)
-                setShowBadge(true)
-            }
-            systemNotificationManager.createNotificationChannel(dmChannel)
-
-            // Geohash notifications channel
-            val geohashName = context.getString(R.string.notification_channel_geohash_chats)
-            val geohashDescriptionText = context.getString(R.string.notification_channel_geohash_desc)
-            val geohashImportance = NotificationManager.IMPORTANCE_HIGH
-            val geohashChannel = NotificationChannel(GEOHASH_CHANNEL_ID, geohashName, geohashImportance).apply {
-                description = geohashDescriptionText
-                enableVibration(true)
-                setShowBadge(true)
-            }
-            systemNotificationManager.createNotificationChannel(geohashChannel)
+        // DM notifications channel
+        val dmName = context.getString(R.string.notification_channel_direct_messages)
+        val dmDescriptionText = context.getString(R.string.notification_channel_dm_desc)
+        val dmImportance = NotificationManager.IMPORTANCE_HIGH
+        val dmChannel = NotificationChannel(CHANNEL_ID, dmName, dmImportance).apply {
+            description = dmDescriptionText
+            enableVibration(true)
+            setShowBadge(true)
         }
+        systemNotificationManager.createNotificationChannel(dmChannel)
+
+        // Geohash notifications channel
+        val geohashName = context.getString(R.string.notification_channel_geohash_chats)
+        val geohashDescriptionText = context.getString(R.string.notification_channel_geohash_desc)
+        val geohashImportance = NotificationManager.IMPORTANCE_HIGH
+        val geohashChannel = NotificationChannel(GEOHASH_CHANNEL_ID, geohashName, geohashImportance).apply {
+            description = geohashDescriptionText
+            enableVibration(true)
+            setShowBadge(true)
+        }
+        systemNotificationManager.createNotificationChannel(geohashChannel)
     }
 
     /**

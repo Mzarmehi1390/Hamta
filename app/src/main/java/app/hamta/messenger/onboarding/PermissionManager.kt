@@ -50,19 +50,12 @@ class PermissionManager(private val context: Context) {
     fun getRequiredPermissions(): List<String> {
         val permissions = mutableListOf<String>()
 
-        // Bluetooth permissions (API level dependent)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            permissions.addAll(listOf(
-                Manifest.permission.BLUETOOTH_ADVERTISE,
-                Manifest.permission.BLUETOOTH_CONNECT,
-                Manifest.permission.BLUETOOTH_SCAN
-            ))
-        } else {
-            permissions.addAll(listOf(
-                Manifest.permission.BLUETOOTH,
-                Manifest.permission.BLUETOOTH_ADMIN
-            ))
-        }
+        // Bluetooth (Nearby devices) permissions
+        permissions.addAll(listOf(
+            Manifest.permission.BLUETOOTH_ADVERTISE,
+            Manifest.permission.BLUETOOTH_CONNECT,
+            Manifest.permission.BLUETOOTH_SCAN
+        ))
 
         // Location permissions (required for Bluetooth LE scanning)
         permissions.addAll(listOf(
@@ -76,19 +69,15 @@ class PermissionManager(private val context: Context) {
     }
 
     /**
-     * Background location permission is required on Android 10+ for background BLE scanning.
+     * Background location permission is required for background BLE scanning.
      * Must be requested after foreground location permissions are granted.
      */
     fun needsBackgroundLocationPermission(): Boolean {
-        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+        return true
     }
 
     fun getBackgroundLocationPermission(): String? {
-        return if (needsBackgroundLocationPermission()) {
-            Manifest.permission.ACCESS_BACKGROUND_LOCATION
-        } else {
-            null
-        }
+        return Manifest.permission.ACCESS_BACKGROUND_LOCATION
     }
 
     fun isBackgroundLocationGranted(): Boolean {
@@ -131,17 +120,12 @@ class PermissionManager(private val context: Context) {
      * Check if battery optimization is disabled for this app
      */
     fun isBatteryOptimizationDisabled(): Boolean {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            try {
-                val powerManager = context.getSystemService(Context.POWER_SERVICE) as PowerManager
-                powerManager.isIgnoringBatteryOptimizations(context.packageName)
-            } catch (e: Exception) {
-                Log.e(TAG, "Error checking battery optimization status", e)
-                false
-            }
-        } else {
-            // Battery optimization doesn't exist on Android < 6.0
-            true
+        return try {
+            val powerManager = context.getSystemService(Context.POWER_SERVICE) as PowerManager
+            powerManager.isIgnoringBatteryOptimizations(context.packageName)
+        } catch (e: Exception) {
+            Log.e(TAG, "Error checking battery optimization status", e)
+            false
         }
     }
 
@@ -149,7 +133,7 @@ class PermissionManager(private val context: Context) {
      * Check if battery optimization is supported on this device
      */
     fun isBatteryOptimizationSupported(): Boolean {
-        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
+        return true
     }
 
     /**
@@ -171,18 +155,11 @@ class PermissionManager(private val context: Context) {
         val categories = mutableListOf<PermissionCategory>()
 
         // Bluetooth/Nearby Devices category
-        val bluetoothPermissions = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            listOf(
-                Manifest.permission.BLUETOOTH_ADVERTISE,
-                Manifest.permission.BLUETOOTH_CONNECT,
-                Manifest.permission.BLUETOOTH_SCAN
-            )
-        } else {
-            listOf(
-                Manifest.permission.BLUETOOTH,
-                Manifest.permission.BLUETOOTH_ADMIN
-            )
-        }
+        val bluetoothPermissions = listOf(
+            Manifest.permission.BLUETOOTH_ADVERTISE,
+            Manifest.permission.BLUETOOTH_CONNECT,
+            Manifest.permission.BLUETOOTH_SCAN
+        )
 
         categories.add(
             PermissionCategory(
