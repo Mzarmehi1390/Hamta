@@ -1,10 +1,10 @@
 
-package com.roman.zemzeme.mesh
+package app.hamta.messenger.mesh
 
-import com.roman.zemzeme.model.RoutedPacket
-import com.roman.zemzeme.protocol.ZemzemePacket
-import com.roman.zemzeme.protocol.MessageType
-import com.roman.zemzeme.util.toHexString
+import app.hamta.messenger.model.RoutedPacket
+import app.hamta.messenger.protocol.HamtaPacket
+import app.hamta.messenger.protocol.MessageType
+import app.hamta.messenger.util.toHexString
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
@@ -34,8 +34,8 @@ class PacketRelayManagerTest {
         whenever(delegate.getBroadcastRecipient()).thenReturn(byteArrayOf(0,0,0,0,0,0,0,0))
     }
 
-    private fun createPacket(route: List<ByteArray>?, recipient: String? = null): ZemzemePacket {
-        return ZemzemePacket(
+    private fun createPacket(route: List<ByteArray>?, recipient: String? = null): HamtaPacket {
+        return HamtaPacket(
             type = MessageType.MESSAGE.value,
             senderID = hexStringToPeerBytes(otherPeerID),
             recipientID = recipient?.let { hexStringToPeerBytes(it) },

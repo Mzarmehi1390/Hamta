@@ -1,10 +1,10 @@
-package com.zemzeme
+package com.hamta
 
 import android.content.Context
 import androidx.core.app.NotificationManagerCompat
 import androidx.test.core.app.ApplicationProvider
-import com.roman.zemzeme.ui.NotificationManager
-import com.roman.zemzeme.util.NotificationIntervalManager
+import app.hamta.messenger.ui.NotificationManager
+import app.hamta.messenger.util.NotificationIntervalManager
 import org.junit.Before
 import org.junit.Ignore
 import org.junit.Test

@@ -1,8 +1,8 @@
-package com.zemzeme
+package com.hamta
 
-import com.roman.zemzeme.model.ZemzemeFilePacket
-import com.roman.zemzeme.model.ZemzemeMessage
-import com.roman.zemzeme.model.ZemzemeMessageType
+import app.hamta.messenger.model.HamtaFilePacket
+import app.hamta.messenger.model.HamtaMessage
+import app.hamta.messenger.model.HamtaMessageType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Test
@@ -22,7 +22,7 @@ class FileTransferTest {
     fun `encode and decode file packet with all fields should preserve data`() {
         // Given: Complete file packet
         val contentArray = ByteArray(1024) { (it % 256).toByte() }
-        val originalPacket = ZemzemeFilePacket(
+        val originalPacket = HamtaFilePacket(
             fileName = "test.png",
             mimeType = "image/png",
             fileSize = 1024000,
@@ -31,7 +31,7 @@ class FileTransferTest {
 
         // When: Encode and decode
         val encoded = originalPacket.encode()
-        val decoded = ZemzemeFilePacket.decode(encoded!!)
+        val decoded = HamtaFilePacket.decode(encoded!!)
 
         // Then: Data should be preserved
         assertNotNull(decoded)
@@ -47,7 +47,7 @@ class FileTransferTest {
     @Test
     fun `encode file packet with filename should include filename TLV`() {
         // Given: Packet with filename
-        val packet = ZemzemeFilePacket(
+        val packet = HamtaFilePacket(
             fileName = "myimage.jpg",
             mimeType = "image/jpeg",
             fileSize = 2048,
@@ -82,7 +82,7 @@ class FileTransferTest {
     fun `encode file size should use big endian byte order for file size`() {
         // Given: File with specific size
         val fileSize = 0x12345678L
-        val packet = ZemzemeFilePacket(
+        val packet = HamtaFilePacket(
             fileName = "test.bin",
             mimeType = "application/octet-stream",
             fileSize = fileSize,
@@ -117,7 +117,7 @@ class FileTransferTest {
     @Test
     fun `decode minimal file packet should handle defaults correctly`() {
         // Given: Minimal valid packet (the constructor requires non-null values)
-        val originalPacket = ZemzemeFilePacket(
+        val originalPacket = HamtaFilePacket(
             fileName = "test",
             mimeType = "application/octet-stream",
             fileSize = 32,  // Matches content size
@@ -126,7 +126,7 @@ class FileTransferTest {
 
         // When: Encode and decode
         val encoded = originalPacket.encode()
-        val decoded = ZemzemeFilePacket.decode(encoded!!)
+        val decoded = HamtaFilePacket.decode(encoded!!)
 
         // Then: Data should be preserved completely
         assertNotNull(decoded)
@@ -142,32 +142,32 @@ class FileTransferTest {
     @Test
     fun `replaceFilePathInContent should correctly format content markers for different file types`() {
         // Given: Different file types
-        val imageMessage = ZemzemeMessage(
+        val imageMessage = HamtaMessage(
             id = "test1",
             sender = "alice",
             senderPeerID = "12345678",
-            content = "/data/user/0/com.roman.zemzeme/files/images/photo.jpg",
-            type = ZemzemeMessageType.Image,
+            content = "/data/user/0/app.hamta.messenger/files/images/photo.jpg",
+            type = HamtaMessageType.Image,
             timestamp = Date(System.currentTimeMillis()),
             isPrivate = false
         )
 
-        val audioMessage = ZemzemeMessage(
+        val audioMessage = HamtaMessage(
             id = "test2",
             sender = "bob",
             senderPeerID = "87654321",
-            content = "/data/user/0/com.roman.zemzeme/files/audio/voice.amr",
-            type = ZemzemeMessageType.Audio,
+            content = "/data/user/0/app.hamta.messenger/files/audio/voice.amr",
+            type = HamtaMessageType.Audio,
             timestamp = Date(System.currentTimeMillis()),
             isPrivate = false
         )
 
-        val fileMessage = ZemzemeMessage(
+        val fileMessage = HamtaMessage(
             id = "test3",
             sender = "charlie",
             senderPeerID = "11223344",
-            content = "/data/user/0/com.roman.zemzeme/files/documents/document.pdf",
-            type = ZemzemeMessageType.File,
+            content = "/data/user/0/app.hamta.messenger/files/documents/document.pdf",
+            type = HamtaMessageType.File,
             timestamp = Date(System.currentTimeMillis()),
             isPrivate = false
         )
@@ -175,7 +175,7 @@ class FileTransferTest {
         // When: Converting to display format (this would be done in MessageMutable)
         var result = imageMessage.content
         result = result.replace(
-            "/data/user/0/com.roman.zemzeme/files/images/photo.jpg",
+            "/data/user/0/app.hamta.messenger/files/images/photo.jpg",
             "[image] photo.jpg"
         )
 
@@ -191,12 +191,12 @@ class FileTransferTest {
         // The actual function is in a separate utility file as part of the refactoring
 
         // Given: Incoming image message
-        val imageMessage = ZemzemeMessage(
+        val imageMessage = HamtaMessage(
             id = "test1",
             sender = "alice",
             senderPeerID = "1234abcd",
             content = "📷 sent an image", // This would be the result of the utility function
-            type = ZemzemeMessageType.Image,
+            type = HamtaMessageType.Image,
             timestamp = Date(System.currentTimeMillis()),
             isPrivate = true
         )

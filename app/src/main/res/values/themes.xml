@@ -3,7 +3,7 @@
     <!-- Day theme container. Matches the Telegram day palette so the window
          is white from the first frame instead of flashing black before Compose
          draws (Material3 theming itself lives in Theme.kt). -->
-    <style name="Theme.ZemzemeAndroid" parent="android:Theme.Material.Light.NoActionBar">
+    <style name="Theme.HamtaAndroid" parent="android:Theme.Material.Light.NoActionBar">
         <!-- Edge-to-edge configuration -->
         <item name="android:windowTranslucentStatus">false</item>
         <item name="android:windowTranslucentNavigation">false</item>

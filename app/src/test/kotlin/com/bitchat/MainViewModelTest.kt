@@ -1,9 +1,9 @@
-package com.zemzeme
+package com.hamta
 
-import com.roman.zemzeme.MainViewModel
-import com.roman.zemzeme.onboarding.BatteryOptimizationStatus
-import com.roman.zemzeme.onboarding.LocationStatus
-import com.roman.zemzeme.onboarding.OnboardingState
+import app.hamta.messenger.MainViewModel
+import app.hamta.messenger.onboarding.BatteryOptimizationStatus
+import app.hamta.messenger.onboarding.LocationStatus
+import app.hamta.messenger.onboarding.OnboardingState
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

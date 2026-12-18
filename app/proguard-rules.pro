@@ -1,25 +1,25 @@
 # Add project specific ProGuard rules here.
 # You can control the set of applied configuration files using the
 # proguardFiles setting in build.gradle.
--keep class com.roman.zemzeme.protocol.** { *; }
--keep class com.roman.zemzeme.crypto.** { *; }
+-keep class app.hamta.messenger.protocol.** { *; }
+-keep class app.hamta.messenger.crypto.** { *; }
 -keep class golib.** { *; }
 -dontwarn org.bouncycastle.**
 -keep class org.bouncycastle.** { *; }
 
 # Keep SecureIdentityStateManager from being obfuscated to prevent reflection issues
--keep class com.roman.zemzeme.identity.SecureIdentityStateManager {
+-keep class app.hamta.messenger.identity.SecureIdentityStateManager {
     private android.content.SharedPreferences prefs;
     *;
 }
 
 # Keep all classes that might use reflection
--keep class com.roman.zemzeme.favorites.** { *; }
--keep class com.roman.zemzeme.nostr.** { *; }
--keep class com.roman.zemzeme.identity.** { *; }
+-keep class app.hamta.messenger.favorites.** { *; }
+-keep class app.hamta.messenger.nostr.** { *; }
+-keep class app.hamta.messenger.identity.** { *; }
 
 # Keep Tor implementation (always included)
--keep class com.roman.zemzeme.net.RealTorProvider { *; }
+-keep class app.hamta.messenger.net.RealTorProvider { *; }
 
 # Arti (Custom Tor implementation in Rust) ProGuard rules
 -keep class info.guardianproject.arti.** { *; }

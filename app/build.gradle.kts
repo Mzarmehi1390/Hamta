@@ -13,7 +13,7 @@ val localProps = Properties().apply {
 }
 
 android {
-    namespace = "com.roman.zemzeme"
+    namespace = "app.hamta.messenger"
     compileSdk = libs.versions.compileSdk.get().toInt()
 
     defaultConfig {

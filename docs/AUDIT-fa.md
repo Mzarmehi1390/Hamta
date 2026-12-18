@@ -45,7 +45,7 @@ Keystore، PIN با PBKDF2 (۱۰۰٬۰۰۰ دور) و قفل افزایشی، ب
 | WebView نقشه | `assets/geohash_picker.html`, `assets/leaflet/*`, `ui/GeohashPickerActivity.kt` | Leaflet از unpkg به asset محلی منتقل شد، CSP سخت‌گیرانه اضافه شد (فقط self + تصاویر tile)، DOM storage خاموش شد. |
 | جلوگیری از اسکرین‌شات در حالت قفل | `MainActivity.kt` | وقتی App Lock فعال است `FLAG_SECURE` تنظیم می‌شود (اسکرین‌شات/ضبط صفحه/thumbnail Recents مسدود). |
 | سخت‌سازی Intent | `MainActivity.kt` | اکسترای خطرناک `ACTION_QUIT_APP` حذف شد؛ peerID و geohash ورودی نوتیفیکیشن اعتبارسنجی می‌شوند. |
-| حذف سطح حملهٔ مانیفست | `AndroidManifest.xml`, `iconswitch/*`, `ui/AboutSheet.kt`, `BitchatApplication.kt` | ۱۰۰ `activity-alias` صادرشده حذف شد؛ فقط `MainActivity` با launcher + deep link `zemzeme://verify` باقی ماند. گیرندهٔ غیرموجود `NotificationPermissionChangedReceiver` هم حذف شد. |
+| حذف سطح حملهٔ مانیفست | `AndroidManifest.xml`, `iconswitch/*`, `ui/AboutSheet.kt`, `BitchatApplication.kt` | ۱۰۰ `activity-alias` صادرشده حذف شد؛ فقط `MainActivity` با launcher + deep link `hamta://verify` باقی ماند. گیرندهٔ غیرموجود `NotificationPermissionChangedReceiver` هم حذف شد. |
 
 ### موارد باقی‌مانده (پیشنهاد برای دور بعد)
 
@@ -143,7 +143,7 @@ Keystore، PIN با PBKDF2 (۱۰۰٬۰۰۰ دور) و قفل افزایشی، ب
 ## ۵) کارکردی/عملیاتی
 
 - **حذف کامل Refresh App Icon & Name:** UI از `AboutSheet`، کد از `BitchatApplication`، پکیج `iconswitch` حذف شد
-  و مانیفست از ۲۲۴۳ خط به ۱۴۱ خط رسید؛ `MainActivity` خودش `MAIN/LAUNCHER` و `VIEW zemzeme://verify` دارد.
+  و مانیفست از ۲۲۴۳ خط به ۱۴۱ خط رسید؛ `MainActivity` خودش `MAIN/LAUNCHER` و `VIEW hamta://verify` دارد.
 - **ارسال عکس در کانال‌های geohash:** قطعه‌بندی + reassembly مشترک P2P/Nostr + مسیر آفلاین decode.
 - **کشف/اتصال BLE و P2P:** اصلاحات بخش ۳ (PowerManager، اسکن، watchdog اتصال، backoff تبلیغ، گیرندهٔ وضعیت
   بلوتوث، بازیابی شبکهٔ P2P) زمان پیدا شدن دو دستگاه و اتصال پس از قطع/وصل را به‌طور محسوس کوتاه می‌کند.

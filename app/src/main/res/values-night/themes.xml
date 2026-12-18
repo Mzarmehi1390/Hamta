@@ -2,7 +2,7 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Night theme container. Same structure as the day theme with the
          Telegram night window background, so no black-to-black flash. -->
-    <style name="Theme.ZemzemeAndroid" parent="android:Theme.Material.NoActionBar">
+    <style name="Theme.HamtaAndroid" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowTranslucentStatus">false</item>
         <item name="android:windowTranslucentNavigation">false</item>
         <item name="android:statusBarColor">@android:color/transparent</item>

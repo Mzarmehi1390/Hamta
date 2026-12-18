@@ -4,7 +4,7 @@
 
 Hamta is an Android messenger that keeps working when the internet does not. Nearby devices form a Bluetooth LE mesh, remote peers connect directly over the internet through libp2p/ICE, and relay-based messaging is available over Nostr. Messages are end-to-end encrypted and stored locally on the device. No registration, no phone number, no central Hamta server.
 
-Hamta is a continuation of [Zemzeme](https://zemzeme.app), which is a fork of [bitchat](https://github.com/permissionlesstech/bitchat-android) (v1.7.0). The full lineage and credits are preserved below and the project remains under the MIT License.
+Hamta is based on [bitchat](https://github.com/permissionlesstech/bitchat-android) (v1.7.0) and is released under the MIT License.
 
 ---
 
@@ -187,7 +187,7 @@ Settings → App Lock enables PIN + biometric protection. After five wrong PIN a
 ## Project structure
 
 ```
-app/src/main/java/com/roman/zemzeme/
+app/src/main/java/app/hamta/messenger/
 ├── crypto/            Noise facade, Ed25519 identity
 ├── favorites/         Peer bookmarking & persistence
 ├── geohash/           Platform location, geohash channels
@@ -238,7 +238,6 @@ app/src/main/java/com/roman/zemzeme/
 Released under the MIT License (see [LICENSE](LICENSE)). Original copyright notices are preserved:
 
 - **[bitchat](https://github.com/permissionlesstech/bitchat-android)** — the original project this codebase is based on (core BLE mesh, Noise integration, gossip relay and original app design).
-- **[Zemzeme](https://zemzeme.app)** — the fork that added the libp2p/ICE transport, Nostr layer, channel encryption and the Android UI this project continues from.
 - **[libp2p](https://libp2p.io)** — the modular peer-to-peer networking stack powering the P2P/ICE transport.
 - **[Protocol Labs](https://protocol.ai)** — creators of libp2p.
 - **[Nostr Protocol](https://nostr.com)** — open protocol for decentralised messaging.

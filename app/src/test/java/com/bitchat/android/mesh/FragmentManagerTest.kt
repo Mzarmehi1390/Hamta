@@ -1,8 +1,8 @@
-package com.roman.zemzeme.mesh
+package app.hamta.messenger.mesh
 
-import com.roman.zemzeme.protocol.ZemzemePacket
-import com.roman.zemzeme.protocol.MessageType
-import com.roman.zemzeme.model.FragmentPayload
+import app.hamta.messenger.protocol.HamtaPacket
+import app.hamta.messenger.protocol.MessageType
+import app.hamta.messenger.model.FragmentPayload
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -30,7 +30,7 @@ class FragmentManagerTest {
         val payload = ByteArray(1000)
         Random().nextBytes(payload)
 
-        val packet = ZemzemePacket(
+        val packet = HamtaPacket(
             version = 1u,
             type = MessageType.MESSAGE.value,
             senderID = hexStringToByteArray(senderID),
@@ -69,7 +69,7 @@ class FragmentManagerTest {
             hexStringToByteArray("1234567890ABCDEF")
         )
 
-        val packet = ZemzemePacket(
+        val packet = HamtaPacket(
             version = 2u,
             type = MessageType.MESSAGE.value,
             senderID = hexStringToByteArray(senderID),
@@ -103,7 +103,7 @@ class FragmentManagerTest {
         Random().nextBytes(payload)
         
         // 1. Without route
-        val packetNoRoute = ZemzemePacket(
+        val packetNoRoute = HamtaPacket(
             version = 1u,
             type = MessageType.MESSAGE.value,
             senderID = hexStringToByteArray(senderID),
@@ -119,7 +119,7 @@ class FragmentManagerTest {
         
         // 2. With large route (e.g., 5 hops)
         val route = List(5) { hexStringToByteArray("000000000000000$it") }
-        val packetWithRoute = ZemzemePacket(
+        val packetWithRoute = HamtaPacket(
             version = 2u,
             type = MessageType.MESSAGE.value,
             senderID = hexStringToByteArray(senderID),
@@ -150,7 +150,7 @@ class FragmentManagerTest {
         val originalPayload = ByteArray(1500)
         Random().nextBytes(originalPayload)
         
-        val originalPacket = ZemzemePacket(
+        val originalPacket = HamtaPacket(
             version = 1u,
             type = MessageType.FILE_TRANSFER.value,
             senderID = hexStringToByteArray(senderID),
@@ -162,7 +162,7 @@ class FragmentManagerTest {
         
         val fragments = fragmentManager.createFragments(originalPacket)
         
-        var reassembledPacket: ZemzemePacket? = null
+        var reassembledPacket: HamtaPacket? = null
         
         // Feed fragments back into FragmentManager
         // Note: FragmentManager stores state in incomingFragments

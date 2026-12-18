@@ -1,6 +1,6 @@
-package com.zemzeme
+package com.hamta
 
-import com.roman.zemzeme.mesh.PeerManager
+import app.hamta.messenger.mesh.PeerManager
 import junit.framework.TestCase.assertEquals
 import org.junit.Test
 

@@ -1,4 +1,4 @@
-package com.zemzeme
+package com.hamta
 
 import androidx.compose.ui.graphics.Color
 import org.junit.Assert.assertEquals
