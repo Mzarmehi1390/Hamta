@@ -28,11 +28,6 @@
 -dontwarn info.guardianproject.arti.**
 -dontwarn org.torproject.arti.**
 
-# Fix for AbstractMethodError on API < 29 where LocationListener methods are abstract
--keepclassmembers class * implements android.location.LocationListener {
-    public <methods>;
-}
-
 # Strip verbose/debug logging from release builds (privacy + performance)
 -assumenosideeffects class android.util.Log {
     public static int v(...);

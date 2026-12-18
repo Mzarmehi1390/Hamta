@@ -36,8 +36,10 @@ import app.hamta.messenger.model.HamtaMessageType
 import androidx.compose.material3.ColorScheme
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.ImageDecoder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -174,6 +176,30 @@ private sealed class ImageLoadState {
 }
 
 private fun decodeImageScaled(path: String, maxDim: Int): Bitmap? {
+    // API 31+: ImageDecoder reads JPEG, PNG, WebP and HEIC, applies EXIF
+    // rotation and scales in a single pass, so big chat photos use less CPU
+    // and memory than BitmapFactory's decode-then-scale path.
+    try {
+        val source = ImageDecoder.createSource(File(path))
+        return ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
+            decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+            decoder.isMutableRequired = false
+            val longest = maxOf(info.size.width, info.size.height)
+            if (longest > maxDim) {
+                val ratio = maxDim.toFloat() / longest
+                decoder.setTargetSize(
+                    (info.size.width * ratio).toInt().coerceAtLeast(1),
+                    (info.size.height * ratio).toInt().coerceAtLeast(1)
+                )
+            }
+        }
+    } catch (_: Exception) {
+    } catch (_: OutOfMemoryError) {
+    }
+    return decodeImageScaledFallback(path, maxDim)
+}
+
+private fun decodeImageScaledFallback(path: String, maxDim: Int): Bitmap? {
     return try {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(path, bounds)

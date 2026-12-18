@@ -144,10 +144,10 @@ class BatteryOptimizationManager(
      * Get battery optimization status for logging
      */
     fun getBatteryOptimizationStatus(): String {
-        return when {
-            !isBatteryOptimizationSupported() -> "Not supported (Android < 6.0)"
-            isBatteryOptimizationDisabled() -> "Disabled (app is whitelisted)"
-            else -> "Enabled (app is being optimized)"
+        return if (isBatteryOptimizationDisabled()) {
+            "Disabled (app is whitelisted)"
+        } else {
+            "Enabled (app is being optimized)"
         }
     }
 

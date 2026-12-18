@@ -163,8 +163,7 @@ object GlassModalBackdrop {
 
 /**
  * Apply to the app's root content. Blurs that content (not the modal, which
- * lives in its own window) whenever a modal is open. Real blur needs Android
- * 12+; older versions keep the plain scrim.
+ * lives in its own window) whenever a modal is open.
  */
 @Composable
 fun Modifier.glassModalBlur(radius: Dp = 28.dp): Modifier {
