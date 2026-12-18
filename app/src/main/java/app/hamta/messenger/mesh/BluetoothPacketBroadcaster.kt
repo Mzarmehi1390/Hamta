@@ -288,13 +288,13 @@ class BluetoothPacketBroadcaster(
         gattServer: BluetoothGattServer?,
         characteristic: BluetoothGattCharacteristic?
     ) {
-        // Submit broadcast request to actor for serialized processing
-        broadcasterScope.launch {
-            try {
-                broadcasterActor.send(BroadcastRequest(routed, gattServer, characteristic))
-            } catch (e: Exception) {
-                Log.w(TAG, "Failed to send broadcast request to actor: ${e.message}")
-                // Fallback to direct processing if actor fails
+        // Enqueue directly (no coroutine per frame) so fragments keep their
+        // order and no scheduler delay is added between them.
+        val result = broadcasterActor.trySend(BroadcastRequest(routed, gattServer, characteristic))
+        if (result.isFailure) {
+            Log.w(TAG, "Failed to enqueue broadcast request: ${result.exceptionOrNull()?.message}")
+            // Fallback to direct processing if actor fails
+            broadcasterScope.launch {
                 broadcastSinglePacketInternal(routed, gattServer, characteristic)
             }
         }
@@ -487,10 +487,10 @@ class BluetoothPacketBroadcaster(
     ): Boolean {
         return try {
             characteristic?.let { char ->
-                char.value = data
-                // Wait for onNotificationSent before the next fragment; otherwise
-                // Android drops frames of a large multi-fragment transfer.
+                // Value is set inside the lock so a concurrent sender cannot
+                // overwrite it before the frame is handed to the stack.
                 BleFrameFlowControl.send(device.address) {
+                    char.value = data
                     gattServer?.notifyCharacteristicChanged(device, char, false) ?: false
                 }
             } ?: false
@@ -514,13 +514,13 @@ class BluetoothPacketBroadcaster(
     ): Boolean {
         return try {
             deviceConn.characteristic?.let { char ->
-                char.value = data
                 // One pending GATT operation per connection: write WITH response
                 // so the stack confirms each frame. BleFrameFlowControl waits for
                 // the callback and retries while the stack is busy instead of
                 // dropping fragments (which lost whole photos).
-                char.writeType = BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
                 BleFrameFlowControl.send(deviceConn.device.address) {
+                    char.value = data
+                    char.writeType = BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
                     deviceConn.gatt?.writeCharacteristic(char) ?: false
                 }
             } ?: false

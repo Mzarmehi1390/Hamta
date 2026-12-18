@@ -20,8 +20,8 @@ android {
         applicationId = "app.hamta.messenger"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 4
-        versionName = "2.0.0"
+        versionCode = 5
+        versionName = "2.0.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -71,24 +71,8 @@ android {
         }
     }
 
-    // APK splits for GitHub releases - creates arm64, x86_64, and universal APKs
-    // AAB for Play Store handles architecture distribution automatically
-    // Splits are enabled only for release assemble tasks; debug builds always produce
-    // a single app-debug.apk so CI uploads exactly one file.
-    val enableSplits = gradle.startParameter.taskNames.any { taskName ->
-        taskName.contains("assemble", ignoreCase = true) &&
-            taskName.contains("release", ignoreCase = true) &&
-            !taskName.contains("bundle", ignoreCase = true)
-    }
-
-    splits {
-        abi {
-            isEnable = enableSplits
-            reset()
-            include("arm64-v8a", "x86_64", "armeabi-v7a", "x86")
-            isUniversalApk = true  // For F-Droid and fallback
-        }
-    }
+    // One release APK only: no ABI splits. The single universal APK contains
+    // all native ABIs and installs on every Android 12+ phone.
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_1_8

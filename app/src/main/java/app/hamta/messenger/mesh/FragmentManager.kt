@@ -96,30 +96,42 @@ class FragmentManager {
         // Calculate dynamic fragment size to fit in MTU (512)
         // Packet = Header + Sender + Recipient + Route + FragmentHeader + Payload + PaddingBuffer
         val hasRoute = packet.route != null
-        val version = if (hasRoute) 2 else 1
-        val headerSize = if (version == 2) 15 else 13
+        // v2 headers are longer; packet.version can be 2 even without a route.
+        val headerSize = if (hasRoute || packet.version >= 2u.toUByte()) 15 else 13
         val senderSize = 8
         val recipientSize = if (packet.recipientID != null) 8 else 0
         // Route: 1 byte count + 8 bytes per hop
         val routeSize = if (hasRoute) (1 + (packet.route?.size ?: 0) * 8) else 0
         val fragmentHeaderSize = 13 // FragmentPayload header
-        val paddingBuffer = 16 // MessagePadding.optimalBlockSize adds 16 bytes overhead
 
-        // Overhead of one encoded fragment frame plus the ATT header (3 bytes).
-        val packetOverhead = headerSize + senderSize + recipientSize + routeSize + fragmentHeaderSize + paddingBuffer
+        // Raw bytes of one fragment frame without padding.
+        val baseOverhead = headerSize + senderSize + recipientSize + routeSize + fragmentHeaderSize
         val safeMtu = mtu.coerceAtLeast(64)
-        val bleMaxDataSize = (safeMtu - 3 - packetOverhead).coerceIn(20, MAX_FRAGMENT_SIZE)
+        val sendable = safeMtu - 3 // ATT header takes 3 bytes
+
         // Transports with larger frames (Nostr gift wraps) can ask for bigger
         // fragments; BLE keeps the tight MTU-derived limit. The receiver only
         // reads the fragment header, so any size reassembles the same way.
-        val maxDataSize = if (maxFragmentBytes > MAX_FRAGMENT_SIZE) maxFragmentBytes else bleMaxDataSize
+        // For BLE, the fragment size must also keep the PADDED frame within the
+        // ATT payload: MessagePadding rounds frames up to 256/512/1024/2048
+        // bytes, and a frame one byte larger than the MTU is dropped by the
+        // stack (this silently broke transfers on MTU 247 links).
+        val maxDataSize = if (maxFragmentBytes > MAX_FRAGMENT_SIZE) {
+            maxFragmentBytes
+        } else {
+            var candidate = (sendable - baseOverhead).coerceAtMost(MAX_FRAGMENT_SIZE)
+            while (candidate > 20 && paddedFragmentFrameSize(baseOverhead + candidate) > sendable) {
+                candidate--
+            }
+            candidate.coerceIn(20, MAX_FRAGMENT_SIZE)
+        }
         
         if (maxDataSize <= 0) {
             Log.e(TAG, "❌ Calculated maxDataSize is non-positive ($maxDataSize). Route too large?")
             return emptyList()
         }
 
-        Log.d(TAG, "📏 Dynamic fragment size: $maxDataSize (MAX: $MAX_FRAGMENT_SIZE, Overhead: $packetOverhead)")
+        Log.d(TAG, "📏 Dynamic fragment size: $maxDataSize (MAX: $MAX_FRAGMENT_SIZE, Overhead: $baseOverhead, MTU: $safeMtu)")
 
         val fragmentChunks = stride(0, fullData.size, maxDataSize) { offset ->
             val endOffset = minOf(offset + maxDataSize, fullData.size)
@@ -265,6 +277,24 @@ class FragmentManager {
         return null
     }
     
+    /**
+     * Size of a fragment frame after BinaryProtocol padding (see
+     * MessagePadding.optimalBlockSize / pad), so it can be compared to the
+     * negotiated ATT payload size.
+     */
+    private fun paddedFragmentFrameSize(rawSize: Int): Int {
+        val total = rawSize + 16
+        val block = when {
+            total <= 256 -> 256
+            total <= 512 -> 512
+            total <= 1024 -> 1024
+            total <= 2048 -> 2048
+            else -> return rawSize
+        }
+        val paddingNeeded = block - rawSize
+        return if (paddingNeeded in 1..255) block else rawSize
+    }
+
     /**
      * Helper function to match iOS stride functionality
      * stride(from: 0, to: fullData.count, by: maxFragmentSize)

@@ -466,9 +466,14 @@ class BluetoothGattClientManager(
 
                 if (newState == BluetoothProfile.STATE_CONNECTED && status == BluetoothGatt.GATT_SUCCESS) {
                     Log.i(TAG, "Client: Successfully connected to $deviceAddress. Requesting MTU...")
-                    // Request a larger MTU. Must be done before any data transfer.
+                    // Ask for a short connection interval right away so each
+                    // confirmed frame is fast (media and text both go faster),
+                    // then request a larger MTU before any data transfer.
                     connectionScope.launch {
-                        delay(200) // A small delay can improve reliability of MTU request.
+                        try {
+                            gatt.requestConnectionPriority(BluetoothGatt.CONNECTION_PRIORITY_HIGH)
+                        } catch (_: Exception) { }
+                        delay(30)
                         try {
                             gatt.requestMtu(517)
                         } catch (e: Exception) {
@@ -542,6 +547,10 @@ class BluetoothGattClientManager(
                 removeConnectingGatt(address, gatt)
 
                 try {
+                    gatt.requestConnectionPriority(BluetoothGatt.CONNECTION_PRIORITY_HIGH)
+                } catch (_: Exception) { }
+
+                try {
                     gatt.discoverServices()
                 } catch (e: Exception) {
                     Log.w(TAG, "Client: Failed to start service discovery for $address: ${e.message}")
@@ -569,7 +578,7 @@ class BluetoothGattClientManager(
                                 gatt.writeDescriptor(descriptor)
                                 
                                 connectionScope.launch {
-                                    delay(200)
+                                    delay(80)
                                     Log.i(TAG, "Client: Connection setup complete for $address")
                                     delegate?.onDeviceConnected(gatt.device)
                                 }
@@ -599,7 +608,7 @@ class BluetoothGattClientManager(
 
             override fun onCharacteristicChanged(gatt: BluetoothGatt, characteristic: BluetoothGattCharacteristic) {
                 val value = characteristic.value
-                Log.i(TAG, "Client: Received packet from ${gatt.device.address}, size: ${value.size} bytes")
+                Log.d(TAG, "Client: Received packet from ${gatt.device.address}, size: ${value.size} bytes")
                 val packet = HamtaPacket.fromBinaryData(value)
                 if (packet != null) {
                     val peerID = packet.senderID.take(8).toByteArray().joinToString("") { "%02x".format(it) }

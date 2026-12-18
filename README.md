@@ -103,7 +103,7 @@ Relay-based messaging over WebSocket with signed identities, DMs, geohash channe
 
 | Requirement | Details |
 |---|---|
-| Android | 8.0 (API 26) or higher |
+| Android | 12 (API 31) or higher |
 | Bluetooth | Bluetooth LE (BLE) capable device |
 | JDK | 17 |
 | Android SDK | API 35 |
@@ -137,13 +137,9 @@ KEY_ALIAS=your_key_alias
 KEY_PASSWORD=your_key_password
 ```
 
-### APK splits
+### Release APK
 
-| ABI | File suffix |
-|---|---|
-| arm64-v8a | `...-arm64-v8a-release.apk` |
-| armeabi-v7a | `...-armeabi-v7a-release.apk` |
-| x86_64 | `...-x86_64-release.apk` |
+The release build produces one universal APK (`app-release.apk`) that contains all native ABIs and installs on any Android 12+ device. No ABI splits are generated.
 
 A GitHub Actions workflow (`.github/workflows/android.yml`) runs unit tests and builds a debug APK on every push / pull request.
 
