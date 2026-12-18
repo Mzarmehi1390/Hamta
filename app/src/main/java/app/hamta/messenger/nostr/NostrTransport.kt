@@ -391,12 +391,14 @@ class NostrTransport(
 
                 // Use the 4-param convenience constructor so the private hexStringToByteArray
                 // inside HamtaPacket handles the 8-byte senderID encoding correctly.
+                // copy(version = 2u): the payload is > 64 KiB, and a v1 header keeps
+                // only 16 bits of payload length, which would truncate the photo.
                 val fullPacket = HamtaPacket(
                     type = MessageType.NOISE_ENCRYPTED.value,
                     ttl = app.hamta.messenger.util.AppConstants.MESSAGE_TTL_HOPS,
                     senderID = senderPeerID,
                     payload = payload
-                )
+                ).copy(version = 2u)
 
                 val fragments = FragmentManager().createFragments(fullPacket, NOSTR_MEDIA_FRAGMENT_BYTES)
                 Log.d(TAG, "NostrTransport: fragmented into ${fragments.size} FRAGMENT packets")
@@ -486,7 +488,7 @@ class NostrTransport(
                         ttl = app.hamta.messenger.util.AppConstants.MESSAGE_TTL_HOPS,
                         senderID = senderPeerID,
                         payload = payload
-                    )
+                    ).copy(version = 2u)
 
                     val fragments = FragmentManager().createFragments(fullPacket, NOSTR_MEDIA_FRAGMENT_BYTES)
                     for ((index, fragment) in fragments.withIndex()) {

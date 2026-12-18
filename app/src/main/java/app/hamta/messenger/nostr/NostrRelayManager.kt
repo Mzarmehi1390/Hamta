@@ -113,6 +113,7 @@ class NostrRelayManager private constructor() {
     // Message queue for reliability
     private val messageQueue = mutableListOf<Pair<NostrEvent, List<String>>>()
     private val messageQueueLock = Any()
+    private val MAX_QUEUED_EVENTS = 500
     
     // Coroutine scope for background operations
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
@@ -324,19 +325,29 @@ class NostrRelayManager private constructor() {
         }
         
         val targetRelays = relayUrls ?: relaysList.map { it.url }
-        
-        // Add to queue for reliability
-        synchronized(messageQueueLock) {
-            messageQueue.add(Pair(event, targetRelays))
-        }
-        
-        // Attempt immediate send
+
+        // Attempt immediate send on connected relays and queue only the offline
+        // ones. Queue entries are removed when sent (see onOpen), so a reconnect
+        // never replays the whole session history to the relay.
         scope.launch {
+            var queued = 0
             targetRelays.forEach { relayUrl ->
                 val webSocket = connections[relayUrl]
                 if (webSocket != null) {
                     sendToRelay(event, webSocket, relayUrl)
+                } else {
+                    synchronized(messageQueueLock) {
+                        // Bound the queue so stale media chunks cannot pile up forever.
+                        if (messageQueue.size >= MAX_QUEUED_EVENTS) {
+                            messageQueue.removeAt(0)
+                        }
+                        messageQueue.add(Pair(event, listOf(relayUrl)))
+                    }
+                    queued++
                 }
+            }
+            if (queued > 0) {
+                Log.d(TAG, "Queued kind=${event.kind} event for $queued offline relay(s)")
             }
         }
     }
@@ -914,13 +925,15 @@ class NostrRelayManager private constructor() {
             // Restore all active subscriptions for this relay
             restoreSubscriptionsForRelay(relayUrl, webSocket)
             
-            // Process any queued messages for this relay
+            // Process any queued messages for this relay and drop them from the
+            // queue, so they are sent once instead of on every reconnect.
             synchronized(messageQueueLock) {
                 val iterator = messageQueue.iterator()
                 while (iterator.hasNext()) {
                     val (event, targetRelays) = iterator.next()
                     if (relayUrl in targetRelays) {
                         sendToRelay(event, webSocket, relayUrl)
+                        iterator.remove()
                     }
                 }
             }

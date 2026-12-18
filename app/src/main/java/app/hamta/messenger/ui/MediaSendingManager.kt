@@ -255,7 +255,25 @@ class MediaSendingManager(
             messageManager.addPrivateMessage(toPeerID, msg)
             messageManager.updateMessageDeliveryStatus(msg.id, DeliveryStatus.PartiallyDelivered(0, 100))
 
-            nostrTransport.sendMediaMessage(filePacket, toPeerID, "", messageID)
+            // Geohash DM contacts (nostr_<pub16> aliases) use the per-geohash
+            // identity, exactly like text messages routed by MessageRouter.
+            val geohashAliasPubkey = try {
+                app.hamta.messenger.nostr.GeohashAliasRegistry.get(toPeerID)
+            } catch (_: Exception) { null }
+            if (geohashAliasPubkey != null) {
+                val sourceGeohash = try {
+                    app.hamta.messenger.nostr.GeohashConversationRegistry.get(toPeerID)
+                } catch (_: Exception) { null }
+                Log.d(TAG, "📤 Nostr geohash FILE_TRANSFER: name='${filePacket.fileName}', to=${toPeerID.take(16)}… geohash=$sourceGeohash")
+                nostrTransport.sendMediaMessageGeohash(
+                    filePacket = filePacket,
+                    toRecipientHex = geohashAliasPubkey,
+                    messageID = messageID,
+                    sourceGeohash = sourceGeohash
+                )
+            } else {
+                nostrTransport.sendMediaMessage(filePacket, toPeerID, "", messageID)
+            }
             return
         }
 

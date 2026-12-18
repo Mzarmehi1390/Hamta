@@ -30,7 +30,9 @@ class NostrSubscriptionManager(
     fun subscribeGeohash(geohash: String, sinceMs: Long, limit: Int, id: String, handler: (NostrEvent) -> Unit) {
         scope.launch {
             val filter = NostrFilter.geohashEphemeral(geohash, sinceMs, limit)
-            relayManager.subscribeForGeohash(geohash, filter, id, handler, includeDefaults = false, nRelays = 5)
+            // Nearest relays plus the well-known defaults, so both sides of a
+            // geohash chat share at least a few reliable relays for photos.
+            relayManager.subscribeForGeohash(geohash, filter, id, handler, includeDefaults = true, nRelays = 5)
         }
     }
 

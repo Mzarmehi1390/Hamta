@@ -190,6 +190,7 @@ class BluetoothGattServerManager(
                     }
                     BluetoothProfile.STATE_DISCONNECTED -> {
                         Log.i(TAG, "Server: Device disconnected ${device.address}")
+                        BleFrameFlowControl.onDisconnected(device.address)
                         connectionTracker.cleanupDeviceConnection(device.address)
                         // Notify delegate about device disconnection so higher layers can update direct flags
                         delegate?.onDeviceDisconnected(device)
@@ -197,6 +198,11 @@ class BluetoothGattServerManager(
                 }
             }
             
+            override fun onNotificationSent(device: BluetoothDevice, status: Int) {
+                // Wake the fragment sender waiting for this frame.
+                BleFrameFlowControl.onFrameCompleted(device.address, status == BluetoothGatt.GATT_SUCCESS)
+            }
+
             override fun onServiceAdded(status: Int, service: BluetoothGattService) {
                 // Guard against callbacks after service shutdown
                 if (!isActive) {

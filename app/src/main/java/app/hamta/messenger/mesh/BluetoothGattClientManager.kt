@@ -482,6 +482,7 @@ class BluetoothGattClientManager(
 
                     connectionTimeoutJob?.cancel()
                     connectionTimeoutJob = null
+                    BleFrameFlowControl.onDisconnected(deviceAddress)
                     removeConnectingGatt(deviceAddress, gatt)
                     connectionTracker.cleanupDeviceConnection(deviceAddress)
                     connectionTracker.removePendingConnection(deviceAddress)
@@ -576,6 +577,12 @@ class BluetoothGattClientManager(
                 }
             }
             
+            @Suppress("DEPRECATION")
+            override fun onCharacteristicWrite(gatt: BluetoothGatt, characteristic: BluetoothGattCharacteristic, status: Int) {
+                // Wake the fragment sender waiting for this frame.
+                BleFrameFlowControl.onFrameCompleted(gatt.device.address, status == BluetoothGatt.GATT_SUCCESS)
+            }
+
             override fun onCharacteristicChanged(gatt: BluetoothGatt, characteristic: BluetoothGattCharacteristic) {
                 val value = characteristic.value
                 Log.i(TAG, "Client: Received packet from ${gatt.device.address}, size: ${value.size} bytes")

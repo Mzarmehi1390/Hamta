@@ -1241,9 +1241,11 @@ class BluetoothMeshService(private val context: Context) {
                         val encrypted = encryptionService.encrypt(noisePayload.encode(), recipientPeerID)
                         Log.d(TAG, "🔐 Encrypted file payload: ${encrypted.size} bytes")
                         
-                        // Create NOISE_ENCRYPTED packet (not FILE_TRANSFER!)
+                        // Create NOISE_ENCRYPTED packet (not FILE_TRANSFER!).
+                        // The v1 header stores the payload length in 16 bits, so a photo
+                        // larger than 64 KiB would be truncated on decode. Use v2 then.
                         val packet = HamtaPacket(
-                            version = 1u,
+                            version = if (encrypted.size > 0xFFFF) 2u else 1u,
                             type = MessageType.NOISE_ENCRYPTED.value,
                             senderID = hexStringToByteArray(myPeerID),
                             recipientID = hexStringToByteArray(recipientPeerID),
@@ -1258,7 +1260,7 @@ class BluetoothMeshService(private val context: Context) {
                         // Use a stable transferId based on the unencrypted file TLV payload for progress tracking
                         val transferId = sha256Hex(filePayload)
                         connectionManager.broadcastPacket(RoutedPacket(signed, transferId = transferId))
-                        Log.d(TAG, "✅ Sent encrypted file to $recipientPeerID")
+                        Log.d(TAG, "✅ Sent encrypted file to $recipientPeerID (${filePayload.size} bytes, packet v${signed.version})")
                         
                     } catch (e: Exception) {
                         Log.e(TAG, "❌ Failed to encrypt file for $recipientPeerID: ${e.message}", e)

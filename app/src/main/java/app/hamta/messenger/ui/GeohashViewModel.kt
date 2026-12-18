@@ -337,7 +337,7 @@ class GeohashViewModel(
             val event = NostrProtocol.createGeohashPresenceEvent(geohash, identity)
             val relayManager = NostrRelayManager.getInstance(getApplication())
             // Presence is lightweight, send to geohash relays
-            relayManager.sendEventToGeohash(event, geohash, includeDefaults = false, nRelays = 5)
+            relayManager.sendEventToGeohash(event, geohash, includeDefaults = true, nRelays = 5)
             Log.v(TAG, "💓 Sent presence heartbeat for $geohash")
         } catch (e: Exception) {
             Log.w(TAG, "Failed to send presence for $geohash: ${e.message}")
@@ -387,7 +387,7 @@ class GeohashViewModel(
                         val teleported = state.isTeleported.value
                         val event = NostrProtocol.createEphemeralGeohashEvent(content, channel.geohash, identity, nickname, teleported)
                         val relayManager = NostrRelayManager.getInstance(getApplication())
-                        relayManager.sendEventToGeohash(event, channel.geohash, includeDefaults = false, nRelays = 5)
+                        relayManager.sendEventToGeohash(event, channel.geohash, includeDefaults = true, nRelays = 5)
                         if (!sentViaP2P) {
                             Log.d(TAG, "📡 Sent geohash message via Nostr only")
                         }
@@ -507,7 +507,7 @@ class GeohashViewModel(
                             val event = NostrProtocol.createEphemeralGeohashEvent(
                                 chunk, channel.geohash, identity, nickname, teleported
                             )
-                            relayManager.sendEventToGeohash(event, channel.geohash, includeDefaults = false, nRelays = 5)
+                            relayManager.sendEventToGeohash(event, channel.geohash, includeDefaults = true, nRelays = 5)
                         } catch (e: Exception) {
                             Log.w(TAG, "Nostr geohash media chunk $index/${chunks.size} failed: ${e.message}")
                         }

@@ -488,8 +488,11 @@ class BluetoothPacketBroadcaster(
         return try {
             characteristic?.let { char ->
                 char.value = data
-                val result = gattServer?.notifyCharacteristicChanged(device, char, false) ?: false
-                result
+                // Wait for onNotificationSent before the next fragment; otherwise
+                // Android drops frames of a large multi-fragment transfer.
+                BleFrameFlowControl.send(device.address) {
+                    gattServer?.notifyCharacteristicChanged(device, char, false) ?: false
+                }
             } ?: false
         } catch (e: Exception) {
             Log.w(TAG, "Error sending to server connection ${device.address}: ${e.message}")
@@ -512,14 +515,13 @@ class BluetoothPacketBroadcaster(
         return try {
             deviceConn.characteristic?.let { char ->
                 char.value = data
-                // Use WRITE_NO_RESPONSE so the GATT stack allows multiple in-flight
-                // writes without blocking on onCharacteristicWrite() ACKs.
-                // WRITE_TYPE_DEFAULT (write with response) only allows one pending
-                // write per connection, causing every subsequent fragment write to
-                // fail silently when the 20ms inter-fragment delay < BLE round-trip.
+                // Write without response keeps throughput high, but Android still
+                // allows only one pending GATT operation per connection, so wait
+                // for onCharacteristicWrite before sending the next fragment.
                 char.writeType = android.bluetooth.BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE
-                val result = deviceConn.gatt?.writeCharacteristic(char) ?: false
-                result
+                BleFrameFlowControl.send(deviceConn.device.address) {
+                    deviceConn.gatt?.writeCharacteristic(char) ?: false
+                }
             } ?: false
         } catch (e: Exception) {
             Log.w(TAG, "Error sending to client connection ${deviceConn.device.address}: ${e.message}")
