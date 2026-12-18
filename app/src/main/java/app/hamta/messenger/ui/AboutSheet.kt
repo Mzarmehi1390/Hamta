@@ -44,7 +44,6 @@ import app.hamta.messenger.ui.theme.HamtaShapes
 import app.hamta.messenger.ui.theme.claySurface
 import app.hamta.messenger.ui.theme.FaIcon
 import app.hamta.messenger.ui.theme.FaIcons
-import app.hamta.messenger.ui.theme.GlassModalEffect
 import app.hamta.messenger.features.file.FileUtils
 import app.hamta.messenger.features.sharing.ApkSharingHelper
 import app.hamta.messenger.net.TorMode
@@ -1445,7 +1444,6 @@ fun PasswordPromptDialog(
     if (show && channelName != null) {
         val colorScheme = MaterialTheme.colorScheme
         
-        GlassModalEffect()
         AlertDialog(
             onDismissRequest = onDismiss,
             title = {

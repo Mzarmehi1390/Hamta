@@ -170,6 +170,14 @@ class BluetoothGattServerManager(
                 when (newState) {
                     BluetoothProfile.STATE_CONNECTED -> {
                         Log.i(TAG, "Server: Device connected ${device.address}")
+
+                        // If we already hold an outgoing client link to this phone, keep
+                        // that one and refuse the duplicate inbound link.
+                        if (connectionTracker.getDeviceConnection(device.address)?.isClient == true) {
+                            Log.d(TAG, "Server: Already connected as client to ${device.address}; rejecting duplicate link")
+                            try { gattServer?.cancelConnection(device) } catch (_: Exception) { }
+                            return
+                        }
                         
                         // Get best available RSSI (scan RSSI for server connections)
                         val rssi = connectionTracker.getBestRSSI(device.address) ?: Int.MIN_VALUE
@@ -201,6 +209,13 @@ class BluetoothGattServerManager(
             override fun onNotificationSent(device: BluetoothDevice, status: Int) {
                 // Wake the fragment sender waiting for this frame.
                 BleFrameFlowControl.onFrameCompleted(device.address, status == BluetoothGatt.GATT_SUCCESS)
+            }
+
+            override fun onMtuChanged(device: BluetoothDevice, mtu: Int) {
+                Log.i(TAG, "Server: MTU changed for ${device.address} to $mtu")
+                connectionTracker.getDeviceConnection(device.address)?.let { conn ->
+                    connectionTracker.updateDeviceConnection(device.address, conn.copy(mtu = mtu))
+                }
             }
 
             override fun onServiceAdded(status: Int, service: BluetoothGattService) {

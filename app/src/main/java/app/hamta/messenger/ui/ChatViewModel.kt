@@ -131,13 +131,103 @@ class ChatViewModel(
             toPeerIDOrNull
         }
 
-        // BLE session guard only applies to BLE-addressed peers.
-        if (!meshService.hasEstablishedSession(canonicalPeerID)) {
-            Log.w(TAG, "Blocked media send: no established BLE session for ${canonicalPeerID.take(16)}…")
-            return null
+        // Keep the conversation key for message storage/UI. MediaSendingManager
+        // maps it to the right transport target when it sends.
+        if (meshService.getPeerInfo(toPeerIDOrNull)?.isConnected == true &&
+            meshService.hasEstablishedSession(toPeerIDOrNull)) {
+            return toPeerIDOrNull
         }
 
-        return canonicalPeerID
+        // Live mesh peer whose Noise key is this 64-hex favorite?
+        val liveMeshTarget = resolveEstablishedMeshTarget(canonicalPeerID)
+            ?: resolveEstablishedMeshTarget(toPeerIDOrNull)
+        // Nostr key in favorites (same rule as text DMs)?
+        val nostrHex = resolveNostrPubHexForConversation(canonicalPeerID)
+            ?: resolveNostrPubHexForConversation(toPeerIDOrNull)
+        if (liveMeshTarget != null || nostrHex != null) {
+            return canonicalPeerID
+        }
+
+        Log.w(TAG, "Blocked media send: no established BLE session or Nostr key for ${canonicalPeerID.take(16)}…")
+        return null
+    }
+
+    /**
+     * Map a conversation peer ID (16-hex peer ID or 64-hex Noise key) to a
+     * connected mesh peer that has an established Noise session.
+     */
+    private fun resolveEstablishedMeshTarget(peerID: String): String? {
+        try {
+            if (meshService.getPeerInfo(peerID)?.isConnected == true &&
+                meshService.hasEstablishedSession(peerID)) return peerID
+
+            val key = peerID.lowercase()
+            val isHex = key.all { it in '0'..'9' || it in 'a'..'f' }
+            val isHex64 = isHex && key.length == 64
+            val isHex16 = isHex && key.length == 16
+            if (!isHex64 && !isHex16) return null
+
+            val match = state.getConnectedPeersValue().firstOrNull { pid ->
+                val info = meshService.getPeerInfo(pid) ?: return@firstOrNull false
+                if (!info.isConnected) return@firstOrNull false
+                val noiseBytes = info.noisePublicKey ?: return@firstOrNull false
+                val noiseHex = noiseBytes.joinToString("") { "%02x".format(it) }
+                if (isHex64) noiseHex.equals(key, true) else noiseHex.startsWith(key, true)
+            }
+            return match?.takeIf { meshService.hasEstablishedSession(it) }
+        } catch (_: Exception) {
+            return null
+        }
+    }
+
+    /**
+     * Resolve the 64-hex Nostr pubkey for a conversation key such as
+     * "nostr_<pub16>", a full Noise key hex, or a 16-hex peer ID.
+     */
+    private fun resolveNostrPubHexForConversation(peerID: String): String? {
+        try {
+            app.hamta.messenger.nostr.GeohashAliasRegistry.get(peerID)?.let { return it }
+            val raw = peerID.removePrefix("nostr_").removePrefix("nostr:").lowercase()
+            if (raw.length == 64 && raw.all { it in '0'..'9' || it in 'a'..'f' }) return raw
+            val prefix = if (raw.length >= 16) raw.take(16) else raw
+            if (prefix.isEmpty()) return null
+            val favorites = app.hamta.messenger.favorites.FavoritesPersistenceService.shared
+            favorites.findNostrPubkeyForPeerID(prefix)?.let { npub ->
+                if (npub.startsWith("npub", ignoreCase = true)) {
+                    val (hrp, data) = app.hamta.messenger.nostr.Bech32.decode(npub)
+                    if (hrp == "npub") return data.joinToString("") { "%02x".format(it) }
+                } else if (npub.length == 64) return npub.lowercase()
+            }
+            val npubOrHex = favorites.getOurFavorites().firstNotNullOfOrNull { rel ->
+                val key = rel.peerNostrPublicKey?.takeIf { it.isNotBlank() } ?: return@firstNotNullOfOrNull null
+                val hex = try {
+                    if (key.startsWith("npub", ignoreCase = true)) {
+                        val (hrp, data) = app.hamta.messenger.nostr.Bech32.decode(key)
+                        if (hrp == "npub") data.joinToString("") { "%02x".format(it) } else null
+                    } else key.lowercase().takeIf { it.length == 64 }
+                } catch (_: Exception) { null } ?: return@firstNotNullOfOrNull null
+                if (hex.startsWith(prefix, ignoreCase = true)) key else null
+            } ?: return null
+            return if (npubOrHex.startsWith("npub", ignoreCase = true)) {
+                val (hrp, data) = app.hamta.messenger.nostr.Bech32.decode(npubOrHex)
+                if (hrp == "npub") data.joinToString("") { "%02x".format(it) } else null
+            } else npubOrHex.lowercase().takeIf { it.length == 64 }
+        } catch (_: Exception) {
+            return null
+        }
+    }
+
+    /**
+     * True when a media message (image/voice/file) can be routed for this DM:
+     * P2P/Nostr conversations, a peer with an established BLE session, a live
+     * mesh peer matching the peer's Noise key, or a favorite with a Nostr key.
+     */
+    fun canSendDmMedia(peerID: String): Boolean {
+        if (peerID.startsWith("p2p:") ||
+            peerID.startsWith("nostr_") ||
+            peerID.startsWith("nostr:")
+        ) return true
+        return resolveMediaRecipientForSend(peerID) != null
     }
 
     fun getCurrentNpub(): String? {
@@ -996,7 +1086,12 @@ class ChatViewModel(
         // Update session states
         val prevStates = state.getPeerSessionStatesValue()
         val sessionStates = currentPeers.associateWith { peerID ->
-            meshService.getSessionState(peerID).toString()
+            when (meshService.getSessionState(peerID)) {
+                is app.hamta.messenger.noise.NoiseSession.NoiseSessionState.Established -> "established"
+                is app.hamta.messenger.noise.NoiseSession.NoiseSessionState.Handshaking -> "handshaking"
+                is app.hamta.messenger.noise.NoiseSession.NoiseSessionState.Failed -> "failed"
+                else -> "uninitialized"
+            }
         }
         state.setPeerSessionStates(sessionStates)
         // Detect new established sessions and flush router outbox for them and their noiseHex aliases

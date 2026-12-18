@@ -28,6 +28,25 @@
 -dontwarn info.guardianproject.arti.**
 -dontwarn org.torproject.arti.**
 
+# Gson relies on generic signatures and annotations for (de)serialization
+-keepattributes Signature, InnerClasses, EnclosingMethod, *Annotation*
+
+# Keep app data/protocol classes that Gson or reflection can touch
+-keep class app.hamta.messenger.model.** { *; }
+-keep class app.hamta.messenger.services.** { *; }
+-keep class app.hamta.messenger.mesh.** { *; }
+-keep class app.hamta.messenger.p2p.** { *; }
+-keep class app.hamta.messenger.geohash.** { *; }
+-keep class app.hamta.messenger.noise.** { *; }
+-keep class app.hamta.messenger.net.** { *; }
+-keep class app.hamta.messenger.ui.debug.** { *; }
+-keepclassmembers class * {
+    @com.google.gson.annotations.SerializedName <fields>;
+}
+-keepclasseswithmembers class * {
+    @com.google.gson.annotations.SerializedName <fields>;
+}
+
 # Strip verbose/debug logging from release builds (privacy + performance)
 -assumenosideeffects class android.util.Log {
     public static int v(...);

@@ -149,7 +149,7 @@ class BluetoothPacketBroadcaster(
         // Check if we need to fragment
         if (fragmentManager != null) {
             val fragments = try {
-                fragmentManager.createFragments(packet)
+                fragmentManager.createFragments(packet, mtu = connectionTracker.getMinActiveMtu())
             } catch (e: Exception) {
                 Log.e(TAG, "❌ Fragment creation failed: ${e.message}", e)
                 if (isFile) {
@@ -179,8 +179,8 @@ class BluetoothPacketBroadcaster(
                         // If cancelled, stop sending remaining fragments
                         if (transferId != null && transferJobs[transferId]?.isCancelled == true) return@launch
                         broadcastSinglePacket(RoutedPacket(fragment, transferId = transferId), gattServer, characteristic)
-                        // 20ms delay between fragments
-                        delay(20)
+                        // The GATT callback in BleFrameFlowControl already paces frames,
+                        // so no extra fixed delay is needed here.
                         if (transferId != null) {
                             sent += 1
                             TransferProgressManager.progress(transferId, sent, fragments.size)
@@ -515,10 +515,11 @@ class BluetoothPacketBroadcaster(
         return try {
             deviceConn.characteristic?.let { char ->
                 char.value = data
-                // Write without response keeps throughput high, but Android still
-                // allows only one pending GATT operation per connection, so wait
-                // for onCharacteristicWrite before sending the next fragment.
-                char.writeType = android.bluetooth.BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE
+                // One pending GATT operation per connection: write WITH response
+                // so the stack confirms each frame. BleFrameFlowControl waits for
+                // the callback and retries while the stack is busy instead of
+                // dropping fragments (which lost whole photos).
+                char.writeType = BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
                 BleFrameFlowControl.send(deviceConn.device.address) {
                     deviceConn.gatt?.writeCharacteristic(char) ?: false
                 }

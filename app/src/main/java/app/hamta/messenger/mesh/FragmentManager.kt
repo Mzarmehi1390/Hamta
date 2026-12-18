@@ -58,7 +58,7 @@ class FragmentManager {
      * Create fragments from a large packet - 100% iOS Compatible
      * Matches iOS sendFragmentedPacket() implementation exactly
      */
-    fun createFragments(packet: HamtaPacket, maxFragmentBytes: Int = MAX_FRAGMENT_SIZE): List<HamtaPacket> {
+    fun createFragments(packet: HamtaPacket, maxFragmentBytes: Int = MAX_FRAGMENT_SIZE, mtu: Int = 512): List<HamtaPacket> {
         try {
             Log.d(TAG, "🔀 Creating fragments for packet type ${packet.type}, payload: ${packet.payload.size} bytes")
         val encoded = packet.toBinaryData()
@@ -105,9 +105,10 @@ class FragmentManager {
         val fragmentHeaderSize = 13 // FragmentPayload header
         val paddingBuffer = 16 // MessagePadding.optimalBlockSize adds 16 bytes overhead
 
-        // 512 - Overhead (BLE MTU window)
+        // Overhead of one encoded fragment frame plus the ATT header (3 bytes).
         val packetOverhead = headerSize + senderSize + recipientSize + routeSize + fragmentHeaderSize + paddingBuffer
-        val bleMaxDataSize = (512 - packetOverhead).coerceAtMost(MAX_FRAGMENT_SIZE)
+        val safeMtu = mtu.coerceAtLeast(64)
+        val bleMaxDataSize = (safeMtu - 3 - packetOverhead).coerceIn(20, MAX_FRAGMENT_SIZE)
         // Transports with larger frames (Nostr gift wraps) can ask for bigger
         // fragments; BLE keeps the tight MTU-derived limit. The receiver only
         // reads the fragment header, so any size reassembles the same way.

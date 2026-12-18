@@ -27,7 +27,6 @@ import androidx.compose.ui.window.Dialog
 import app.hamta.messenger.R
 import app.hamta.messenger.features.file.FileUtils
 import app.hamta.messenger.model.HamtaFilePacket
-import app.hamta.messenger.ui.theme.GlassModalEffect
 import kotlinx.coroutines.launch
 import java.io.File
 
@@ -43,7 +42,6 @@ fun FileViewerDialog(
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
 
-    GlassModalEffect()
     Dialog(onDismissRequest = onDismiss) {
         androidx.compose.material3.Card(
             modifier = Modifier.fillMaxWidth(),

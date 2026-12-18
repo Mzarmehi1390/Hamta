@@ -891,7 +891,10 @@ fun PrivateChatSheet(
     val isDirect = peerDirectMap[peerID] == true
     val isConnected = if (isP2PPeer) p2pConnected else connectedPeers.contains(peerID) || isDirect
     val sessionState = peerSessionStates[peerID]
-    val showDmMediaButtons = isP2PPeer || isNostrPeer || sessionState == "established"
+    val canRouteMedia = remember(peerID, sessionState, connectedPeers, favoritePeers) {
+        viewModel.canSendDmMedia(peerID)
+    }
+    val showDmMediaButtons = isP2PPeer || isNostrPeer || sessionState == "established" || canRouteMedia
     val fingerprint = peerFingerprints[peerID]
     val isFavorite = remember(favoritePeers, fingerprint) {
         if (fingerprint != null) favoritePeers.contains(fingerprint) else viewModel.isFavorite(peerID)
@@ -911,6 +914,10 @@ fun PrivateChatSheet(
     val sheetState = rememberModalBottomSheetState(
         skipPartiallyExpanded = true
     )
+
+    var showDmImageViewer by remember { mutableStateOf(false) }
+    var dmViewerImagePaths by remember { mutableStateOf(emptyList<String>()) }
+    var dmViewerInitialIndex by remember { mutableStateOf(0) }
 
     if (isPresented) {
         HamtaBottomSheet(
@@ -944,7 +951,11 @@ fun PrivateChatSheet(
                             showMessageActionSheet = true
                         },
                         onCancelTransfer = { msg -> viewModel.cancelMediaSend(msg.id) },
-                        onImageClick = { _, _, _ -> /* handle image click */ }
+                        onImageClick = { _, allImagePaths, initialIndex ->
+                            dmViewerImagePaths = allImagePaths
+                            dmViewerInitialIndex = initialIndex
+                            showDmImageViewer = true
+                        }
                     )
 
                     if (showMessageActionSheet) {
@@ -1097,6 +1108,13 @@ fun PrivateChatSheet(
                     }
                 )
             }
+        }
+        if (showDmImageViewer) {
+            app.hamta.messenger.ui.media.FullScreenImageViewer(
+                imagePaths = dmViewerImagePaths,
+                initialIndex = dmViewerInitialIndex,
+                onClose = { showDmImageViewer = false }
+            )
         }
     }
 }

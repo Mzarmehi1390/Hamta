@@ -17,7 +17,6 @@ import androidx.compose.ui.window.DialogProperties
 import app.hamta.messenger.R
 import app.hamta.messenger.ui.theme.FaIcon
 import app.hamta.messenger.ui.theme.FaIcons
-import app.hamta.messenger.ui.theme.GlassModalEffect
 
 @Composable
 fun UpdateReadyDialog(modifier: Modifier = Modifier) {
@@ -28,7 +27,6 @@ fun UpdateReadyDialog(modifier: Modifier = Modifier) {
 
     val readyState = updateState as? UpdateState.ReadyToInstall
     if (readyState != null && readyState.info.versionCode != dismissedVersionCode) {
-        GlassModalEffect()
         Dialog(
             onDismissRequest = { dismissedVersionCode = readyState.info.versionCode },
             properties = DialogProperties(dismissOnBackPress = true, dismissOnClickOutside = false)

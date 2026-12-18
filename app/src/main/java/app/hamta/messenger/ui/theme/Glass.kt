@@ -6,11 +6,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.BlurredEdgeTreatment
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
@@ -33,9 +29,10 @@ import androidx.compose.ui.unit.dp
  *  - Glass-morphism ([glassSurface]) for floating layers (bottom sheets,
  *    headers, the composer bar and pop-ups) that sit over the page.
  *
- * Glass is drawn without real blur so it stays cheap on every device: a
- * translucent vertical tint, a light sheen on the top-left, a soft accent glow
- * on the top-right and a bright-to-dark rim stroke instead of a hard border.
+ * The frosted look belongs to the card itself: the page behind it is never
+ * blurred. Each glass card draws its own translucent tint, soft frost patches,
+ * a light sheen on the top-left, an accent glow on the top-right and a
+ * bright-to-dark rim stroke instead of a hard border.
  */
 @Composable
 fun Modifier.glassSurface(
@@ -46,7 +43,7 @@ fun Modifier.glassSurface(
     borderWidth: Dp = 1.dp
 ): Modifier {
     val isDark = isAppInDarkTheme()
-    val fillAlpha = (alpha ?: if (isDark) 0.74f else 0.80f).coerceIn(0f, 1f)
+    val fillAlpha = (alpha ?: if (isDark) 0.86f else 0.90f).coerceIn(0f, 1f)
     val topColor = lerp(tint, Color.White, if (isDark) 0.10f else 0.06f)
         .copy(alpha = (fillAlpha + 0.10f).coerceAtMost(1f))
     val bottomColor = tint.copy(alpha = fillAlpha * 0.84f)
@@ -54,6 +51,7 @@ fun Modifier.glassSurface(
     val rimLight = Color.White.copy(alpha = if (isDark) 0.26f else 0.92f)
     val rimDark = Color.Black.copy(alpha = if (isDark) 0.50f else 0.12f)
     val accent = glowColor.copy(alpha = if (isDark) 0.16f else 0.10f)
+    val frostColor = Color.White.copy(alpha = if (isDark) 0.055f else 0.16f)
 
     return this
         .clip(shape)
@@ -83,6 +81,17 @@ fun Modifier.glassSurface(
                 start = Offset.Zero,
                 end = Offset(size.width, size.height)
             )
+            // Soft blurred-looking frost patches drawn inside the card itself.
+            val frostBottom = Brush.radialGradient(
+                colors = listOf(frostColor, Color.Transparent),
+                center = Offset(size.width * 0.15f, size.height * 0.95f),
+                radius = size.width * 0.8f
+            )
+            val frostTop = Brush.radialGradient(
+                colors = listOf(frostColor.copy(alpha = frostColor.alpha * 0.7f), Color.Transparent),
+                center = Offset(size.width * 0.55f, -size.height * 0.15f),
+                radius = size.width * 0.7f
+            )
 
             onDrawBehind {
                 val w = size.width
@@ -91,6 +100,8 @@ fun Modifier.glassSurface(
 
                 drawRoundRect(brush = fill, cornerRadius = corner)
                 drawRoundRect(brush = accentGlow, cornerRadius = corner)
+                drawRoundRect(brush = frostBottom, cornerRadius = corner)
+                drawRoundRect(brush = frostTop, cornerRadius = corner)
                 drawRoundRect(brush = sheen, cornerRadius = corner)
                 drawRoundRect(
                     brush = rim,
@@ -144,51 +155,9 @@ fun Modifier.glassBackdrop(): Modifier {
 }
 
 /**
- * Tracks how many glass modals (bottom sheets, dialogs) are currently open.
- * While at least one is open, the page behind them is blurred so its text
- * cannot be read through the translucent glass.
- */
-object GlassModalBackdrop {
-    private val openCount = mutableIntStateOf(0)
-    val isOpen: Boolean get() = openCount.intValue > 0
-
-    fun onOpen() {
-        openCount.intValue = openCount.intValue + 1
-    }
-
-    fun onClose() {
-        openCount.intValue = (openCount.intValue - 1).coerceAtLeast(0)
-    }
-}
-
-/**
- * Apply to the app's root content. Blurs that content (not the modal, which
- * lives in its own window) whenever a modal is open.
- */
-@Composable
-fun Modifier.glassModalBlur(radius: Dp = 28.dp): Modifier {
-    val blurBehind = GlassModalBackdrop.isOpen
-    return if (blurBehind) {
-        this.blur(radius, edgeTreatment = BlurredEdgeTreatment.Rectangle)
-    } else {
-        this
-    }
-}
-
-/**
- * Call once inside every modal surface or dialog. It raises the modal counter
- * while the modal is composed so [glassModalBlur] hides the page behind it.
- */
-@Composable
-fun GlassModalEffect() {
-    DisposableEffect(Unit) {
-        GlassModalBackdrop.onOpen()
-        onDispose { GlassModalBackdrop.onClose() }
-    }
-}
-
-/**
  * Container for a glass panel, the glass counterpart of [ClayCard].
+ * The frost is drawn on the panel itself (tint, sheen and rim); the page
+ * behind it is never blurred.
  */
 @Composable
 fun GlassCard(

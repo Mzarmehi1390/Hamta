@@ -78,7 +78,6 @@ import app.hamta.messenger.ui.theme.ClayIconButton
 import app.hamta.messenger.ui.theme.FaIcon
 import app.hamta.messenger.ui.theme.FaIcons
 import app.hamta.messenger.ui.theme.claySurface
-import app.hamta.messenger.ui.theme.GlassModalEffect
 import app.hamta.messenger.ui.theme.glassBackdrop
 import app.hamta.messenger.ui.theme.glassSurface
 import app.hamta.messenger.ui.theme.extendedColors
@@ -687,7 +686,6 @@ fun HomeScreen(
     }
 
     if (showRefreshDialog) {
-        GlassModalEffect()
         AlertDialog(
             onDismissRequest = { showRefreshDialog = false },
             title = { Text(stringResource(R.string.refresh_account_title)) },
@@ -711,7 +709,6 @@ fun HomeScreen(
     // Mesh intro dialog
     if (showMeshIntroDialog) {
         var dontShowAgain by remember { mutableStateOf(false) }
-        GlassModalEffect()
         AlertDialog(
             onDismissRequest = {
                 showMeshIntroDialog = false
@@ -994,7 +991,6 @@ private fun GroupActionSheet(
     val colorScheme = MaterialTheme.colorScheme
     val extended = MaterialTheme.extendedColors
 
-    GlassModalEffect()
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
@@ -1145,7 +1141,6 @@ private fun ConfirmationDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    GlassModalEffect()
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
@@ -1172,7 +1167,6 @@ private fun ConfirmationDialog(
 @Composable
 private fun CreateGroupDialog(onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
     var nickname by remember { mutableStateOf("") }
-    GlassModalEffect()
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.dialog_title_create_group), style = MaterialTheme.typography.titleMedium.copy(fontFamily = NunitoFontFamily)) },
@@ -1196,7 +1190,6 @@ private fun CreateGroupDialog(onDismiss: () -> Unit, onConfirm: (String) -> Unit
 private fun JoinGroupDialog(onDismiss: () -> Unit, onConfirm: (String, String) -> Unit) {
     var geohash by remember { mutableStateOf("") }
     var nickname by remember { mutableStateOf("") }
-    GlassModalEffect()
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.dialog_title_join_group), style = MaterialTheme.typography.titleMedium.copy(fontFamily = NunitoFontFamily)) },
@@ -1231,7 +1224,6 @@ private fun JoinGroupDialog(onDismiss: () -> Unit, onConfirm: (String, String) -
 @Composable
 private fun RenameGroupDialog(currentName: String, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
     var newName by remember { mutableStateOf(currentName) }
-    GlassModalEffect()
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.dialog_title_rename_group), style = MaterialTheme.typography.titleMedium.copy(fontFamily = NunitoFontFamily)) },

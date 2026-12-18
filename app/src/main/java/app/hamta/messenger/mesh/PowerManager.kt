@@ -186,15 +186,18 @@ class PowerManager(private val context: Context) : LifecycleEventObserver {
                 .setMatchMode(ScanSettings.MATCH_MODE_AGGRESSIVE)
                 .setNumOfMatches(ScanSettings.MATCH_NUM_MAX_ADVERTISEMENT)
 
+            // Keep aggressive matching in power-save modes too: sticky/one-match
+            // filters can deliver the advertisement before the scan response that
+            // carries the peerID, which makes the connect role check fall back.
             PowerMode.POWER_SAVER -> builder
                 .setScanMode(ScanSettings.SCAN_MODE_LOW_POWER)
-                .setMatchMode(ScanSettings.MATCH_MODE_STICKY)
-                .setNumOfMatches(ScanSettings.MATCH_NUM_ONE_ADVERTISEMENT)
+                .setMatchMode(ScanSettings.MATCH_MODE_AGGRESSIVE)
+                .setNumOfMatches(ScanSettings.MATCH_NUM_MAX_ADVERTISEMENT)
 
             PowerMode.ULTRA_LOW_POWER -> builder
                 .setScanMode(ScanSettings.SCAN_MODE_LOW_POWER)
-                .setMatchMode(ScanSettings.MATCH_MODE_STICKY)
-                .setNumOfMatches(ScanSettings.MATCH_NUM_ONE_ADVERTISEMENT)
+                .setMatchMode(ScanSettings.MATCH_MODE_AGGRESSIVE)
+                .setNumOfMatches(ScanSettings.MATCH_NUM_MAX_ADVERTISEMENT)
         }
 
         return builder.setReportDelay(0).build()

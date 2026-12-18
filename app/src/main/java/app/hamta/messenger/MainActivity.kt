@@ -46,7 +46,6 @@ import app.hamta.messenger.ui.ChatViewModel
 import app.hamta.messenger.ui.HomeScreen
 import app.hamta.messenger.ui.OrientationAwareActivity
 import app.hamta.messenger.ui.theme.HamtaTheme
-import app.hamta.messenger.ui.theme.glassModalBlur
 import app.hamta.messenger.ui.theme.motionMillis
 import androidx.activity.compose.BackHandler
 import app.hamta.messenger.nostr.PoWPreferenceManager
@@ -177,7 +176,7 @@ class MainActivity : OrientationAwareActivity() {
                 ) { _ ->
                     // Blur the page while any glass sheet or dialog is open so
                     // its background content cannot be read through the glass.
-                    Box(modifier = Modifier.fillMaxSize().glassModalBlur()) {
+                    Box(modifier = Modifier.fillMaxSize()) {
                         // Only render chat content when not locked — prevents flash of content
                         if (!isLocked || currentOnboardingState != OnboardingState.COMPLETE) {
                             OnboardingFlowScreen(modifier = Modifier.fillMaxSize())

@@ -357,21 +357,27 @@ class BluetoothGattClientManager(
             null
         }
 
-        if (peerID != null) {
-            // Already linked to this peer (either as client, or as server once its
-            // announce mapped the address)? Then never dial a second link.
-            if (connectionTracker.isPeerConnected(peerID) ||
-                connectionTracker.addressPeerMap.containsValue(peerID)) {
-                Log.d(TAG, "Deduplication: Peer $peerID is already connected (ignoring $deviceAddress)")
-                return
-            }
+        if (peerID == null) {
+            // Wait for the scan response that carries the advertiser's peerID.
+            // Without it the deterministic role check below cannot run, so both
+            // phones dial each other and replace the link in an endless loop.
+            Log.d(TAG, "Scan result from $deviceAddress has no peerID yet; waiting for scan response")
+            return
+        }
 
-            // Deterministic initiator: only the peer with the smaller ID dials out, the
-            // other one advertises and accepts. Without this both phones connect to each
-            // other in turn, each new link replacing the previous one in a loop.
-            if (myPeerID.isNotEmpty() && myPeerID.compareTo(peerID, ignoreCase = true) >= 0) {
-                return
-            }
+        // Already linked to this peer (either as client, or as server once its
+        // announce mapped the address)? Then never dial a second link.
+        if (connectionTracker.isPeerConnected(peerID) ||
+            connectionTracker.addressPeerMap.containsValue(peerID)) {
+            Log.d(TAG, "Deduplication: Peer $peerID is already connected (ignoring $deviceAddress)")
+            return
+        }
+
+        // Deterministic initiator: only the peer with the smaller ID dials out, the
+        // other one advertises and accepts. Without this both phones connect to each
+        // other in turn, each new link replacing the previous one in a loop.
+        if (myPeerID.isNotEmpty() && myPeerID.compareTo(peerID, ignoreCase = true) >= 0) {
+            return
         }
 
         // Log.d(TAG, "Received scan result from $deviceAddress - already connected: ${connectionTracker.isDeviceConnected(deviceAddress)}")
@@ -409,7 +415,7 @@ class BluetoothGattClientManager(
         }
         
         // Check if already connected OR already attempting to connect
-        if (connectionTracker.isDeviceConnected(deviceAddress)) {
+        if (connectionTracker.isDeviceConnected(deviceAddress) || connectingGatts.containsKey(deviceAddress)) {
             return
         }
         
@@ -452,6 +458,7 @@ class BluetoothGattClientManager(
         }
 
         var connectionTimeoutJob: Job? = null
+        var mtuRetried = false
         
         val gattCallback = object : BluetoothGattCallback() {
             override fun onConnectionStateChange(gatt: BluetoothGatt, status: Int, newState: Int) {
@@ -506,31 +513,38 @@ class BluetoothGattClientManager(
                 val address = gatt.device.address
                 Log.i(TAG, "Client: MTU changed for $address to $mtu with status $status")
 
-                if (status == BluetoothGatt.GATT_SUCCESS) {
-                    Log.i(TAG, "MTU successfully negotiated for $address. Discovering services.")
-                    connectionTimeoutJob?.cancel()
-                    connectionTimeoutJob = null
-                    
-                    // Now that MTU is set, connection is fully ready.
-                    val deviceConn = BluetoothConnectionTracker.DeviceConnection(
-                        device = gatt.device,
-                        gatt = gatt,
-                        rssi = rssi,
-                        isClient = true,
-                        peerID = peerID // Store the peerID discovered during scan
-                    )
-                    connectionTracker.addDeviceConnection(address, deviceConn)
-                    removeConnectingGatt(address, gatt)
-                    
-                    // Start service discovery only AFTER MTU is set.
-                    try {
-                        gatt.discoverServices()
-                    } catch (e: Exception) {
-                        Log.w(TAG, "Client: Failed to start service discovery for $address: ${e.message}")
-                        cleanupFailedConnection(gatt, address)
+                if (status != BluetoothGatt.GATT_SUCCESS) {
+                    if (!mtuRetried) {
+                        // Some stacks reject 517. Try a safer value once.
+                        mtuRetried = true
+                        try { gatt.requestMtu(247) } catch (_: Exception) { }
+                        return
                     }
-                } else {
-                    Log.w(TAG, "MTU negotiation failed for $address with status: $status. Disconnecting.")
+                    // Without an MTU large enough for our fragments the link is
+                    // useless for media, so drop it (cooldown avoids a tight loop).
+                    Log.w(TAG, "MTU negotiation failed for $address; dropping connection")
+                    cleanupFailedConnection(gatt, address)
+                    return
+                }
+
+                connectionTimeoutJob?.cancel()
+                connectionTimeoutJob = null
+
+                val deviceConn = BluetoothConnectionTracker.DeviceConnection(
+                    device = gatt.device,
+                    gatt = gatt,
+                    rssi = rssi,
+                    isClient = true,
+                    peerID = peerID, // Store the peerID discovered during scan
+                    mtu = mtu
+                )
+                connectionTracker.addDeviceConnection(address, deviceConn)
+                removeConnectingGatt(address, gatt)
+
+                try {
+                    gatt.discoverServices()
+                } catch (e: Exception) {
+                    Log.w(TAG, "Client: Failed to start service discovery for $address: ${e.message}")
                     cleanupFailedConnection(gatt, address)
                 }
             }
@@ -625,12 +639,14 @@ class BluetoothGattClientManager(
 
                 // Watchdog: if the connection never becomes ready, clean up so discovery can retry
                 connectionTimeoutJob = connectionScope.launch {
-                    delay(12_000)
+                    delay(15_000)
                     if (connectingGatts[deviceAddress] === gatt && !connectionTracker.isDeviceConnected(deviceAddress)) {
                         Log.w(TAG, "Client: Connection attempt timed out for $deviceAddress")
+                        BleFrameFlowControl.onDisconnected(deviceAddress)
                         removeConnectingGatt(deviceAddress, gatt)
                         connectionTracker.cleanupDeviceConnection(deviceAddress)
                         connectionTracker.removePendingConnection(deviceAddress)
+                        connectionTracker.noteConnectionEnded(deviceAddress)
                         delegate?.onDeviceDisconnected(device)
                         try { gatt.disconnect() } catch (_: Exception) { }
                         try { gatt.close() } catch (_: Exception) { }

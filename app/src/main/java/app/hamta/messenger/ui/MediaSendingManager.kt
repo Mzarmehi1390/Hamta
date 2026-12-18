@@ -231,9 +231,22 @@ class MediaSendingManager(
         }
 
         // ── Nostr path ───────────────────────────────────────────────────────
-        if (toPeerID.startsWith("nostr_") || toPeerID.startsWith("nostr:")) {
+        // Explicit nostr_/nostr: conversations always go over Nostr. Other peer
+        // IDs only fall back to Nostr when there is no live BLE session but the
+        // peer has a Nostr key in favorites (same rule as text DMs).
+        val isExplicitNostr = toPeerID.startsWith("nostr_") || toPeerID.startsWith("nostr:")
+        val hasBleSession = !isExplicitNostr &&
+            meshService.getPeerInfo(toPeerID)?.isConnected == true &&
+            meshService.hasEstablishedSession(toPeerID)
+        val nostrRecipientHex = if (!hasBleSession) resolveNostrPubHexForConversation(toPeerID) else null
+
+        if (isExplicitNostr || nostrRecipientHex != null) {
             val nostrTransport = getNostrTransport?.invoke() ?: run {
                 Log.e(TAG, "❌ Nostr transport unavailable for Nostr media send to $toPeerID")
+                return
+            }
+            if (nostrRecipientHex == null) {
+                Log.e(TAG, "❌ Cannot resolve Nostr pubkey for $toPeerID")
                 return
             }
             val messageID = java.util.UUID.randomUUID().toString().uppercase()
@@ -255,25 +268,19 @@ class MediaSendingManager(
             messageManager.addPrivateMessage(toPeerID, msg)
             messageManager.updateMessageDeliveryStatus(msg.id, DeliveryStatus.PartiallyDelivered(0, 100))
 
-            // Geohash DM contacts (nostr_<pub16> aliases) use the per-geohash
-            // identity, exactly like text messages routed by MessageRouter.
-            val geohashAliasPubkey = try {
+            // Geohash DM contacts use their per-geohash identity (sourceGeohash);
+            // account/favorite DMs use the main identity (sourceGeohash = null).
+            val sourceGeohash = try {
                 app.hamta.messenger.nostr.GeohashAliasRegistry.get(toPeerID)
+                    ?.let { app.hamta.messenger.nostr.GeohashConversationRegistry.get(toPeerID) }
             } catch (_: Exception) { null }
-            if (geohashAliasPubkey != null) {
-                val sourceGeohash = try {
-                    app.hamta.messenger.nostr.GeohashConversationRegistry.get(toPeerID)
-                } catch (_: Exception) { null }
-                Log.d(TAG, "📤 Nostr geohash FILE_TRANSFER: name='${filePacket.fileName}', to=${toPeerID.take(16)}… geohash=$sourceGeohash")
-                nostrTransport.sendMediaMessageGeohash(
-                    filePacket = filePacket,
-                    toRecipientHex = geohashAliasPubkey,
-                    messageID = messageID,
-                    sourceGeohash = sourceGeohash
-                )
-            } else {
-                nostrTransport.sendMediaMessage(filePacket, toPeerID, "", messageID)
-            }
+            Log.d(TAG, "📤 Nostr FILE_TRANSFER (geohash=$sourceGeohash): name='${filePacket.fileName}', to=${toPeerID.take(16)}…")
+            nostrTransport.sendMediaMessageGeohash(
+                filePacket = filePacket,
+                toRecipientHex = nostrRecipientHex,
+                messageID = messageID,
+                sourceGeohash = sourceGeohash?.takeIf { it.isNotBlank() }
+            )
             return
         }
 
@@ -320,14 +327,74 @@ class MediaSendingManager(
                         DeliveryStatus.PartiallyDelivered(0, 100)
                     )
 
-                    Log.d(TAG, "📤 Calling meshService.sendFilePrivate to $toPeerID")
-                    meshService.sendFilePrivate(toPeerID, filePacket)
+                    // A conversation key may be the 64-hex Noise key while the live
+                    // BLE session is keyed by the 16-hex mesh peer ID of that key.
+                    val bleTarget = resolveBleMeshTarget(toPeerID)
+                    Log.d(TAG, "📤 Calling meshService.sendFilePrivate to $toPeerID (transport target $bleTarget)")
+                    meshService.sendFilePrivate(bleTarget, filePacket)
                     Log.d(TAG, "✅ File send completed successfully")
                 } catch (e: Exception) {
                     Log.e(TAG, "❌ Failed to send private file", e)
                 }
             }
         }
+    }
+
+    /**
+     * Resolve the 64-hex Nostr pubkey for a conversation key such as
+     * "nostr_<pub16>", a full Noise key hex, or a 16-hex peer ID.
+     */
+    private fun resolveNostrPubHexForConversation(peerID: String): String? {
+        try {
+            app.hamta.messenger.nostr.GeohashAliasRegistry.get(peerID)?.let { return it }
+            val raw = peerID.removePrefix("nostr_").removePrefix("nostr:").lowercase()
+            if (raw.length == 64 && raw.all { it in '0'..'9' || it in 'a'..'f' }) return raw
+            val prefix = if (raw.length >= 16) raw.take(16) else raw
+            if (prefix.isEmpty()) return null
+            val favorites = app.hamta.messenger.favorites.FavoritesPersistenceService.shared
+            favorites.findNostrPubkeyForPeerID(prefix)?.let { npub ->
+                return npubToHexOrNull(npub)
+            }
+            return favorites.getOurFavorites().firstNotNullOfOrNull { rel ->
+                val key = rel.peerNostrPublicKey?.takeIf { it.isNotBlank() } ?: return@firstNotNullOfOrNull null
+                val hex = npubToHexOrNull(key) ?: return@firstNotNullOfOrNull null
+                if (hex.startsWith(prefix, ignoreCase = true)) hex else null
+            }
+        } catch (_: Exception) {
+            return null
+        }
+    }
+
+    /** Map a conversation key to the connected mesh peer that has a Noise session. */
+    private fun resolveBleMeshTarget(peerID: String): String {
+        try {
+            val mesh = meshService
+            if (mesh.getPeerInfo(peerID)?.isConnected == true && mesh.hasEstablishedSession(peerID)) {
+                return peerID
+            }
+            val key = peerID.lowercase()
+            val isHex = key.all { it in '0'..'9' || it in 'a'..'f' }
+            if (!(isHex && (key.length == 16 || key.length == 64))) return peerID
+            val match = state.getConnectedPeersValue().firstOrNull { pid ->
+                val info = mesh.getPeerInfo(pid) ?: return@firstOrNull false
+                if (!info.isConnected) return@firstOrNull false
+                val noiseBytes = info.noisePublicKey ?: return@firstOrNull false
+                val noiseHex = noiseBytes.joinToString("") { "%02x".format(it) }
+                if (key.length == 64) noiseHex.equals(key, true) else noiseHex.startsWith(key, true)
+            }
+            return match?.takeIf { mesh.hasEstablishedSession(it) } ?: peerID
+        } catch (_: Exception) {
+            return peerID
+        }
+    }
+
+    private fun npubToHexOrNull(key: String): String? {
+        return try {
+            if (key.startsWith("npub", ignoreCase = true)) {
+                val (hrp, data) = app.hamta.messenger.nostr.Bech32.decode(key)
+                if (hrp == "npub") data.joinToString("") { "%02x".format(it) } else null
+            } else key.lowercase().takeIf { it.length == 64 && it.all { c -> c in '0'..'9' || c in 'a'..'f' } }
+        } catch (_: Exception) { null }
     }
 
     /**

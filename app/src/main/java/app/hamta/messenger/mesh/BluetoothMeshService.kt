@@ -1218,61 +1218,68 @@ class BluetoothMeshService(private val context: Context) {
     fun sendFilePrivate(recipientPeerID: String, file: app.hamta.messenger.model.HamtaFilePacket) {
         try {
             Log.d(TAG, "📤 sendFilePrivate (ENCRYPTED): to=$recipientPeerID, name=${file.fileName}, size=${file.fileSize}")
-            
+
             serviceScope.launch {
-                // Check if we have an established Noise session
-                if (encryptionService.hasEstablishedSession(recipientPeerID)) {
-                    try {
-                        // Encode the file packet as TLV
-                        val filePayload = file.encode()
-                        if (filePayload == null) {
-                            Log.e(TAG, "❌ Failed to encode file packet for private send")
-                            return@launch
-                        }
-                        Log.d(TAG, "📦 Encoded file TLV: ${filePayload.size} bytes")
-                        
-                        // Create NoisePayload wrapper (type byte + file TLV data) - same as iOS
-                        val noisePayload = app.hamta.messenger.model.NoisePayload(
-                            type = app.hamta.messenger.model.NoisePayloadType.FILE_TRANSFER,
-                            data = filePayload
-                        )
-                        
-                        // Encrypt the payload using Noise
-                        val encrypted = encryptionService.encrypt(noisePayload.encode(), recipientPeerID)
-                        Log.d(TAG, "🔐 Encrypted file payload: ${encrypted.size} bytes")
-                        
-                        // Create NOISE_ENCRYPTED packet (not FILE_TRANSFER!).
-                        // The v1 header stores the payload length in 16 bits, so a photo
-                        // larger than 64 KiB would be truncated on decode. Use v2 then.
-                        val packet = HamtaPacket(
-                            version = if (encrypted.size > 0xFFFF) 2u else 1u,
-                            type = MessageType.NOISE_ENCRYPTED.value,
-                            senderID = hexStringToByteArray(myPeerID),
-                            recipientID = hexStringToByteArray(recipientPeerID),
-                            timestamp = System.currentTimeMillis().toULong(),
-                            payload = encrypted,
-                            signature = null,
-                            ttl = app.hamta.messenger.util.AppConstants.MESSAGE_TTL_HOPS
-                        )
-                        
-                        // Sign and send the encrypted packet
-                        val signed = signPacketBeforeBroadcast(packet)
-                        // Use a stable transferId based on the unencrypted file TLV payload for progress tracking
-                        val transferId = sha256Hex(filePayload)
-                        connectionManager.broadcastPacket(RoutedPacket(signed, transferId = transferId))
-                        Log.d(TAG, "✅ Sent encrypted file to $recipientPeerID (${filePayload.size} bytes, packet v${signed.version})")
-                        
-                    } catch (e: Exception) {
-                        Log.e(TAG, "❌ Failed to encrypt file for $recipientPeerID: ${e.message}", e)
-                    }
-                } else {
-                    // No session - initiate handshake but don't queue file
-                    Log.w(TAG, "⚠️ No Noise session with $recipientPeerID for file transfer, initiating handshake")
+                // If the Noise session is not ready, handshake first and wait for it
+                // instead of dropping the file.
+                if (!encryptionService.hasEstablishedSession(recipientPeerID)) {
+                    Log.w(TAG, "⚠️ No Noise session with $recipientPeerID for file transfer, handshaking then sending")
                     messageHandler.delegate?.initiateNoiseHandshake(recipientPeerID)
+                    val deadline = System.currentTimeMillis() + 20_000
+                    while (!encryptionService.hasEstablishedSession(recipientPeerID) && System.currentTimeMillis() < deadline) {
+                        delay(250)
+                    }
+                    if (!encryptionService.hasEstablishedSession(recipientPeerID)) {
+                        Log.e(TAG, "❌ Noise handshake with $recipientPeerID did not finish; file not sent")
+                        return@launch
+                    }
+                }
+
+                try {
+                    // Encode the file packet as TLV
+                    val filePayload = file.encode()
+                    if (filePayload == null) {
+                        Log.e(TAG, "❌ Failed to encode file packet for private send")
+                        return@launch
+                    }
+                    Log.d(TAG, "📦 Encoded file TLV: ${filePayload.size} bytes")
+
+                    // Create NoisePayload wrapper (type byte + file TLV data) - same as iOS
+                    val noisePayload = app.hamta.messenger.model.NoisePayload(
+                        type = app.hamta.messenger.model.NoisePayloadType.FILE_TRANSFER,
+                        data = filePayload
+                    )
+
+                    // Encrypt the payload using Noise
+                    val encrypted = encryptionService.encrypt(noisePayload.encode(), recipientPeerID)
+                    if (encrypted.isEmpty()) {
+                        Log.e(TAG, "❌ Failed to encrypt file payload for $recipientPeerID")
+                        return@launch
+                    }
+                    Log.d(TAG, "🔐 Encrypted file payload: ${encrypted.size} bytes")
+
+                    // v1 header stores payload length in 16 bits; use v2 for >64 KiB.
+                    val packet = HamtaPacket(
+                        version = if (encrypted.size > 0xFFFF) 2u else 1u,
+                        type = MessageType.NOISE_ENCRYPTED.value,
+                        senderID = hexStringToByteArray(myPeerID),
+                        recipientID = hexStringToByteArray(recipientPeerID),
+                        timestamp = System.currentTimeMillis().toULong(),
+                        payload = encrypted,
+                        signature = null,
+                        ttl = app.hamta.messenger.util.AppConstants.MESSAGE_TTL_HOPS
+                    )
+
+                    val signed = signPacketBeforeBroadcast(packet)
+                    val transferId = sha256Hex(filePayload)
+                    connectionManager.broadcastPacket(RoutedPacket(signed, transferId = transferId))
+                    Log.d(TAG, "✅ Sent encrypted file to $recipientPeerID (${filePayload.size} bytes, packet v${signed.version})")
+                } catch (e: Exception) {
+                    Log.e(TAG, "❌ Failed to encrypt file for $recipientPeerID: ${e.message}")
                 }
             }
         } catch (e: Exception) {
-            Log.e(TAG, "❌ sendFilePrivate failed: ${e.message}", e)
+            Log.e(TAG, "❌ sendFilePrivate failed: ${e.message}")
             Log.e(TAG, "❌ File: to=$recipientPeerID, name=${file.fileName}, size=${file.fileSize}")
         }
     }

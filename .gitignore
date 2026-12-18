@@ -17,3 +17,9 @@ local.properties
 # OS files
 .DS_Store
 Thumbs.db
+
+# Node tooling dependencies and local environment files — never commit secrets
+node_modules/
+.env
+.env.*
+!.env.example

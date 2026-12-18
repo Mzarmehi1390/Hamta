@@ -8,21 +8,28 @@ import java.util.concurrent.TimeUnit
  * Serializes GATT notifications and characteristic writes so that only one frame
  * is in flight per connection.
  *
- * Android refuses (or silently drops) a notify/write that is issued before the
- * previous one completed. Large packets are split into hundreds of ~450 byte
- * fragments; at the old fixed 20 ms pacing many frames were dropped and the
- * receiver never got a complete fragment set. Waiting for the GATT callback of
- * every frame fixes that for every multi-fragment photo and voice note.
+ * Android refuses (returns false) a notify/write that is issued while the
+ * previous one is still pending, and for some stacks the completion callback is
+ * never delivered. This helper:
+ *  - waits for the GATT callback when it arrives,
+ *  - retries while the stack refuses the operation (busy), and
+ *  - treats an accepted frame with no callback as sent after a short wait,
+ *    pacing the next frame instead of dropping data.
+ *
+ * A dropped fragment means a lost photo, so frames are never skipped.
  */
 object BleFrameFlowControl {
-    /** How long we wait for one frame to complete before retrying. */
-    private const val ACK_TIMEOUT_MS = 600L
+    /** Max wait for the completion callback of one accepted frame. */
+    private const val ACK_TIMEOUT_MS = 350L
 
-    /** Pause before retrying a refused frame. */
-    private const val RETRY_DELAY_MS = 15L
+    /** Pace between frames / retries. */
+    private const val RETRY_DELAY_MS = 20L
 
-    /** How many times one frame is tried before giving up. */
-    private const val MAX_ATTEMPTS = 5
+    /** How many times a refused (busy) frame is retried (~800 ms). */
+    private const val MAX_REFUSED_ATTEMPTS = 40
+
+    /** How many times a failed callback status is retried. */
+    private const val MAX_FAILED_RESPONSES = 3
 
     private class PendingFrame {
         val latch = CountDownLatch(1)
@@ -45,11 +52,13 @@ object BleFrameFlowControl {
     }
 
     /**
-     * Send one frame to [address] and wait until the GATT stack confirms it.
-     * [send] must return false when the stack refuses the operation right away.
+     * Send one frame to [address]. [send] must return false when the stack
+     * refuses the operation right away (busy / not connected).
      */
     fun send(address: String, send: () -> Boolean): Boolean {
-        for (attempt in 0 until MAX_ATTEMPTS) {
+        var refused = 0
+        var failed = 0
+        while (refused < MAX_REFUSED_ATTEMPTS && failed < MAX_FAILED_RESPONSES) {
             val frame = PendingFrame()
             val previous = pending.put(address, frame)
             previous?.latch?.countDown()
@@ -62,14 +71,24 @@ object BleFrameFlowControl {
 
             if (!accepted) {
                 if (pending[address] === frame) pending.remove(address)
+                refused++
                 sleep(RETRY_DELAY_MS)
                 continue
             }
 
             val signalled = frame.latch.await(ACK_TIMEOUT_MS, TimeUnit.MILLISECONDS)
             if (pending[address] === frame) pending.remove(address)
-            if (signalled && frame.success) return true
+            if (signalled) {
+                if (frame.success) return true
+                failed++
+                sleep(RETRY_DELAY_MS)
+                continue
+            }
+
+            // Stack accepted the frame but no callback arrived. Assume it went
+            // out and pace the next frame so the buffer does not overrun.
             sleep(RETRY_DELAY_MS)
+            return true
         }
         return false
     }

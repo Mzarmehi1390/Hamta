@@ -25,6 +25,7 @@ class BluetoothConnectionTracker(
         private const val CLEANUP_DELAY = app.hamta.messenger.util.AppConstants.Mesh.CONNECTION_CLEANUP_DELAY_MS
         private const val CLEANUP_INTERVAL = app.hamta.messenger.util.AppConstants.Mesh.CONNECTION_CLEANUP_INTERVAL_MS // 30 seconds
         private const val DISCONNECT_COOLDOWN_MS = 2500L
+        private const val MAX_DISCONNECT_COOLDOWN_MS = 20_000L
     }
     
     // Connection tracking - reduced memory footprint
@@ -40,6 +41,10 @@ class BluetoothConnectionTracker(
     // Short cool-down after a connection ends, so a dropping link is not redialled
     // on the very next scan result (which is what caused reconnect storms).
     private val disconnectCooldownUntil = ConcurrentHashMap<String, Long>()
+
+    // Consecutive failed/ended links per address, used to grow the cool-down so a
+    // refused link cannot turn discovery into an endless connect/disconnect loop.
+    private val failureCounts = ConcurrentHashMap<String, Int>()
     
     // State management
     private var isActive = false
@@ -54,7 +59,9 @@ class BluetoothConnectionTracker(
         val rssi: Int = Int.MIN_VALUE,
         val isClient: Boolean = false,
         val connectedAt: Long = System.currentTimeMillis(),
-        val peerID: String? = null
+        val peerID: String? = null,
+        // Negotiated ATT MTU. 0 means not known yet.
+        val mtu: Int = 0
     )
     
     /**
@@ -97,6 +104,7 @@ class BluetoothConnectionTracker(
         connectedDevices[deviceAddress] = deviceConn
         pendingConnections.remove(deviceAddress)
         disconnectCooldownUntil.remove(deviceAddress)
+        failureCounts.remove(deviceAddress)
     }
     
     /**
@@ -125,6 +133,20 @@ class BluetoothConnectionTracker(
      */
     fun getSubscribedDevices(): List<BluetoothDevice> {
         return subscribedDevices.toList()
+    }
+
+    /**
+     * Smallest MTU that is safe for every active connection. Unknown values
+     * fall back to 247 (a value almost every phone accepts) so fragments never
+     * exceed the negotiated ATT payload.
+     */
+    fun getMinActiveMtu(): Int {
+        val devices = connectedDevices.values
+        if (devices.isEmpty()) return 512
+        return devices.minOf { conn ->
+            val mtu = conn.mtu
+            if (mtu > 23) mtu else 247
+        }
     }
     
     /**
@@ -201,7 +223,10 @@ class BluetoothConnectionTracker(
      * moment before dialling it again.
      */
     fun noteConnectionEnded(deviceAddress: String) {
-        disconnectCooldownUntil[deviceAddress] = System.currentTimeMillis() + DISCONNECT_COOLDOWN_MS
+        val failures = ((failureCounts[deviceAddress] ?: 0) + 1).coerceAtMost(4)
+        failureCounts[deviceAddress] = failures
+        val cooldown = (DISCONNECT_COOLDOWN_MS shl (failures - 1)).coerceAtMost(MAX_DISCONNECT_COOLDOWN_MS)
+        disconnectCooldownUntil[deviceAddress] = System.currentTimeMillis() + cooldown
     }
     
     /**
@@ -354,6 +379,7 @@ class BluetoothConnectionTracker(
         pendingConnections.clear()
         scanRSSI.clear()
         disconnectCooldownUntil.clear()
+        failureCounts.clear()
     }
 
     /**
@@ -373,7 +399,11 @@ class BluetoothConnectionTracker(
 
                     // Drop expired disconnect cool-downs
                     val now = System.currentTimeMillis()
-                    disconnectCooldownUntil.entries.removeAll { it.value <= now }
+                    val expiredCooldowns = disconnectCooldownUntil.entries.filter { it.value <= now }.map { it.key }
+                    expiredCooldowns.forEach {
+                        disconnectCooldownUntil.remove(it)
+                        failureCounts.remove(it)
+                    }
                     
                     // Log cleanup if any
                     if (expiredConnections.isNotEmpty()) {

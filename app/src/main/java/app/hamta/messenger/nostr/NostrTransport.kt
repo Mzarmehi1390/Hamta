@@ -86,7 +86,8 @@ class NostrTransport(
 
             val relayManager = NostrRelayManager.getInstance(context)
             if (!relayManager.isConnected.value) {
-                throw IllegalStateException("No connected Nostr relays")
+                // sendEvent queues the event per offline relay and drains it on open.
+                Log.w(TAG, "Nostr relays offline; PM event will be queued")
             }
 
             val recipientNostrPubkey = resolveNostrPublicKey(to)
@@ -114,16 +115,12 @@ class NostrTransport(
                 app.hamta.messenger.favorites.FavoritesPersistenceService.shared
                     .findPeerIDForNostrPubkey(recipientNostrPubkey)
             } catch (_: Exception) { null }
-            if (recipientPeerIDForEmbed.isNullOrBlank()) {
-                throw IllegalStateException(
-                    "No peerID stored for recipient npub: ${recipientNostrPubkey.take(16)}..."
-                )
-            }
+            val embedPeerID = if (recipientPeerIDForEmbed.isNullOrBlank()) "" else recipientPeerIDForEmbed
 
             val embedded = NostrEmbeddedHamta.encodePMForNostr(
                 content = content,
                 messageID = messageID,
-                recipientPeerID = recipientPeerIDForEmbed,
+                recipientPeerID = embedPeerID,
                 senderPeerID = senderPeerID
             ) ?: throw IllegalStateException("Failed to embed PM packet")
 
@@ -341,7 +338,8 @@ class NostrTransport(
 
             val relayManager = NostrRelayManager.getInstance(context)
             if (!relayManager.isConnected.value) {
-                throw IllegalStateException("No connected Nostr relays")
+                // sendEvent queues the event per offline relay and drains it on open.
+                Log.w(TAG, "Nostr relays offline; media events will be queued")
             }
 
             val recipientNostrPubkey = resolveNostrPublicKey(to)
@@ -359,9 +357,7 @@ class NostrTransport(
             val recipientPeerIDForEmbed =
                 app.hamta.messenger.favorites.FavoritesPersistenceService.shared
                     .findPeerIDForNostrPubkey(recipientNostrPubkey)
-                    ?: throw IllegalStateException(
-                        "No peerID stored for recipient npub: ${recipientNostrPubkey.take(16)}..."
-                    )
+                    ?: ""
 
             val fileBytes = filePacket.encode()
                 ?: throw IllegalStateException("Failed to encode HamtaFilePacket")
@@ -434,28 +430,33 @@ class NostrTransport(
         messageID: String,
         sourceGeohash: String? = null
     ) {
-        val geohash = sourceGeohash ?: run {
-            val selected = try {
-                app.hamta.messenger.geohash.LocationChannelManager.getInstance(context).selectedChannel.value
-            } catch (_: Exception) { null }
-            if (selected !is app.hamta.messenger.geohash.ChannelID.Location) {
-                Log.w(TAG, "NostrTransport: cannot send geohash media - not in a location channel")
-                return
-            }
-            selected.channel.geohash
-        }
-
+        // A null/blank sourceGeohash means an account DM: use the main Nostr
+        // identity (same identity the receiver listens on). A non-blank geohash
+        // selects the per-geohash derived identity.
+        val geohash = sourceGeohash?.takeIf { it.isNotBlank() }
         val fromIdentity = try {
-            NostrIdentityBridge.deriveIdentity(geohash, context)
+            if (geohash != null) NostrIdentityBridge.deriveIdentity(geohash, context)
+            else NostrIdentityBridge.getCurrentNostrIdentity(context)
         } catch (e: Exception) {
-            Log.e(TAG, "NostrTransport: cannot derive geohash identity for $geohash: ${e.message}")
+            Log.e(TAG, "NostrTransport: cannot resolve identity for media (geohash=$geohash): ${e.message}")
+            null
+        }
+        if (fromIdentity == null) {
+            Log.e(TAG, "NostrTransport: no Nostr identity available for media send")
             return
         }
 
         transportScope.launch {
             try {
+                if (!NostrRelayManager.isEnabled) {
+                    Log.w(TAG, "NostrTransport: Nostr disabled; dropping media send")
+                    return@launch
+                }
                 val relayManager = NostrRelayManager.getInstance(context)
-                if (!relayManager.isConnected.value) return@launch
+                if (!relayManager.isConnected.value) {
+                    // sendEvent queues per offline relay; no early abort.
+                    Log.w(TAG, "NostrTransport: relays offline; media events will be queued")
+                }
 
                 val fileBytes = filePacket.encode() ?: run {
                     Log.e(TAG, "NostrTransport: failed to encode file for geohash media send")
@@ -716,8 +717,29 @@ class NostrTransport(
      */
     private fun resolveNostrPublicKey(peerID: String): String? {
         try {
+            val favorites = app.hamta.messenger.favorites.FavoritesPersistenceService.shared
+            // 0) Conversation aliases such as nostr_<pub16>
+            val stripped = peerID.removePrefix("nostr_").removePrefix("nostr:")
+            if (stripped != peerID) {
+                if (stripped.length == 64 && stripped.all { it in '0'..'9' || it in 'a'..'f' || it in 'A'..'F' }) {
+                    return stripped.lowercase()
+                }
+                val prefix = stripped.take(16).lowercase()
+                favorites.findNostrPubkeyForPeerID(prefix)?.let { return it }
+                favorites.getOurFavorites().firstNotNullOfOrNull { rel ->
+                    val key = rel.peerNostrPublicKey?.takeIf { it.isNotBlank() } ?: return@firstNotNullOfOrNull null
+                    val hex = try {
+                        if (key.startsWith("npub", ignoreCase = true)) {
+                            val (hrp, data) = Bech32.decode(key)
+                            if (hrp == "npub") data.joinToString("") { "%02x".format(it) } else null
+                        } else key.lowercase().takeIf { it.length == 64 }
+                    } catch (_: Exception) { null } ?: return@firstNotNullOfOrNull null
+                    if (hex.startsWith(prefix, ignoreCase = true)) key else null
+                }?.let { return it }
+            }
+
             // 1) Fast path: direct peerID→npub mapping (mutual favorites after mesh mapping)
-            app.hamta.messenger.favorites.FavoritesPersistenceService.shared.findNostrPubkeyForPeerID(peerID)?.let { return it }
+            favorites.findNostrPubkeyForPeerID(peerID)?.let { return it }
 
             // 2) Legacy path: resolve by noise public key association
             val noiseKey = hexStringToByteArray(peerID)
