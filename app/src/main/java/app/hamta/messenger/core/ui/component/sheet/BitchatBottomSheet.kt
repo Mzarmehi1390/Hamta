@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import app.hamta.messenger.ui.theme.GlassModalEffect
 import app.hamta.messenger.ui.theme.HamtaShapes
 import app.hamta.messenger.ui.theme.glassSurface
 
@@ -40,8 +41,11 @@ fun HamtaBottomSheet(
         containerColor = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onSurface,
         tonalElevation = 0.dp,
-        scrimColor = MaterialTheme.colorScheme.scrim.copy(alpha = 0.45f),
+        scrimColor = MaterialTheme.colorScheme.scrim.copy(alpha = 0.55f),
     ) {
+        // Blur the page behind the sheet so background text cannot be read
+        // through the translucent glass.
+        GlassModalEffect()
         Column(
             modifier = Modifier
                 .fillMaxWidth()

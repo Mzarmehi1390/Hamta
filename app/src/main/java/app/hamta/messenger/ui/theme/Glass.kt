@@ -6,7 +6,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.BlurredEdgeTreatment
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
@@ -136,6 +140,51 @@ fun Modifier.glassBackdrop(): Modifier {
             drawRect(brush = topSpot)
             drawRect(brush = bottomSpot)
         }
+    }
+}
+
+/**
+ * Tracks how many glass modals (bottom sheets, dialogs) are currently open.
+ * While at least one is open, the page behind them is blurred so its text
+ * cannot be read through the translucent glass.
+ */
+object GlassModalBackdrop {
+    private val openCount = mutableIntStateOf(0)
+    val isOpen: Boolean get() = openCount.intValue > 0
+
+    fun onOpen() {
+        openCount.intValue = openCount.intValue + 1
+    }
+
+    fun onClose() {
+        openCount.intValue = (openCount.intValue - 1).coerceAtLeast(0)
+    }
+}
+
+/**
+ * Apply to the app's root content. Blurs that content (not the modal, which
+ * lives in its own window) whenever a modal is open. Real blur needs Android
+ * 12+; older versions keep the plain scrim.
+ */
+@Composable
+fun Modifier.glassModalBlur(radius: Dp = 28.dp): Modifier {
+    val blurBehind = GlassModalBackdrop.isOpen
+    return if (blurBehind) {
+        this.blur(radius, edgeTreatment = BlurredEdgeTreatment.Rectangle)
+    } else {
+        this
+    }
+}
+
+/**
+ * Call once inside every modal surface or dialog. It raises the modal counter
+ * while the modal is composed so [glassModalBlur] hides the page behind it.
+ */
+@Composable
+fun GlassModalEffect() {
+    DisposableEffect(Unit) {
+        GlassModalBackdrop.onOpen()
+        onDispose { GlassModalBackdrop.onClose() }
     }
 }
 

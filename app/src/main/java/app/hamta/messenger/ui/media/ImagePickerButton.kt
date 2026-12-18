@@ -28,6 +28,7 @@ import app.hamta.messenger.features.media.ImageUtils
 import app.hamta.messenger.ui.theme.ClayIconButton
 import app.hamta.messenger.ui.theme.FaIcon
 import app.hamta.messenger.ui.theme.FaIcons
+import app.hamta.messenger.ui.theme.GlassModalEffect
 import java.io.File
 import java.util.concurrent.Executors
 
@@ -135,6 +136,7 @@ fun ImagePickerButton(
     }
 
     if (showChooser) {
+        GlassModalEffect()
         AlertDialog(
             onDismissRequest = { showChooser = false },
             title = { Text(stringResource(app.hamta.messenger.R.string.pick_image)) },

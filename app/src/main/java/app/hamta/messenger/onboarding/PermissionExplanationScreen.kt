@@ -24,6 +24,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import app.hamta.messenger.R
 import app.hamta.messenger.ui.theme.FaIcon
 import app.hamta.messenger.ui.theme.FaIcons
+import app.hamta.messenger.ui.theme.GlassModalEffect
 import app.hamta.messenger.ui.theme.NunitoFontFamily
 import app.hamta.messenger.ui.theme.extendedColors
 import kotlinx.coroutines.delay
@@ -86,6 +87,7 @@ fun PermissionExplanationScreen(
 
     // Info dialog
     showInfoDialogFor?.let { category ->
+        GlassModalEffect()
         AlertDialog(
             onDismissRequest = { showInfoDialogFor = null },
             title = {

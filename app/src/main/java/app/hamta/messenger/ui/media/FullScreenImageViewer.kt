@@ -32,6 +32,7 @@ import androidx.compose.ui.res.stringResource
 import app.hamta.messenger.R
 import app.hamta.messenger.ui.theme.FaIcon
 import app.hamta.messenger.ui.theme.FaIcons
+import app.hamta.messenger.ui.theme.GlassModalEffect
 import app.hamta.messenger.ui.theme.NunitoFontFamily
 import java.io.File
 
@@ -63,6 +64,7 @@ fun FullScreenImageViewer(imagePaths: List<String>, initialIndex: Int = 0, onClo
         return
     }
 
+    GlassModalEffect()
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(color = Color.Black) {
             Box(modifier = Modifier.fillMaxSize()) {
