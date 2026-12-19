@@ -3,18 +3,17 @@ package app.hamta.messenger.ui.media
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Description
-import androidx.compose.material3.Icon
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -24,22 +23,21 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import app.hamta.messenger.R
 import app.hamta.messenger.ui.theme.FaIcon
 import app.hamta.messenger.ui.theme.FaIcons
 import app.hamta.messenger.ui.theme.NunitoFontFamily
+import app.hamta.messenger.ui.theme.isReducedMotionEnabled
+import app.hamta.messenger.ui.theme.motionMillis
 import kotlinx.coroutines.delay
 
 /**
- * Matrix-style file sending animation with character-by-character reveal
- * Shows a file icon with filename being "typed" out character by character
- * and progress visualization
+ * File sending animation with a smooth filename reveal and progress bar.
+ * Durations follow the Android animator scale.
  */
 @Composable
 fun FileSendingAnimation(
@@ -47,28 +45,36 @@ fun FileSendingAnimation(
     fileName: String,
     progress: Float = 0f
 ) {
-    var revealedChars by remember(fileName) { mutableFloatStateOf(0f) }
+    val reduced = isReducedMotionEnabled()
+    val textColor = MaterialTheme.colorScheme.onSurface
+    val accent = MaterialTheme.colorScheme.primary
+
+    var revealedChars by remember(fileName) { mutableFloatStateOf(if (reduced) fileName.length.toFloat() else 0f) }
     var showCursor by remember { mutableStateOf(true) }
 
-    // Animate character reveal
     val animatedChars by animateFloatAsState(
         targetValue = revealedChars,
         animationSpec = tween(
-            durationMillis = 50 * fileName.length,
+            durationMillis = motionMillis(260),
             easing = LinearEasing
         ),
         label = "fileNameReveal"
     )
+    val animatedProgress by animateFloatAsState(
+        targetValue = progress.coerceIn(0f, 1f),
+        animationSpec = tween(durationMillis = motionMillis(180), easing = LinearEasing),
+        label = "fileProgress"
+    )
 
-    // Cursor blinking
-    LaunchedEffect(Unit) {
-        while (true) {
-            delay(500)
-            showCursor = !showCursor
+    LaunchedEffect(reduced) {
+        if (!reduced) {
+            while (true) {
+                delay(500)
+                showCursor = !showCursor
+            }
         }
     }
 
-    // Trigger reveal animation
     LaunchedEffect(fileName) {
         revealedChars = fileName.length.toFloat()
     }
@@ -80,11 +86,10 @@ fun FileSendingAnimation(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // File icon
         FaIcon(
             glyph = FaIcons.FileLines,
             contentDescription = stringResource(R.string.cd_file),
-            tint = MaterialTheme.colorScheme.tertiary, // theme success color
+            tint = accent,
             size = 28.dp
         )
 
@@ -92,69 +97,67 @@ fun FileSendingAnimation(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            // Filename reveal animation (Matrix-style)
             Row(verticalAlignment = Alignment.Bottom) {
-                // Revealed part of filename
-                val revealedText = fileName.substring(0, animatedChars.toInt())
-                androidx.compose.material3.Text(
-                    text = revealedText,
+                val shownChars = if (reduced) fileName.length else animatedChars.toInt().coerceIn(0, fileName.length)
+                Text(
+                    text = fileName.substring(0, shownChars),
                     style = MaterialTheme.typography.bodyMedium.copy(
                         fontFamily = NunitoFontFamily,
-                        color = Color.White
+                        color = textColor
                     ),
                     modifier = Modifier.padding(end = 2.dp)
                 )
-
-                // Blinking cursor (only if not fully revealed)
-                if (animatedChars < fileName.length && showCursor) {
-                    androidx.compose.material3.Text(
+                if (!reduced && animatedChars < fileName.length && showCursor) {
+                    Text(
                         text = stringResource(R.string.underscore),
                         style = MaterialTheme.typography.bodyMedium.copy(
                             fontFamily = NunitoFontFamily,
-                            color = Color.White
+                            color = textColor
                         )
                     )
                 }
             }
 
-            // Progress visualization
             FileProgressBars(
-                progress = progress,
-                modifier = Modifier.fillMaxWidth().height(20.dp)
+                progress = if (reduced) progress.coerceIn(0f, 1f) else animatedProgress,
+                accent = accent,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(20.dp)
             )
         }
     }
 }
 
-/**
- * ASCII-style progress bars for file transfer
- */
 @Composable
 private fun FileProgressBars(
     progress: Float,
+    accent: Color,
     modifier: Modifier = Modifier
 ) {
     val bars = 12
     val filledBars = (progress * bars).toInt()
+    val emptyColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.25f)
 
-    // Create a matrix-style progress bar string
-    val ctx = LocalContext.current
-    val progressString = buildString {
-        val brackets = ctx.getString(R.string.progress_bar_brackets, "", 0)
-        append("[")
-        for (i in 0 until bars) {
-            append(if (i < filledBars) ctx.getString(R.string.progress_filled) else ctx.getString(R.string.progress_empty))
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(3.dp)
+    ) {
+        repeat(bars) { index ->
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(6.dp)
+                    .clip(RoundedCornerShape(3.dp))
+                    .background(if (index < filledBars) accent else emptyColor)
+            )
         }
-        append("] ")
-        append("${(progress * 100).toInt()}%")
+        Text(
+            text = "${(progress * 100).toInt()}%",
+            style = MaterialTheme.typography.labelSmall.copy(fontFamily = NunitoFontFamily),
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f),
+            modifier = Modifier.padding(start = 6.dp)
+        )
     }
-
-    androidx.compose.material3.Text(
-        text = progressString,
-        style = MaterialTheme.typography.bodySmall.copy(
-            fontFamily = NunitoFontFamily,
-            color = Color(0xFF00FF7F) // Matrix green
-        ),
-        modifier = modifier
-    )
 }

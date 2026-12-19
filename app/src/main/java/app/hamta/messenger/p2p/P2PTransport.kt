@@ -12,6 +12,9 @@ import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
@@ -358,54 +361,66 @@ class P2PTransport private constructor(
         if (channelOrNull == null && !p2pRepository.isConnected(rawPeerID)) {
             Log.i(TAG, "sendMedia: not connected to ${rawPeerID.take(12)}..., dialling first")
             p2pRepository.connectToPeer(rawPeerID)
-            if (!p2pRepository.isConnected(rawPeerID)) kotlinx.coroutines.delay(400)
+            if (!p2pRepository.isConnected(rawPeerID)) kotlinx.coroutines.delay(150)
         }
 
-        for (i in 0 until totalChunks) {
-            val start = i * MEDIA_CHUNK_SIZE
-            val end = minOf(start + MEDIA_CHUNK_SIZE, fileBytes.size)
-            val chunkBytes = fileBytes.copyOfRange(start, end)
-            val chunkB64 = Base64.encodeToString(chunkBytes, Base64.NO_WRAP)
+        // Send up to 4 chunks at once. The receiver reassembles by chunk index,
+        // so ordering is not required and a photo moves much faster.
+        val failed = java.util.concurrent.atomic.AtomicBoolean(false)
+        coroutineScope {
+            val gate = Semaphore(4)
+            for (i in 0 until totalChunks) {
+                launch {
+                    gate.withPermit {
+                        if (failed.get()) return@withPermit
+                        val start = i * MEDIA_CHUNK_SIZE
+                        val end = minOf(start + MEDIA_CHUNK_SIZE, fileBytes.size)
+                        val chunkBytes = fileBytes.copyOfRange(start, end)
+                        val chunkB64 = Base64.encodeToString(chunkBytes, Base64.NO_WRAP)
 
-            val wireMessage = P2PWireMessage(
-                type = if (channelOrNull != null) "channel" else "dm",
-                content = "",
-                messageID = messageID,
-                senderNickname = senderNickname,
-                timestamp = System.currentTimeMillis(),
-                contentType = filePacket.mimeType,
-                fileName = filePacket.fileName,
-                fileSize = filePacket.fileSize,
-                chunkId = chunkId,
-                chunkIndex = i,
-                totalChunks = totalChunks,
-                fileData = chunkB64
-            )
+                        val wireMessage = P2PWireMessage(
+                            type = if (channelOrNull != null) "channel" else "dm",
+                            content = "",
+                            messageID = messageID,
+                            senderNickname = senderNickname,
+                            timestamp = System.currentTimeMillis(),
+                            contentType = filePacket.mimeType,
+                            fileName = filePacket.fileName,
+                            fileSize = filePacket.fileSize,
+                            chunkId = chunkId,
+                            chunkIndex = i,
+                            totalChunks = totalChunks,
+                            fileData = chunkB64
+                        )
 
-            val json = gson.toJson(wireMessage)
+                        val json = gson.toJson(wireMessage)
 
-            var result = if (channelOrNull != null) {
-                p2pRepository.publishToTopic(channelOrNull, json)
-            } else {
-                p2pRepository.sendMessage(rawPeerID, json)
+                        var result = if (channelOrNull != null) {
+                            p2pRepository.publishToTopic(channelOrNull, json)
+                        } else {
+                            p2pRepository.sendMessage(rawPeerID, json)
+                        }
+
+                        if (result.isFailure && channelOrNull == null) {
+                            // Connection may have dropped or not finished yet: redial once and retry.
+                            Log.w(TAG, "sendMedia chunk $i failed, reconnecting and retrying: ${result.exceptionOrNull()?.message}")
+                            p2pRepository.connectToPeer(rawPeerID)
+                            result = p2pRepository.sendMessage(rawPeerID, json)
+                        }
+
+                        if (result.isFailure) {
+                            Log.w(TAG, "sendMedia chunk $i failed: ${result.exceptionOrNull()?.message}")
+                            failed.set(true)
+                            return@withPermit
+                        }
+
+                        Log.d(TAG, "sendMedia chunk $i/$totalChunks sent (${chunkBytes.size} bytes)")
+                    }
+                }
             }
-
-            if (result.isFailure && channelOrNull == null) {
-                // Connection may have dropped or not finished yet: redial once and retry.
-                Log.w(TAG, "sendMedia chunk $i failed, reconnecting and retrying: ${result.exceptionOrNull()?.message}")
-                p2pRepository.connectToPeer(rawPeerID)
-                result = p2pRepository.sendMessage(rawPeerID, json)
-            }
-
-            if (result.isFailure) {
-                Log.w(TAG, "sendMedia chunk $i failed: ${result.exceptionOrNull()?.message}")
-                return@withContext false
-            }
-
-            Log.d(TAG, "sendMedia chunk $i/$totalChunks sent (${chunkBytes.size} bytes)")
-            if (i != totalChunks - 1) kotlinx.coroutines.delay(12)
         }
 
+        if (failed.get()) return@withContext false
         Log.i(TAG, "sendMedia: all $totalChunks chunk(s) sent for ${filePacket.fileName}")
         true
     }

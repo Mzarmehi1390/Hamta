@@ -18,7 +18,9 @@ import app.hamta.messenger.nostr.NostrIdentityBridge
 import app.hamta.messenger.protocol.HamtaPacket
 
 
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import app.hamta.messenger.util.DebugLogger
 import app.hamta.messenger.util.NotificationIntervalManager
 import kotlinx.coroutines.delay
@@ -1856,44 +1858,60 @@ class ChatViewModel(
     }
 
     /**
-     * Pull-to-refresh: reload contacts and nicknames from disk, kick a fresh BLE discovery
-     * burst, refresh P2P peers and reconnect Nostr relays. Safe to call repeatedly.
+     * Pull-to-refresh. Reloads contacts and nicknames from disk, starts a new BLE
+     * scan/advertise burst, re-announces us, asks neighbours for missing mesh
+     * packets, refreshes P2P peers and reconnects Nostr relays. It is suspend and
+     * finishes when the work is done, so the refresh indicator shows real progress.
      */
-    fun refreshAll() {
-        // Contacts + saved nicknames
-        try {
-            val diskContacts = dataManager.loadContacts()
-            val merged = state.getContactsValue() + diskContacts
-            if (merged != state.getContactsValue()) {
-                state.setContacts(merged)
-            }
-            val savedNicks = dataManager.loadContactNicknames()
-            if (savedNicks.isNotEmpty()) {
-                val current = state.peerNicknames.value.toMutableMap()
-                var changed = false
-                savedNicks.forEach { (peerID, nick) ->
-                    if (!current.containsKey(peerID)) {
-                        current[peerID] = nick
-                        changed = true
+    suspend fun refreshAll() {
+        withContext(Dispatchers.IO) {
+            // Contacts + saved nicknames
+            try {
+                val diskContacts = dataManager.loadContacts()
+                val merged = (state.getContactsValue() + diskContacts).toSet()
+                if (merged != state.getContactsValue()) {
+                    withContext(Dispatchers.Main) { state.setContacts(merged) }
+                }
+                val savedNicks = dataManager.loadContactNicknames()
+                if (savedNicks.isNotEmpty()) {
+                    val mergedNicks = LinkedHashMap(state.peerNicknames.value)
+                    var changed = false
+                    savedNicks.forEach { (peerID, nick) ->
+                        if (mergedNicks[peerID] != nick) {
+                            mergedNicks[peerID] = nick
+                            changed = true
+                        }
+                    }
+                    if (changed) {
+                        withContext(Dispatchers.Main) { state.setPeerNicknames(mergedNicks) }
                     }
                 }
-                if (changed) state.setPeerNicknames(current)
-            }
-        } catch (_: Exception) { }
+            } catch (_: Exception) { }
 
-        // BLE discovery burst + announce
-        try { meshService.refreshDiscovery() } catch (_: Exception) { }
+            // BLE: fresh scan/advertise, announce, and request missing packets
+            try { meshService.refreshDiscovery() } catch (_: Exception) { }
+            try { meshService.requestSyncNow() } catch (_: Exception) { }
 
-        // P2P peer discovery / DHT recovery
-        try { refreshP2PConnection() } catch (_: Exception) { }
+            // P2P: topic peers + DHT recovery
+            try {
+                withContext(Dispatchers.Main) { geohashViewModel.refreshP2PPeers() }
+                val p2pTransport = app.hamta.messenger.p2p.P2PTransport.getInstance(getApplication())
+                p2pTransport.p2pRepository.forceRecovery()
+            } catch (_: Exception) { }
 
-        // Nostr relays
-        try {
-            val config = app.hamta.messenger.p2p.P2PConfig(getApplication())
-            if (config.nostrEnabled) {
-                app.hamta.messenger.nostr.NostrRelayManager.getInstance(getApplication()).connect()
-            }
-        } catch (_: Exception) { }
+            // Nostr: make sure relays are connected and subscriptions are live
+            try {
+                val config = app.hamta.messenger.p2p.P2PConfig(getApplication())
+                if (config.nostrEnabled) {
+                    val relayManager = app.hamta.messenger.nostr.NostrRelayManager.getInstance(getApplication())
+                    relayManager.connect()
+                    relayManager.reestablishAllSubscriptions()
+                }
+            } catch (_: Exception) { }
+
+            // Let the discovery burst settle before the indicator stops.
+            delay(700)
+        }
     }
 
     /**

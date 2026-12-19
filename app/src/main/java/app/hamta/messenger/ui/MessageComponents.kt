@@ -1,6 +1,9 @@
 package app.hamta.messenger.ui
 
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -12,10 +15,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 
 import androidx.compose.material3.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.AnnotatedString
@@ -56,6 +62,8 @@ import app.hamta.messenger.ui.theme.HamtaShapes
 import app.hamta.messenger.ui.theme.HamtaElevation
 import app.hamta.messenger.ui.theme.claySurface
 import app.hamta.messenger.ui.theme.extendedColors
+import app.hamta.messenger.ui.theme.isReducedMotionEnabled
+import app.hamta.messenger.ui.theme.motionMillis
 
 
 // VoiceNotePlayer moved to app.hamta.messenger.ui.media.VoiceNotePlayer
@@ -122,11 +130,22 @@ fun MessagesList(
     }
 
     val orderedMessages = remember(messages) { messages.asReversed() }
+    val pullState = rememberPullToRefreshState()
 
     PullToRefreshBox(
         isRefreshing = isRefreshing,
         onRefresh = { onRefresh?.invoke() },
-        modifier = modifier.fillMaxSize()
+        modifier = modifier.fillMaxSize(),
+        state = pullState,
+        indicator = {
+            PullToRefreshDefaults.Indicator(
+                state = pullState,
+                isRefreshing = isRefreshing,
+                modifier = Modifier.align(Alignment.TopCenter),
+                containerColor = MaterialTheme.colorScheme.primary,
+                color = MaterialTheme.colorScheme.onPrimary
+            )
+        }
     ) {
     LazyColumn(
         state = listState,
@@ -207,6 +226,7 @@ fun MessageItem(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .messageAppear(message)
             .padding(vertical = 2.dp)
             .pointerInput(message.id) {
                 detectTapGestures(
@@ -268,6 +288,50 @@ fun MessageItem(
                 )
             }
         }
+    }
+}
+
+/**
+ * Smooth enter animation for new messages, timed with the Android animator
+ * scale so it matches the rest of the system. Old messages composed while
+ * scrolling stay still.
+ */
+@Composable
+private fun Modifier.messageAppear(message: HamtaMessage): Modifier {
+    val reduced = isReducedMotionEnabled()
+    val enterMs = motionMillis(240)
+    if (reduced || enterMs == 0) return this
+    val isRecent = remember(message.id) {
+        val age = System.currentTimeMillis() - message.timestamp.time
+        age in -10_000L..2_500L
+    }
+    var shown by remember(message.id) { mutableStateOf(!isRecent) }
+    LaunchedEffect(message.id) {
+        if (!shown) {
+            kotlinx.coroutines.yield()
+            shown = true
+        }
+    }
+    val alpha by animateFloatAsState(
+        targetValue = if (shown) 1f else 0f,
+        animationSpec = tween(durationMillis = enterMs, easing = FastOutSlowInEasing),
+        label = "messageAlpha"
+    )
+    val scale by animateFloatAsState(
+        targetValue = if (shown) 1f else 0.88f,
+        animationSpec = tween(durationMillis = enterMs, easing = FastOutSlowInEasing),
+        label = "messageScale"
+    )
+    val dy by animateFloatAsState(
+        targetValue = if (shown) 0f else 18f,
+        animationSpec = tween(durationMillis = enterMs, easing = FastOutSlowInEasing),
+        label = "messageOffset"
+    )
+    return this.graphicsLayer {
+        this.alpha = alpha
+        scaleX = scale
+        scaleY = scale
+        translationY = dy.dp.toPx()
     }
 }
 

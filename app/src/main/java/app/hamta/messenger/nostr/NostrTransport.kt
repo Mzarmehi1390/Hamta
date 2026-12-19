@@ -30,10 +30,10 @@ class NostrTransport(
          * event can carry tens of KB, so a 180 KB photo needs ~20 wraps instead of
          * ~400 tiny BLE-sized ones (which relays throttle or drop).
          */
-        private const val NOSTR_MEDIA_FRAGMENT_BYTES = 10 * 1024
+        private const val NOSTR_MEDIA_FRAGMENT_BYTES = 16 * 1024
 
         /** Small gap between fragment wraps so relays do not rate-limit a burst. */
-        private const val NOSTR_FRAGMENT_PACING_MS = 60L
+        private const val NOSTR_FRAGMENT_PACING_MS = 20L
         
         @Volatile
         private var INSTANCE: NostrTransport? = null

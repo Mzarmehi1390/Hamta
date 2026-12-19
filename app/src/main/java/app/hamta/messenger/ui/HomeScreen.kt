@@ -42,6 +42,8 @@ import androidx.compose.material.icons.outlined.QrCodeScanner
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -176,6 +178,7 @@ fun HomeScreen(
     // Pull-to-refresh: restarts discovery and reloads contacts/connections
     var isRefreshing by remember { mutableStateOf(false) }
     val refreshScope = rememberCoroutineScope()
+    val homePullState = rememberPullToRefreshState()
 
     // Mesh intro dialog (first-time only)
     val meshIntroPrefs = remember { context.getSharedPreferences("mesh_intro", android.content.Context.MODE_PRIVATE) }
@@ -415,15 +418,23 @@ fun HomeScreen(
                 isRefreshing = isRefreshing,
                 onRefresh = {
                     if (!isRefreshing) {
-                        isRefreshing = true
-                        chatViewModel.refreshAll()
                         refreshScope.launch {
-                            delay(800)
-                            isRefreshing = false
+                            isRefreshing = true
+                            try { chatViewModel.refreshAll() } finally { isRefreshing = false }
                         }
                     }
                 },
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier.fillMaxSize(),
+                state = homePullState,
+                indicator = {
+                    PullToRefreshDefaults.Indicator(
+                        state = homePullState,
+                        isRefreshing = isRefreshing,
+                        modifier = Modifier.align(Alignment.TopCenter),
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        color = MaterialTheme.colorScheme.onPrimary
+                    )
+                }
             ) {
             LazyColumn(
                 Modifier

@@ -1,8 +1,17 @@
 package app.hamta.messenger.ui.theme
 
+import android.os.Build
+import android.view.View
+import android.view.ViewParent
+import android.view.Window
+import android.view.WindowManager
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.window.DialogWindowProvider
+import kotlinx.coroutines.delay
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -152,6 +161,46 @@ fun Modifier.glassBackdrop(): Modifier {
             drawRect(brush = bottomSpot)
         }
     }
+}
+
+/**
+ * Real backdrop blur for dialog windows (bottom sheets, modals) on Android 12+.
+ * The system blurs the page behind the window, so glass surfaces finally have a
+ * true frosted backdrop instead of only a painted tint.
+ */
+@Composable
+fun Modifier.windowBackdropBlur(radius: Int = 44): Modifier {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return this
+    val view = LocalView.current
+    LaunchedEffect(view, radius) {
+        var window: Window? = null
+        var attempts = 0
+        while (window == null && attempts < 12) {
+            window = findDialogWindow(view)
+            if (window == null) {
+                delay(16)
+                attempts++
+            }
+        }
+        val w = window ?: return@LaunchedEffect
+        try {
+            w.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
+            w.setBackgroundBlurRadius(radius)
+            val attrs = w.attributes
+            attrs.blurBehindRadius = radius
+            w.attributes = attrs
+        } catch (_: Exception) { }
+    }
+    return this
+}
+
+private fun findDialogWindow(view: View): Window? {
+    var parent: ViewParent? = view.parent
+    while (parent != null) {
+        if (parent is DialogWindowProvider) return parent.window
+        parent = parent.parent
+    }
+    return (view.rootView.parent as? DialogWindowProvider)?.window
 }
 
 /**

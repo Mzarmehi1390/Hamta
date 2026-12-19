@@ -40,6 +40,7 @@ import app.hamta.messenger.geohash.ChannelID
 import app.hamta.messenger.ui.theme.BASE_FONT_SIZE
 import app.hamta.messenger.nostr.GeohashAliasRegistry
 import app.hamta.messenger.nostr.GeohashConversationRegistry
+import kotlinx.coroutines.launch
 
 
 /**
@@ -936,6 +937,8 @@ fun PrivateChatSheet(
                     var forceScrollToBottom by remember { mutableStateOf(false) }
                     var isScrolledUp by remember { mutableStateOf(false) }
                     var showMessageActionSheet by remember { mutableStateOf(false) }
+                    var dmRefreshing by remember { mutableStateOf(false) }
+                    val dmRefreshScope = rememberCoroutineScope()
                     var selectedMessageForAction by remember { mutableStateOf<app.hamta.messenger.model.HamtaMessage?>(null) }
 
                     MessagesList(
@@ -944,6 +947,15 @@ fun PrivateChatSheet(
                         meshService = viewModel.meshService,
                         modifier = Modifier.weight(1f),
                         forceScrollToBottom = forceScrollToBottom,
+                        isRefreshing = dmRefreshing,
+                        onRefresh = {
+                            if (!dmRefreshing) {
+                                dmRefreshScope.launch {
+                                    dmRefreshing = true
+                                    try { viewModel.refreshAll() } finally { dmRefreshing = false }
+                                }
+                            }
+                        },
                         onScrolledUpChanged = { isUp -> isScrolledUp = isUp },
                         onNicknameClick = { /* handle mention */ },
                         onMessageLongPress = { message ->

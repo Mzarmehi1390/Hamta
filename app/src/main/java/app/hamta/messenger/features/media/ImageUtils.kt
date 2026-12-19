@@ -14,17 +14,17 @@ import java.io.InputStream
 
 object ImageUtils {
     /** Longest side of an outgoing photo. 1080 keeps text and faces readable. */
-    private const val DEFAULT_MAX_DIM = 1080
+    private const val DEFAULT_MAX_DIM = 960
 
     /** JPEG quality we start from before tightening to hit [TARGET_MAX_BYTES]. */
-    private const val DEFAULT_QUALITY = 82
+    private const val DEFAULT_QUALITY = 76
 
     /**
      * Upper bound for one outgoing photo. Every transport (BLE fragments, P2P
      * chunks, Nostr gift wraps) has to carry these bytes, and staying under
      * ~180 KB keeps a photo within a handful of chunks so it reliably arrives.
      */
-    private const val TARGET_MAX_BYTES = 180 * 1024
+    private const val TARGET_MAX_BYTES = 120 * 1024
 
     fun downscaleAndSaveToAppFiles(
         context: Context,

@@ -1489,6 +1489,14 @@ class BluetoothMeshService(private val context: Context) {
         }
     }
 
+    /** Pull-to-refresh: ask neighbours for packets we may have missed. */
+    fun requestSyncNow() {
+        if (terminated) return
+        serviceScope.launch {
+            try { gossipSyncManager.requestSyncNow() } catch (_: Exception) { }
+        }
+    }
+
     fun sendBroadcastAnnounce() {
         if (!bleTransportRunning) {
             Log.d(TAG, "Skipping broadcast announce: BLE transport is not running")

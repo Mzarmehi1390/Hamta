@@ -133,6 +133,11 @@ class GossipSyncManager(
         }
     }
 
+    /** Manual refresh: broadcast one sync request right away. */
+    fun requestSyncNow() {
+        try { sendRequestSync() } catch (e: Exception) { Log.w(TAG, "requestSyncNow failed: ${e.message}") }
+    }
+
     private fun sendRequestSync() {
         val payload = buildGcsPayload()
 

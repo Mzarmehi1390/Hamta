@@ -27,10 +27,10 @@ object BleFrameFlowControl {
     private const val ACK_TIMEOUT_MS = 800L
 
     /** Pace between frames / retries. */
-    private const val RETRY_DELAY_MS = 8L
+    private const val RETRY_DELAY_MS = 4L
 
     /** How many times a refused (busy) frame is retried. */
-    private const val MAX_REFUSED_ATTEMPTS = 15
+    private const val MAX_REFUSED_ATTEMPTS = 25
 
     /** How many times a frame without callback or with an error status is resent. */
     private const val MAX_FAILED_ATTEMPTS = 4

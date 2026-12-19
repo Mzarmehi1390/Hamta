@@ -177,11 +177,9 @@ fun ChatScreen(viewModel: ChatViewModel, isBluetoothEnabled: Boolean = true, onB
                 isRefreshing = chatRefreshing,
                 onRefresh = {
                     if (!chatRefreshing) {
-                        chatRefreshing = true
-                        viewModel.refreshAll()
                         refreshScope.launch {
-                            delay(800)
-                            chatRefreshing = false
+                            chatRefreshing = true
+                            try { viewModel.refreshAll() } finally { chatRefreshing = false }
                         }
                     }
                 },
