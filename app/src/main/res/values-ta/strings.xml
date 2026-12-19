@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- App core -->
-    <string name="app_name">ஜெம்ஜெமே</string>
+    <string name="app_name">Hamta</string>
     <string name="permission_bluetooth_rationale">இணையம் இல்லாமல் நேர்நிலை செய்தி அனுப்புவதற்கு Bluetooth அனுமதி தேவை.</string>
     <string name="permission_location_rationale">Bluetooth மூலம் அருகிலுள்ள சாதனங்களைக் கண்டுபிடிக்க இருப்பிட அனுமதி தேவை.</string>
     <string name="permission_notification_rationale">புதிய செய்திகள் பற்றி உங்களுக்கு அறிவிக்க அறிவிப்பு அனுமதி தேவை.</string>

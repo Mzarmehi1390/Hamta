@@ -106,3 +106,25 @@ jobs:
           name: hamta-release-apk
           path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
+
+      - name: Upload release keystore
+        run: |
+          {
+            echo "keystore: hamta-release.jks"
+            echo "storePassword: ${KEYSTORE_PASSWORD:-hamtaRelease2026}"
+            echo "keyAlias: ${KEY_ALIAS:-hamta}"
+            echo "keyPassword: ${KEY_PASSWORD:-hamtaRelease2026}"
+          } > signing-info.txt
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+
+      - name: Upload keystore artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: hamta-release-keystore
+          path: |
+            hamta-release.jks
+            signing-info.txt
+          if-no-files-found: error
