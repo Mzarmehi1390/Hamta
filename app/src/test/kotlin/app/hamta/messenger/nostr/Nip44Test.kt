@@ -91,8 +91,9 @@ class Nip44Test {
         assertThrows(Exception::class.java) {
             NostrCrypto.decryptNIP44(tampered, pub1, sec2)
         }
+        // Same-side key (ECDH(sec1, pub1) instead of ECDH(sec2, pub1)) must not decrypt.
         assertThrows(Exception::class.java) {
-            NostrCrypto.decryptNIP44(encrypted, pub2, sec1)
+            NostrCrypto.decryptNIP44(encrypted, pub1, sec1)
         }
     }
 }
