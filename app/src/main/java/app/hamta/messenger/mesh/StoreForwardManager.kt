@@ -180,7 +180,7 @@ class StoreForwardManager(
                 if (attempted > 0) {
                     Log.i(TAG, "Attempted delivery of $attempted cached message(s) to $peerID; awaiting ACK")
                 }
-                persistLocked()
+                synchronized(cacheLock) { persistLocked() }
             } finally {
                 sendingPeers.remove(peerKey)
             }
@@ -349,11 +349,14 @@ class StoreForwardManager(
     }
 
     /**
-     * Shutdown the manager
+     * Shutdown the manager. Persist the queue so messages survive process death;
+     * do not wipe durable storage.
      */
     fun shutdown() {
+        try {
+            synchronized(cacheLock) { persistLocked() }
+        } catch (_: Exception) { }
         managerScope.cancel()
-        clearAllCache()
     }
 
     // ============== Persistence ==============

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.material3.*
@@ -43,6 +44,11 @@ import app.hamta.messenger.core.ui.component.sheet.HamtaSheetTopBar
 import app.hamta.messenger.core.ui.component.sheet.HamtaSheetTitle
 import app.hamta.messenger.p2p.P2PDebugLogEntry
 import app.hamta.messenger.p2p.P2PNodeStatus
+import app.hamta.messenger.p2p.P2PConfig
+import app.hamta.messenger.p2p.NetworkDiagnostics
+import app.hamta.messenger.p2p.NetworkDiagnosticsResult
+import app.hamta.messenger.p2p.DiagnosticCheck
+import app.hamta.messenger.nostr.NostrRelayManager
 import app.hamta.messenger.p2p.P2PTransport
 import app.hamta.messenger.update.UpdateManager
 import app.hamta.messenger.update.UpdateState
@@ -195,6 +201,9 @@ fun DebugSettingsSheet(
                 }
             item {
                 P2PDiagnosticsSection(manager = manager)
+            }
+            item {
+                NetworkDiagnosticsSection(meshService = meshService)
             }
             // Verbose logging toggle
             item {
@@ -1200,6 +1209,76 @@ private fun DrawGraphBlock(
                             Text(legendTitleFor(key), fontFamily = NunitoFontFamily, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (dimmed) 0.6f else 0.95f))
                             Text(legendMetricsFor(key), fontFamily = NunitoFontFamily, fontSize = 9.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (dimmed) 0.45f else 0.75f))
                         }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun NetworkDiagnosticsSection(meshService: BluetoothMeshService) {
+    val context = LocalContext.current
+    val colorScheme = MaterialTheme.colorScheme
+    val scope = rememberCoroutineScope()
+
+    val p2pTransport = remember { P2PTransport.getInstance(context) }
+    val p2pConfig = remember { P2PConfig(context) }
+    val nostrRelayManager = remember { NostrRelayManager.getInstance(context) }
+    val nostrConnected by nostrRelayManager.isConnected.collectAsState()
+
+    var result by remember { mutableStateOf<NetworkDiagnosticsResult?>(null) }
+    var isRunning by remember { mutableStateOf(false) }
+
+    Surface(shape = RoundedCornerShape(12.dp), color = colorScheme.surfaceVariant.copy(alpha = 0.2f)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FaIcon(glyph = FaIcons.Ethernet, contentDescription = null, tint = Color(0xFF5AC8FA), size = 22.dp)
+                Text("network diagnostics", fontFamily = NunitoFontFamily, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+            }
+
+            Button(
+                onClick = {
+                    scope.launch {
+                        isRunning = true
+                        result = NetworkDiagnostics.run(
+                            context = context,
+                            p2pTransport = p2pTransport,
+                            p2pConfig = p2pConfig,
+                            meshService = meshService,
+                            nostrConnected = nostrConnected
+                        )
+                        isRunning = false
+                    }
+                },
+                enabled = !isRunning,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(if (isRunning) "checking..." else "run network check")
+            }
+
+            result?.let { r ->
+                @Composable
+                fun checkLine(c: DiagnosticCheck) {
+                    val color = if (c.ok) Color(0xFF00C851) else Color(0xFFFF3B30)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Box(Modifier.size(8.dp).background(color, CircleShape))
+                        Text("${c.name}: ${c.detail}", fontFamily = NunitoFontFamily, fontSize = 11.sp, color = colorScheme.onSurface.copy(alpha = 0.85f))
+                    }
+                }
+                checkLine(r.dns)
+                checkLine(r.bootstrap)
+                checkLine(r.nat)
+                checkLine(r.relay)
+
+                Spacer(Modifier.height(4.dp))
+                r.routes.forEach { route ->
+                    val color = if (route.connected) Color(0xFF00C851) else if (route.enabled) Color(0xFFFF9500) else Color(0xFF8E8E93)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Box(Modifier.size(8.dp).background(color, CircleShape))
+                        Text("${route.name}: ${if (route.enabled) "on" else "off"} • ${if (route.connected) "connected" else "not connected"} • peers ${route.peerCount} • ${route.detail}",
+                            fontFamily = NunitoFontFamily, fontSize = 11.sp, color = colorScheme.onSurface.copy(alpha = 0.85f))
                     }
                 }
             }
