@@ -1247,7 +1247,8 @@ fun NetworkDiagnosticsSection(meshService: BluetoothMeshService) {
                             p2pTransport = p2pTransport,
                             p2pConfig = p2pConfig,
                             meshService = meshService,
-                            nostrConnected = nostrConnected
+                            nostrConnected = nostrConnected,
+                            relayStatus = p2pTransport.p2pRepository.getRelayStatus()
                         )
                         isRunning = false
                     }

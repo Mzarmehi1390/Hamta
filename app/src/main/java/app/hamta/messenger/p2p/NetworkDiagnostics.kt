@@ -56,12 +56,13 @@ object NetworkDiagnostics {
         p2pTransport: P2PTransport,
         p2pConfig: P2PConfig,
         meshService: BluetoothMeshService?,
-        nostrConnected: Boolean
+        nostrConnected: Boolean,
+        relayStatus: String = "{}"
     ): NetworkDiagnosticsResult = withContext(Dispatchers.IO) {
         val dns = checkDns(p2pConfig)
         val bootstrap = checkBootstrap(p2pTransport, p2pConfig)
         val nat = checkNat(p2pTransport)
-        val relay = checkRelay(p2pConfig, nostrConnected)
+        val relay = checkRelay(p2pConfig, nostrConnected, relayStatus)
         val routes = buildRoutes(context, p2pTransport, p2pConfig, meshService, nostrConnected)
         NetworkDiagnosticsResult(dns, bootstrap, nat, relay, routes)
     }
@@ -166,19 +167,23 @@ object NetworkDiagnostics {
         return DiagnosticCheck("NAT", ok, detail)
     }
 
-    private fun checkRelay(config: P2PConfig, nostrConnected: Boolean): DiagnosticCheck {
-        // Circuit Relay v2 is disabled in the current golib binary (DisableRelay).
-        // Report honest status: P2P relay unavailable; Nostr relay is the fallback.
+    private fun checkRelay(config: P2PConfig, nostrConnected: Boolean, relayStatus: String): DiagnosticCheck {
+        // Report real Circuit Relay v2 status from the Go node.
         val nostrEnabled = config.nostrEnabled
-        val ok = nostrEnabled && nostrConnected
-        val detail = if (ok) {
+        val trimmed = relayStatus.trim()
+        val hasReservation = trimmed.contains("\"reserved\":true") || trimmed.contains("\"reserved\": true")
+        val detail = if (hasReservation) {
+            "Circuit Relay v2 reservation active"
+        } else if (trimmed.isNotBlank() && trimmed != "{}") {
+            "Circuit Relay v2 status: $trimmed"
+        } else if (nostrEnabled && nostrConnected) {
             "Nostr relay connected (fallback path available)"
         } else if (!nostrEnabled) {
-            "P2P Circuit Relay v2 unavailable in current library binary; Nostr disabled by user"
+            "No relay reservation; Nostr disabled by user"
         } else {
-            "P2P Circuit Relay v2 unavailable in current library binary; Nostr relay not connected"
+            "No relay reservation; Nostr relay not connected"
         }
-        return DiagnosticCheck("Relay", ok, detail)
+        return DiagnosticCheck("Relay", hasReservation || (nostrEnabled && nostrConnected), detail)
     }
 
     private fun buildRoutes(
