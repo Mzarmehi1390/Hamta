@@ -1,0 +1,10 @@
+{
+  "name": "hamta-webhooks",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "svix": "2.12.0"
+  }
+}

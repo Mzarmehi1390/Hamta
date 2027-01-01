@@ -192,7 +192,8 @@ data class PrivateMessagePacket(
     }
     
     override fun toString(): String {
-        return "PrivateMessagePacket(messageID='$messageID', content='${content.take(50)}${if (content.length > 50) "..." else ""}')"
+        // Never expose decrypted message text through logs or crash reports.
+        return "PrivateMessagePacket(messageID='$messageID', content=<redacted>)"
     }
 }
 

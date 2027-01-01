@@ -186,3 +186,24 @@ Keystore، PIN با PBKDF2 (۱۰۰٬۰۰۰ دور) و قفل افزایشی، ب
 رمزنگاری Noise XX با ChaChaPoly، امضای Ed25519، ذخیرهٔ رمزنگاری‌شدهٔ پیام‌ها با Keystore (AES-GCM)،
 کلیدها در `EncryptedSharedPreferences`، تأیید امضای رویدادهای Nostr و NIP-17، تأیید SHA-256 و امضای APK در به‌روزرسانی،
 محدودسازی WebView نقشه با CSP و دسترسی محلی، و اعتبارسنجی QR و لینک‌های عمیق.
+
+---
+
+## ۹) دور سوم ممیزی — نسخه ۲.۰.۵
+
+| مورد | شدت | فایل | توضیح |
+|---|---|---|---|
+| NIP-44 غیراستاندارد | بالا | `nostr/NostrCrypto.kt` | دهنده جایگزین XChaCha20-Poly1305 شد: پیاده‌سازی کامل NIP-44 v2 طبق مشخصات (ECDH x-only، HKDF-extract با salt=`nip44-v2`، HKDF-expand با info=nonce به طول ۷۶ بایت، padding توان‌دویی با پیشوند u16/u32، ChaCha20 با شمارندهٔ صفر، HMAC-SHA256 روی nonce||ciphertext با مقایسهٔ ثابت‌زمان، base64 استاندارد با padding). با بردار تست رسمی NIP-44 اعتبارسنجی شد. پیام‌های قدیمی با پیشوند `v2:` همچنان رمزگشایی می‌شوند. |
+| شکسته‌شدن رمزنگاری NIP-17 | بالا | `nostr/NostrProtocol.kt` | در ۲.۰.۴ مهر با کلید موقت امضا/رمز می‌شد و گیرنده نمی‌توانست آن را باز کند. طبق NIP-59 مهر با کلید واقعی فرستنده رمز و امضا می‌شود، gift wrap با کلید موقت پوشش می‌دهد، و اکنون گیرنده تأیید می‌کند که نویسندهٔ rumor با فرستندهٔ مهر یکی باشد. تست رفت‌وبرگشت NIP-17 اضافه شد. |
+| نشت محتوای پیام در لاگ | بالا | `util/DebugLogger.kt`, `model/NoiseEncrypted.kt`, `nostr/NostrProtocol.kt`, `proguard-rules.pro` | محتوای پیام، نام فایل و پیشوند ciphertext دیگر هرگز لاگ نمی‌شوند (`content=<redacted>`). در نسخهٔ release همهٔ متدهای `android.util.Log` (از جمله `w`/`e`/`wtf`) حذف می‌شوند. |
+| عبور ترافیک از TLS | بالا | `net/OkHttpProvider.kt` | همهٔ کلاینت‌های HTTP/WebSocket (نوستر، به‌روزرسانی، رله‌ها، ژئوکدر) فقط `ConnectionSpec.MODERN_TLS` را می‌پذیرند؛ حتی در صورت تغییر تنظیمات، سقوط به `http://` یا `ws://` ممکن نیست. |
+| پذیرش `ws://` در اتصال رله | متوسط | `nostr/NostrRelayManager.kt` | `connectToRelay` هر URL غیر `wss://` را رد می‌کند (علاوه بر فیلتر لیست رله‌ها). |
+| محتوای مختلط در WebView نقشه | متوسط | `ui/GeohashPickerActivity.kt` | `mixedContentMode = MIXED_CONTENT_NEVER_ALLOW` اضافه شد. |
+| ارسال مختصات دقیق به سرویس ثالث | متوسط | `geohash/OpenStreetMapGeocoderProvider.kt` | مختصات به شبکهٔ حدوداً ۱ کیلومتری گرد می‌شوند و فقط روی HTTPS ارسال می‌شوند. |
+| آپلود کیف پول/کلید امضا در CI | بالا | `.github/workflows/android.yml` | مرحلهٔ آپلود `hamta-release.jks` و `signing-info.txt` (شامل رمز) به‌عنوان artifact حذف شد. |
+| به‌روزرسانی وابستگی تست | کم | `package.json`, `package-lock.json` | `svix` به ۲.۱۲.۰ به‌روزرسانی شد و اسکریپت `npm test` اضافه شد. هر ۵ تست امنیتی ابزارها پاس شدند. |
+
+**نکات باز که نیاز به اقدام شما دارند:**
+
+- فایل `hamta-release.jks` و رمز پیش‌فرض آن در مخزن/ورک‌فلو است. برای امنیت کامل، کلید امضا را از مخزن خارج کنید و رمزها را در GitHub Secrets بگذارید (چون نسخه‌های نصب‌شده با همین کلید امضا شده‌اند، تعویض کلید باعث نیاز به نصب دوباره می‌شود).
+- در این محیط JDK/Android SDK نصب نیست؛ بیلد و تست‌های Kotlin باید در GitHub Actions تأیید شوند. تست‌های Node اجرا و پاس شدند و بردار NIP-44 با یک پیاده‌سازی مستقل Node تأیید شد.

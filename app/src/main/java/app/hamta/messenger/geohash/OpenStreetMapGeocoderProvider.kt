@@ -17,8 +17,12 @@ class OpenStreetMapGeocoderProvider : GeocoderProvider {
     override suspend fun getFromLocation(latitude: Double, longitude: Double, maxResults: Int): List<Address> {
         return withContext(Dispatchers.IO) {
             val lang = Locale.getDefault().toLanguageTag()
+            // Send coarse coordinates only (about 1 km grid) so the third-party geocoder
+            // never receives the user's precise location. Traffic goes over HTTPS only.
+            val coarseLat = String.format(Locale.US, "%.2f", latitude)
+            val coarseLon = String.format(Locale.US, "%.2f", longitude)
             // Using format=jsonv2 for structured address breakdown
-            val url = "https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=$latitude&lon=$longitude&zoom=18&addressdetails=1&accept-language=$lang"
+            val url = "https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=$coarseLat&lon=$coarseLon&zoom=14&addressdetails=1&accept-language=$lang"
 
             try {
                 val request = Request.Builder()

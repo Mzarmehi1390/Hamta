@@ -101,15 +101,19 @@ object NostrProtocol {
                     return null
                 }
 
-            // 2b. Rumor must be a DM/file message attributed to the sealed sender
+            // 2b. Rumor must be a DM/file message attributed to the sealed sender.
+            // NIP-59: the seal is signed by the real sender key, so seal.pubkey is the
+            // authenticated sender and the rumor must name the same author.
             if (rumor.kind != NostrKind.DIRECT_MESSAGE && rumor.kind != NostrKind.FILE_MESSAGE) {
                 Log.w(TAG, "❌ Rejecting rumor with unexpected kind ${rumor.kind}")
                 return null
             }
-            // The seal is signed with an ephemeral key, so the sender identity is the
-            // rumor pubkey (authenticated by recipient-only encryption) and must be well-formed.
             if (!rumor.pubkey.matches(HEX64)) {
                 Log.w(TAG, "❌ Rejecting rumor with invalid sender pubkey")
+                return null
+            }
+            if (!rumor.pubkey.equals(seal.pubkey, ignoreCase = true)) {
+                Log.w(TAG, "❌ Rejecting rumor whose sender does not match the seal")
                 return null
             }
 
@@ -246,25 +250,24 @@ object NostrProtocol {
     ): NostrEvent {
         val rumorJSON = gson.toJson(rumor)
         
+        // NIP-59: the seal content is encrypted with NIP-44 from the real sender key to
+        // the recipient, and the seal is signed by the real sender key. The outer gift
+        // wrap (ephemeral key + encrypted seal) hides the sender and recipient from relays.
         val encrypted = NostrCrypto.encryptNIP44(
             plaintext = rumorJSON,
             recipientPublicKeyHex = recipientPubkey,
             senderPrivateKeyHex = senderPrivateKey
         )
-        
-        // NIP-17: sign the seal with a fresh ephemeral key so relays see no link
-        // between the real sender and the recipient.
-        val (sealPrivateKey, sealPublicKey) = NostrCrypto.generateKeyPair()
+        val senderPublicKey = NostrCrypto.derivePublicKey(senderPrivateKey)
         val seal = NostrEvent(
-            pubkey = sealPublicKey,
+            pubkey = senderPublicKey,
             createdAt = NostrCrypto.randomizeTimestampUpToPast(),
             kind = NostrKind.SEAL,
             tags = emptyList(),
             content = encrypted
         )
         
-        // Sign with the ephemeral key
-        return seal.sign(sealPrivateKey)
+        return seal.sign(senderPrivateKey)
     }
     
     private fun createGiftWrap(
@@ -300,7 +303,7 @@ object NostrProtocol {
         giftWrap: NostrEvent,
         recipientPrivateKey: String
     ): NostrEvent? {
-        Log.d(TAG, "Unwrapping gift wrap; content prefix='${giftWrap.content.take(3)}' length=${giftWrap.content.length}")
+        Log.d(TAG, "Unwrapping gift wrap (payload length=${giftWrap.content.length})")
         
         return try {
             val decrypted = NostrCrypto.decryptNIP44(

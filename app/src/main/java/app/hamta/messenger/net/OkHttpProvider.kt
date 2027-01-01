@@ -1,5 +1,6 @@
 package app.hamta.messenger.net
 
+import okhttp3.ConnectionSpec
 import okhttp3.OkHttpClient
 import java.net.InetSocketAddress
 import java.net.Proxy
@@ -42,6 +43,11 @@ object OkHttpProvider {
 
     private fun baseBuilderForCurrentProxy(): OkHttpClient.Builder {
         val builder = OkHttpClient.Builder()
+            // Force TLS 1.2/1.3 for every request and WebSocket. This is defense in
+            // depth on top of usesCleartextTraffic=false: no OkHttp call can ever
+            // downgrade to http:// or ws://.
+            .connectionSpecs(listOf(ConnectionSpec.MODERN_TLS))
+            .followSslRedirects(true)
         val torProvider = ArtiTorManager.getInstance()
         val socks: InetSocketAddress? = torProvider.currentSocksAddress()
         // If a SOCKS address is defined, always use it. TorProvider sets this as soon as Tor mode is ON,

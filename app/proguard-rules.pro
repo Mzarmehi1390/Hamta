@@ -47,9 +47,14 @@
     @com.google.gson.annotations.SerializedName <fields>;
 }
 
-# Strip verbose/debug/info logging from release builds (privacy + performance)
+# Strip all Android logging from release builds. No message content, peer IDs,
+# keys or exception text can reach logcat or crash reports in production.
 -assumenosideeffects class android.util.Log {
     public static int v(...);
     public static int d(...);
     public static int i(...);
+    public static int w(...);
+    public static int e(...);
+    public static int wtf(...);
+    public static int println(...);
 }

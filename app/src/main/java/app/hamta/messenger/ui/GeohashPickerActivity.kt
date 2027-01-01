@@ -125,6 +125,7 @@ class GeohashPickerActivity : OrientationAwareActivity() {
                                     settings.javaScriptCanOpenWindowsAutomatically = false
                                     settings.setSupportMultipleWindows(false)
                                     settings.setGeolocationEnabled(false)
+                                    settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
                                     settings.safeBrowsingEnabled = true
                                     webChromeClient = WebChromeClient()
                                     webViewClient = object : WebViewClient() {

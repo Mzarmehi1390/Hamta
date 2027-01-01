@@ -672,6 +672,12 @@ class NostrRelayManager private constructor() {
         if (connections.containsKey(urlString)) {
             return
         }
+
+        // Only encrypted WebSocket relays are allowed; never dial ws:// or any other scheme.
+        if (!urlString.startsWith("wss://", ignoreCase = true)) {
+            Log.w(TAG, "Rejecting non-wss Nostr relay URL")
+            return
+        }
         
         Log.v(TAG, "Attempting to connect to Nostr relay: $urlString")
         

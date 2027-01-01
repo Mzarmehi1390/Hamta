@@ -9,12 +9,16 @@ import org.bouncycastle.crypto.generators.ECKeyPairGenerator
 import org.bouncycastle.crypto.params.ECKeyGenerationParameters
 import org.bouncycastle.crypto.agreement.ECDHBasicAgreement
 import org.bouncycastle.crypto.digests.SHA256Digest
+import org.bouncycastle.crypto.engines.ChaCha7539Engine
 import org.bouncycastle.crypto.macs.HMac
 import org.bouncycastle.crypto.params.KeyParameter
+import org.bouncycastle.crypto.params.ParametersWithIV
 import com.google.crypto.tink.subtle.XChaCha20Poly1305
 import java.security.SecureRandom
 import java.security.MessageDigest
 import java.math.BigInteger
+import kotlin.math.floor
+import kotlin.math.log2
 
 /**
  * Cryptographic utilities for Nostr protocol
@@ -93,8 +97,12 @@ object NostrCrypto {
     fun performECDH(privateKeyHex: String, publicKeyHex: String): ByteArray {
         val privateKeyBytes = privateKeyHex.hexToByteArray()
         val publicKeyBytes = publicKeyHex.hexToByteArray()
+        require(privateKeyBytes.size == 32) { "Private key must be 32 bytes" }
         
         val privateKeyBigInt = BigInteger(1, privateKeyBytes)
+        require(privateKeyBigInt > BigInteger.ZERO && privateKeyBigInt < secp256k1Params.n) {
+            "Private key out of range"
+        }
         val privateKeyParams = ECPrivateKeyParameters(privateKeyBigInt, secp256k1Params)
         
         // Recover full public key point from x-only coordinate (prefer even y per BIP-340)
@@ -204,15 +212,14 @@ object NostrCrypto {
         return out
     }
     
-    /**
-     * NIP-44 v2 key derivation using HKDF-SHA256
-     * salt = empty, info = "nip44-v2", length = 32 bytes
-     */
-    fun deriveNIP44Key(sharedSecret: ByteArray): ByteArray {
-        val zeroSalt = ByteArray(0)
-        val prk = hkdfExtract(zeroSalt, sharedSecret)
-        return hkdfExpand(prk, info = "nip44-v2".toByteArray(Charsets.UTF_8), length = 32)
-    }
+    // ==============================================================================
+    // NIP-44 v2 (standard): secp256k1 ECDH + HKDF + padding + ChaCha20 + HMAC-SHA256
+    // ==============================================================================
+
+    private const val NIP44_VERSION = 0x02
+    private const val NIP44_SALT = "nip44-v2"
+    private const val NIP44_MAX_PLAINTEXT = 4 * 1024 * 1024 // 4 MiB guard against DoS
+    private const val NIP44_EXTENDED_PREFIX_THRESHOLD = 65536
 
     private fun hkdfExtract(salt: ByteArray, ikm: ByteArray): ByteArray {
         val hmac = HMac(SHA256Digest())
@@ -223,21 +230,156 @@ object NostrCrypto {
         return prk
     }
 
-    private fun hkdfExpand(prk: ByteArray, info: ByteArray?, length: Int): ByteArray {
+    /** RFC 5869 HKDF-Expand with SHA-256. Supports any output length up to 255 blocks. */
+    private fun hkdfExpand(prk: ByteArray, info: ByteArray, length: Int): ByteArray {
+        require(length in 1..(255 * 32)) { "Invalid HKDF output length" }
         val hmac = HMac(SHA256Digest())
         hmac.init(KeyParameter(prk))
-        if (info != null && info.isNotEmpty()) {
-            hmac.update(info, 0, info.size)
+        val okm = ByteArray(length)
+        var t = ByteArray(0)
+        var pos = 0
+        var counter = 1
+        while (pos < length) {
+            hmac.reset()
+            if (t.isNotEmpty()) hmac.update(t, 0, t.size)
+            if (info.isNotEmpty()) hmac.update(info, 0, info.size)
+            hmac.update(counter.toByte())
+            t = ByteArray(hmac.macSize)
+            hmac.doFinal(t, 0)
+            val take = minOf(t.size, length - pos)
+            System.arraycopy(t, 0, okm, pos, take)
+            pos += take
+            counter++
         }
-        hmac.update(byteArrayOf(0x01), 0, 1)
-        val t = ByteArray(hmac.macSize)
-        hmac.doFinal(t, 0)
-        return t.copyOf(length)
+        return okm
+    }
+
+    /** NIP-44 conversation key: HKDF-extract(IKM=shared_x, salt="nip44-v2"). */
+    internal fun deriveNip44ConversationKey(privateKeyHex: String, publicKeyHex: String): ByteArray {
+        val sharedX = performECDH(privateKeyHex, publicKeyHex)
+        return hkdfExtract(NIP44_SALT.toByteArray(Charsets.UTF_8), sharedX)
+    }
+
+    private fun nip44MessageKeys(
+        conversationKey: ByteArray,
+        nonce: ByteArray
+    ): Triple<ByteArray, ByteArray, ByteArray> {
+        require(conversationKey.size == 32) { "Invalid conversation key length" }
+        require(nonce.size == 32) { "Invalid nonce length" }
+        val keys = hkdfExpand(conversationKey, nonce, 76)
+        return Triple(
+            keys.copyOfRange(0, 32),
+            keys.copyOfRange(32, 44),
+            keys.copyOfRange(44, 76)
+        )
+    }
+
+    private fun calcPaddedLen(unpaddedLen: Int): Int {
+        require(unpaddedLen >= 1) { "Invalid plaintext length" }
+        if (unpaddedLen <= 32) return 32
+        val nextPower = 1 shl (floor(log2((unpaddedLen - 1).toDouble())).toInt() + 1)
+        val chunk = if (nextPower <= 256) 32 else nextPower / 8
+        return chunk * ((unpaddedLen - 1) / chunk + 1)
+    }
+
+    private fun nip44Pad(plaintext: ByteArray): ByteArray {
+        val len = plaintext.size
+        require(len in 1..NIP44_MAX_PLAINTEXT) { "Invalid plaintext length" }
+        val paddedLen = calcPaddedLen(len)
+        val prefixLen = if (len >= NIP44_EXTENDED_PREFIX_THRESHOLD) 6 else 2
+        val out = ByteArray(prefixLen + paddedLen)
+        if (prefixLen == 2) {
+            out[0] = ((len ushr 8) and 0xFF).toByte()
+            out[1] = (len and 0xFF).toByte()
+        } else {
+            out[0] = 0
+            out[1] = 0
+            out[2] = ((len ushr 24) and 0xFF).toByte()
+            out[3] = ((len ushr 16) and 0xFF).toByte()
+            out[4] = ((len ushr 8) and 0xFF).toByte()
+            out[5] = (len and 0xFF).toByte()
+        }
+        System.arraycopy(plaintext, 0, out, prefixLen, len)
+        return out
+    }
+
+    private fun nip44Unpad(padded: ByteArray): ByteArray {
+        require(padded.size >= 2 + 32) { "Invalid padded plaintext" }
+        val firstTwo = ((padded[0].toInt() and 0xFF) shl 8) or (padded[1].toInt() and 0xFF)
+        val prefixLen: Int
+        val len: Int
+        if (firstTwo == 0) {
+            require(padded.size >= 6) { "Invalid padded plaintext" }
+            prefixLen = 6
+            val ext = ((padded[2].toLong() and 0xFF) shl 24) or
+                ((padded[3].toLong() and 0xFF) shl 16) or
+                ((padded[4].toLong() and 0xFF) shl 8) or
+                (padded[5].toLong() and 0xFF)
+            require(ext >= NIP44_EXTENDED_PREFIX_THRESHOLD.toLong() && ext <= NIP44_MAX_PLAINTEXT.toLong()) {
+                "Invalid padding"
+            }
+            len = ext.toInt()
+        } else {
+            prefixLen = 2
+            len = firstTwo
+            require(len < NIP44_EXTENDED_PREFIX_THRESHOLD) { "Invalid padding" }
+        }
+        require(len >= 1) { "Invalid padding" }
+        require(padded.size == prefixLen + calcPaddedLen(len)) { "Invalid padding" }
+        return padded.copyOfRange(prefixLen, prefixLen + len)
+    }
+
+    private fun chacha20Process(
+        forEncryption: Boolean,
+        key: ByteArray,
+        nonce: ByteArray,
+        data: ByteArray
+    ): ByteArray {
+        val engine = ChaCha7539Engine()
+        engine.init(forEncryption, ParametersWithIV(KeyParameter(key), nonce))
+        val out = ByteArray(data.size)
+        engine.processBytes(data, 0, data.size, out, 0)
+        return out
+    }
+
+    private fun hmacSha256(key: ByteArray, data: ByteArray): ByteArray {
+        val hmac = HMac(SHA256Digest())
+        hmac.init(KeyParameter(key))
+        hmac.update(data, 0, data.size)
+        val out = ByteArray(hmac.macSize)
+        hmac.doFinal(out, 0)
+        return out
     }
 
     /**
-     * NIP-44 v2 encryption using XChaCha20-Poly1305
-     * Output format: "v2:" + base64url(nonce24 || ciphertext || tag)
+     * Standard NIP-44 v2 encryption with an explicit 32-byte nonce.
+     * Output format: base64(version || nonce || ciphertext || mac).
+     */
+    internal fun encryptNIP44WithNonce(
+        plaintext: String,
+        recipientPublicKeyHex: String,
+        senderPrivateKeyHex: String,
+        nonce: ByteArray
+    ): String {
+        require(nonce.size == 32) { "Invalid nonce length" }
+        val conversationKey = deriveNip44ConversationKey(senderPrivateKeyHex, recipientPublicKeyHex)
+        val (chachaKey, chachaNonce, hmacKey) = nip44MessageKeys(conversationKey, nonce)
+        val padded = nip44Pad(plaintext.toByteArray(Charsets.UTF_8))
+        val ciphertext = chacha20Process(true, chachaKey, chachaNonce, padded)
+        val macInput = ByteArray(32 + ciphertext.size)
+        System.arraycopy(nonce, 0, macInput, 0, 32)
+        System.arraycopy(ciphertext, 0, macInput, 32, ciphertext.size)
+        val mac = hmacSha256(hmacKey, macInput)
+        val payload = ByteArray(1 + 32 + ciphertext.size + 32)
+        payload[0] = NIP44_VERSION.toByte()
+        System.arraycopy(nonce, 0, payload, 1, 32)
+        System.arraycopy(ciphertext, 0, payload, 33, ciphertext.size)
+        System.arraycopy(mac, 0, payload, 33 + ciphertext.size, 32)
+        return java.util.Base64.getEncoder().encodeToString(payload)
+    }
+
+    /**
+     * NIP-44 v2 encryption (standard).
      */
     fun encryptNIP44(
         plaintext: String,
@@ -245,66 +387,80 @@ object NostrCrypto {
         senderPrivateKeyHex: String
     ): String {
         try {
-            // Match iOS: derive HKDF input from the compressed shared point (33 bytes)
-            val sharedPoint = computeSharedPointWithParity(senderPrivateKeyHex, recipientPublicKeyHex, preferOddY = false)
-            val secretMaterial = compressedPoint(sharedPoint)
-            val encryptionKey = deriveNIP44Key(secretMaterial)
-            val aead = XChaCha20Poly1305(encryptionKey)
-            val combined = aead.encrypt(plaintext.toByteArray(Charsets.UTF_8), null) // nonce||ct||tag
-            val b64 = base64UrlNoPad(combined)
-            android.util.Log.d("NostrCrypto", "NIP44 v2 encrypt: len=${b64.length}")
-            return "v2:$b64"
+            val nonce = ByteArray(32).also { secureRandom.nextBytes(it) }
+            return encryptNIP44WithNonce(plaintext, recipientPublicKeyHex, senderPrivateKeyHex, nonce)
         } catch (e: Exception) {
             throw RuntimeException("NIP-44 v2 encryption failed: ${e.message}", e)
         }
     }
 
     /**
-     * NIP-44 v2 decryption using XChaCha20-Poly1305
-     * Only accepts the exact "v2:" base64url format.
-     * Tries both even/odd Y parities for x-only pubkeys.
+     * NIP-44 v2 decryption (standard). Legacy "v2:" payloads from older builds
+     * stay decryptable so existing conversations are not lost.
      */
     fun decryptNIP44(ciphertext: String, senderPublicKeyHex: String, recipientPrivateKeyHex: String): String {
+        if (ciphertext.startsWith("v2:")) {
+            return decryptLegacyNip44(ciphertext, senderPublicKeyHex, recipientPrivateKeyHex)
+        }
         try {
-            require(ciphertext.startsWith("v2:")) { "Invalid NIP-44 version prefix" }
-            val encoded = ciphertext.substring(3)
-            val encryptedData = base64UrlDecode(encoded)
-                ?: throw IllegalArgumentException("Invalid base64url payload")
-
-            var lastError: Exception? = null
-            // Try even-Y first, then odd-Y
-            for (preferOdd in listOf(false, true)) {
-                try {
-                    // Match iOS: derive HKDF input from the compressed shared point (33 bytes)
-                    val point = computeSharedPointWithParity(recipientPrivateKeyHex, senderPublicKeyHex, preferOddY = preferOdd)
-                    val secretMaterial = compressedPoint(point)
-                    val key = deriveNIP44Key(secretMaterial)
-                    val aead = XChaCha20Poly1305(key)
-                    val pt = aead.decrypt(encryptedData, null) // expects nonce||ct||tag
-                    return String(pt, Charsets.UTF_8)
-                } catch (e: Exception) {
-                    lastError = e
-                }
+            require(ciphertext.isNotEmpty() && !ciphertext.startsWith("#")) { "Unsupported NIP-44 payload" }
+            require(ciphertext.length >= 132) { "Invalid NIP-44 payload size" }
+            val data = try {
+                java.util.Base64.getDecoder().decode(ciphertext)
+            } catch (e: IllegalArgumentException) {
+                throw IllegalArgumentException("Invalid base64 payload")
             }
-            throw lastError ?: RuntimeException("NIP-44 v2 decryption failed")
+            require(data.size >= 99) { "Invalid NIP-44 data size" }
+            require((data[0].toInt() and 0xFF) == NIP44_VERSION) { "Unsupported NIP-44 version" }
+            val nonce = data.copyOfRange(1, 33)
+            val ct = data.copyOfRange(33, data.size - 32)
+            val mac = data.copyOfRange(data.size - 32, data.size)
+            val conversationKey = deriveNip44ConversationKey(recipientPrivateKeyHex, senderPublicKeyHex)
+            val (chachaKey, chachaNonce, hmacKey) = nip44MessageKeys(conversationKey, nonce)
+            val macInput = ByteArray(32 + ct.size)
+            System.arraycopy(nonce, 0, macInput, 0, 32)
+            System.arraycopy(ct, 0, macInput, 32, ct.size)
+            val expectedMac = hmacSha256(hmacKey, macInput)
+            if (!MessageDigest.isEqual(expectedMac, mac)) {
+                throw SecurityException("Invalid NIP-44 MAC")
+            }
+            val padded = chacha20Process(false, chachaKey, chachaNonce, ct)
+            return String(nip44Unpad(padded), Charsets.UTF_8)
         } catch (e: Exception) {
             throw RuntimeException("NIP-44 v2 decryption failed: ${e.message}", e)
         }
     }
 
-    private fun base64UrlNoPad(data: ByteArray): String {
-        val b64 = android.util.Base64.encodeToString(data, android.util.Base64.NO_WRAP)
-        return b64.replace('+', '-').replace('/', '_').replace("=", "")
+    // --- Legacy (pre-2.0.5) NIP-44 payloads: "v2:" + base64url(XChaCha20-Poly1305) ---
+
+    private fun deriveLegacyNIP44Key(sharedSecret: ByteArray): ByteArray {
+        val prk = hkdfExtract(ByteArray(0), sharedSecret)
+        return hkdfExpand(prk, "nip44-v2".toByteArray(Charsets.UTF_8), 32)
     }
 
-    private fun base64UrlDecode(s: String): ByteArray? {
-        var str = s.replace('-', '+').replace('_', '/')
-        val pad = (4 - (str.length % 4)) % 4
-        if (pad > 0) str += "=".repeat(pad)
-        return try {
-            android.util.Base64.decode(str, android.util.Base64.NO_WRAP)
-        } catch (_: IllegalArgumentException) {
-            null
+    private fun decryptLegacyNip44(ciphertext: String, senderPublicKeyHex: String, recipientPrivateKeyHex: String): String {
+        try {
+            val encoded = ciphertext.substring(3)
+            val encryptedData = try {
+                java.util.Base64.getUrlDecoder().decode(encoded)
+            } catch (e: IllegalArgumentException) {
+                throw IllegalArgumentException("Invalid base64url payload")
+            }
+            var lastError: Exception? = null
+            for (preferOdd in listOf(false, true)) {
+                try {
+                    val point = computeSharedPointWithParity(recipientPrivateKeyHex, senderPublicKeyHex, preferOddY = preferOdd)
+                    val key = deriveLegacyNIP44Key(compressedPoint(point))
+                    val aead = XChaCha20Poly1305(key)
+                    val pt = aead.decrypt(encryptedData, null)
+                    return String(pt, Charsets.UTF_8)
+                } catch (e: Exception) {
+                    lastError = e
+                }
+            }
+            throw lastError ?: RuntimeException("NIP-44 legacy decryption failed")
+        } catch (e: Exception) {
+            throw RuntimeException("NIP-44 legacy decryption failed: ${e.message}", e)
         }
     }
     

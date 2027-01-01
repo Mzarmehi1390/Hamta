@@ -11,7 +11,10 @@ import java.util.Locale
  * Logs are only emitted in debug builds and will NOT appear in release.
  *
  * Format:
- * timestamp | action | msg-id=<id> | src=<name:id> | dest=<name:id> | protocol=<type> | content=<> | hop_counter=<n> | latency_ms=<time>
+ * Message content is never logged, even in debug builds. Only metadata is emitted,
+ * and only while BuildConfig.DEBUG is true.
+ *
+ * timestamp | action | msg-id=<id> | src=<name:id> | dest=<name:id> | protocol=<type> | content=<redacted> | hop_counter=<n> | latency_ms=<time>
  */
 object DebugLogger {
 
@@ -29,7 +32,7 @@ object DebugLogger {
      * @param destName     Destination user nickname (or null)
      * @param destId       Destination peer ID / channel name (or null)
      * @param protocol     Communication type (e.g. "BLE_MESH", "P2P", "NOSTR", "NOISE_ENCRYPTED")
-     * @param content      Message content preview (truncated for safety)
+     * @param content      Message content (accepted for call-site compatibility, always redacted)
      * @param hopCounter   TTL / hop counter (or null)
      * @param latencyMs    Latency in milliseconds (or null)
      */
@@ -48,7 +51,8 @@ object DebugLogger {
         if (!BuildConfig.DEBUG) return
 
         val timestamp = dateFormat.format(Date())
-        val contentPreview = content?.take(50)?.replace("\n", " ")
+        // Never write message text, file names or keys to logs.
+        val contentState = if (content == null) "N/A" else "<redacted>"
 
         val line = buildString {
             append("$timestamp | $action")
@@ -56,7 +60,7 @@ object DebugLogger {
             append(" | src=${formatPeer(srcName, srcId)}")
             append(" | dest=${formatPeer(destName, destId)}")
             append(" | protocol=${protocol ?: "N/A"}")
-            append(" | content=${contentPreview ?: "N/A"}")
+            append(" | content=$contentState")
             append(" | hop_counter=${hopCounter ?: "N/A"}")
             append(" | latency_ms=${latencyMs ?: "N/A"}")
         }
