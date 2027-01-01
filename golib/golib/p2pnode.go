@@ -67,10 +67,11 @@ type P2PNode struct {
 	activeTopics   string
 
 	// Circuit Relay v2 state
-	relayNodes   []string
-	relayMu      sync.RWMutex
-	relayStatus  map[string]map[string]interface{}
-	relayCancel  context.CancelFunc
+	relayNodes      []string
+	relayMu         sync.RWMutex
+	relayStatus     map[string]map[string]interface{}
+	relayCancel     context.CancelFunc
+	relayDiscovery  *RelayDiscoveryManager
 }
 
 
@@ -111,7 +112,15 @@ func CreateP2PNodeWithConfigJSON(privateKeyBase64 string, port int64, configJSON
 
 // newP2PNode is the internal constructor.
 func newP2PNode(privateKeyBase64 string, port int64, cfg *P2PConfig, profile string) (*P2PNode, error) {
-	node, err := NewNodeWithConfig(privateKeyBase64, port, cfg)
+	// Relay discovery manager is created before the host so its peer source
+	// can be wired into AutoRelay for runtime candidate updates.
+	var relayDiscovery *RelayDiscoveryManager
+	var relayPeerSource func(context.Context, int) <-chan peer.AddrInfo
+	if cfg != nil && cfg.EnableRelay {
+		relayDiscovery, relayPeerSource = NewRelayDiscoveryManager(context.Background(), cfg.RelayNodes)
+	}
+
+	node, err := NewNodeWithConfig(privateKeyBase64, port, cfg, relayPeerSource)
 	if err != nil {
 		return nil, err
 	}
@@ -119,13 +128,19 @@ func newP2PNode(privateKeyBase64 string, port int64, cfg *P2PConfig, profile str
 	ctx, cancel := context.WithCancel(context.Background())
 
 	pn := &P2PNode{
-		node:        node,
-		cfg:         cfg.Clone(),
-		ctx:         ctx,
-		cancel:      cancel,
-		friends:     make(map[string]bool),
-		relayStatus:  make(map[string]map[string]interface{}),
-		profileName: profile,
+		node:           node,
+		cfg:            cfg.Clone(),
+		ctx:            ctx,
+		cancel:         cancel,
+		friends:        make(map[string]bool),
+		relayStatus:     make(map[string]map[string]interface{}),
+		profileName:    profile,
+		relayDiscovery: relayDiscovery,
+	}
+
+	// Attach host to discovery manager.
+	if relayDiscovery != nil {
+		relayDiscovery.SetHost(node.host)
 	}
 
 	// Initialize internal managers.
@@ -251,9 +266,14 @@ func (pn *P2PNode) Start() error {
 	// Start stats aggregator.
 	StartStatsAggregator()
 
-	// Start relay reservations if configured.
-	if pn.cfg != nil && pn.cfg.EnableRelay && len(pn.relayNodes) > 0 {
-		pn.StartRelayReservations()
+	// Start relay discovery + reservations if configured.
+	if pn.cfg != nil && pn.cfg.EnableRelay {
+		if pn.relayDiscovery != nil {
+			go pn.relayDiscovery.RunDiscovery(pn.ctx)
+		}
+		if len(pn.relayNodes) > 0 {
+			pn.StartRelayReservations()
+		}
 	}
 
 	LogInfo(ComponentP2P, "P2PNode started")
@@ -276,6 +296,9 @@ func (pn *P2PNode) Stop() error {
 
 	// Stop relay reservation loop.
 	pn.StopRelayReservations()
+	if pn.relayDiscovery != nil {
+		pn.relayDiscovery.Stop()
+	}
 
 	if pn.lifecycle != nil {
 		pn.lifecycle.stop()
@@ -829,6 +852,9 @@ func (pn *P2PNode) SetRelayNodes(nodesJSON string) error {
 		}
 	}
 	pn.relayMu.Unlock()
+	if pn.relayDiscovery != nil {
+		pn.relayDiscovery.AddStatic(nodes)
+	}
 	return nil
 }
 
@@ -851,6 +877,9 @@ func (pn *P2PNode) GetRelayStatus() string {
 		"relayNodes":     pn.relayNodes,
 		"reservations":   pn.relayStatus,
 		"lastUpdated":    time.Now().Unix(),
+	}
+	if pn.relayDiscovery != nil {
+		status["discovery"] = pn.relayDiscovery.StatusJSON()
 	}
 	data, _ := json.Marshal(status)
 	return string(data)

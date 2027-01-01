@@ -24,7 +24,7 @@ import (
 // createLibp2pHost — constructs and configures the libp2p host.
 // ---------------------------------------------------------------------------
 
-func createLibp2pHost(ctx context.Context, privKey crypto.PrivKey, port int64, cfg *P2PConfig) (host.Host, error) {
+func createLibp2pHost(ctx context.Context, privKey crypto.PrivKey, port int64, cfg *P2PConfig, relayPeerSource func(context.Context, int) <-chan peer.AddrInfo) (host.Host, error) {
 	listenPort := fmt.Sprintf("%d", port)
 
 	// Build listen addresses.
@@ -70,26 +70,30 @@ func createLibp2pHost(ctx context.Context, privKey crypto.PrivKey, port int64, c
 	// Enable Circuit Relay v2 client if configured.
 	if cfg.EnableRelay {
 		opts = append(opts, libp2p.EnableRelay())
-		// Parse configured relay multiaddrs into peer.AddrInfo.
-		var relayInfos []peer.AddrInfo
-		for _, r := range cfg.RelayNodes {
-			maddr, err := ma.NewMultiaddr(r)
-			if err != nil {
-				LogWarn(ComponentRelay, "invalid relay multiaddr: "+r+" ("+err.Error()+")")
-				continue
+		if relayPeerSource != nil {
+			// Dynamic relay discovery: candidates are fed at runtime.
+			opts = append(opts, libp2p.EnableAutoRelayWithPeerSource(relayPeerSource))
+			LogInfo(ComponentRelay, "Circuit Relay v2 enabled with dynamic discovery")
+		} else {
+			// Parse configured relay multiaddrs into peer.AddrInfo.
+			var relayInfos []peer.AddrInfo
+			for _, r := range cfg.RelayNodes {
+				maddr, err := ma.NewMultiaddr(r)
+				if err != nil {
+					LogWarn(ComponentRelay, "invalid relay multiaddr: "+r+" ("+err.Error()+")")
+					continue
+				}
+				ai, err := peer.AddrInfoFromP2pAddr(maddr)
+				if err != nil {
+					LogWarn(ComponentRelay, "relay addr info failed: "+r+" ("+err.Error()+")")
+					continue
+				}
+				relayInfos = append(relayInfos, *ai)
 			}
-			ai, err := peer.AddrInfoFromP2pAddr(maddr)
-			if err != nil {
-				LogWarn(ComponentRelay, "relay addr info failed: "+r+" ("+err.Error()+")")
-				continue
+			if len(relayInfos) > 0 {
+				opts = append(opts, libp2p.EnableAutoRelayWithStaticRelays(relayInfos))
+				LogInfo(ComponentRelay, fmt.Sprintf("Circuit Relay v2 enabled with %d relay(s)", len(relayInfos)))
 			}
-			relayInfos = append(relayInfos, *ai)
-		}
-		if len(relayInfos) > 0 {
-			// Static relays with auto-relay: libp2p reserves slots and
-			// uses them when direct connectivity cannot be established.
-			opts = append(opts, libp2p.EnableAutoRelayWithStaticRelays(relayInfos))
-			LogInfo(ComponentRelay, fmt.Sprintf("Circuit Relay v2 enabled with %d relay(s)", len(relayInfos)))
 		}
 	}
 

@@ -134,7 +134,7 @@ func NewNode(privateKeyBase64 string, port int64) (*Node, error) {
 }
 
 // NewNodeWithConfig creates a new Node with the given P2P configuration.
-func NewNodeWithConfig(privateKeyBase64 string, port int64, cfg *P2PConfig) (*Node, error) {
+func NewNodeWithConfig(privateKeyBase64 string, port int64, cfg *P2PConfig, relayPeerSource ...func(context.Context, int) <-chan peer.AddrInfo) (*Node, error) {
 	if cfg == nil {
 		cfg = DefaultConfig()
 	}
@@ -150,7 +150,11 @@ func NewNodeWithConfig(privateKeyBase64 string, port int64, cfg *P2PConfig) (*No
 		return nil, fmt.Errorf("invalid private key: %w", err)
 	}
 
-	h, err := createLibp2pHost(ctx, privKey, port, cfg)
+	var rps func(context.Context, int) <-chan peer.AddrInfo
+	if len(relayPeerSource) > 0 {
+		rps = relayPeerSource[0]
+	}
+	h, err := createLibp2pHost(ctx, privKey, port, cfg, rps)
 	if err != nil {
 		cancel()
 		return nil, fmt.Errorf("failed to create host: %w", err)
