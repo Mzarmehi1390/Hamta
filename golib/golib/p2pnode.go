@@ -274,6 +274,9 @@ func (pn *P2PNode) Stop() error {
 
 	StopStatsAggregator()
 
+	// Stop relay reservation loop.
+	pn.StopRelayReservations()
+
 	if pn.lifecycle != nil {
 		pn.lifecycle.stop()
 	}
@@ -893,28 +896,36 @@ func (pn *P2PNode) tryReserveRelays() {
 	for _, nodeAddr := range nodes {
 		maddr, err := ma.NewMultiaddr(nodeAddr)
 		if err != nil {
-			pn.updateRelayStatus(nodeAddr, false, false, err.Error())
+			pn.updateRelayStatus(nodeAddr, false, false, 0, err.Error())
 			continue
 		}
 		ai, err := peer.AddrInfoFromP2pAddr(maddr)
 		if err != nil {
-			pn.updateRelayStatus(nodeAddr, false, false, err.Error())
+			pn.updateRelayStatus(nodeAddr, false, false, 0, err.Error())
 			continue
 		}
-		// Mark reachable attempt.
+		// Attempt reservation. Reachability is derived from the error status:
+		// CONNECTION_FAILED means the relay could not be reached at all.
 		ctx, cancel := context.WithTimeout(pn.ctx, 15*time.Second)
 		res, err := relayclient.Reserve(ctx, pn.node.host, *ai)
 		cancel()
 		if err != nil {
-			pn.updateRelayStatus(nodeAddr, true, false, err.Error())
+			reachable := true
+			if re, ok := err.(relayclient.ReservationError); ok && int(re.Status) == 203 {
+				reachable = false
+			}
+			pn.updateRelayStatus(nodeAddr, reachable, false, 0, err.Error())
 			continue
 		}
-		_ = res
-		pn.updateRelayStatus(nodeAddr, true, true, "")
+		expiresAt := int64(0)
+		if res != nil {
+			expiresAt = res.Expiration.Unix()
+		}
+		pn.updateRelayStatus(nodeAddr, true, true, expiresAt, "")
 	}
 }
 
-func (pn *P2PNode) updateRelayStatus(nodeAddr string, reachable, reserved bool, errMsg string) {
+func (pn *P2PNode) updateRelayStatus(nodeAddr string, reachable, reserved bool, expiresAt int64, errMsg string) {
 	pn.relayMu.Lock()
 	defer pn.relayMu.Unlock()
 	if pn.relayStatus[nodeAddr] == nil {
@@ -923,6 +934,9 @@ func (pn *P2PNode) updateRelayStatus(nodeAddr string, reachable, reserved bool, 
 	pn.relayStatus[nodeAddr]["reachable"] = reachable
 	pn.relayStatus[nodeAddr]["reserved"] = reserved
 	pn.relayStatus[nodeAddr]["lastAttempt"] = time.Now().Unix()
+	if expiresAt > 0 {
+		pn.relayStatus[nodeAddr]["expiresAt"] = expiresAt
+	}
 	if errMsg != "" {
 		pn.relayStatus[nodeAddr]["lastError"] = errMsg
 	} else {
@@ -1025,6 +1039,16 @@ func (pn *P2PNode) GetCurrentConfig() string {
 }
 
 func (pn *P2PNode) SetCustomConfig(configJson string) error {
+	cfg, err := ConfigFromJSON(configJson)
+	if err != nil {
+		return err
+	}
+	pn.mu.Lock()
+	pn.cfg = cfg
+	pn.mu.Unlock()
+	if pn.node != nil {
+		return pn.node.SetConfig(cfg)
+	}
 	return nil
 }
 

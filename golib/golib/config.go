@@ -147,6 +147,9 @@ func DefaultConfig() *P2PConfig {
 // Clone returns a deep copy of the config.
 func (c *P2PConfig) Clone() *P2PConfig {
 	cp := *c
+	if c.RelayNodes != nil {
+		cp.RelayNodes = append([]string{}, c.RelayNodes...)
+	}
 	return &cp
 }
 

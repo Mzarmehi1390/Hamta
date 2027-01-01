@@ -1308,9 +1308,9 @@ class P2PLibraryRepository(
             }
 
             val json = JSONObject(cacheJson)
-            val day = json.optString("day", "")
-            val inBytes = json.optLong("in", 0L)
-            val outBytes = json.optLong("out", 0L)
+            val day = json.optString("date", "")
+            val inBytes = json.optLong("dailyIn", 0L)
+            val outBytes = json.optLong("dailyOut", 0L)
             if (day.isNotBlank()) {
                 prefs.edit()
                     .putString(KEY_DAILY_BANDWIDTH_DATE, day)

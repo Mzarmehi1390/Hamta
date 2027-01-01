@@ -36,7 +36,7 @@ aar: tidy
 		-target $(ANDROID_TARGET) \
 		-androidapi 24 \
 		-o $(AAR_OUTPUT) \
-		-javapkg go.golib \
+		-javapkg "" \
 		./golib
 	@echo "Built $(AAR_OUTPUT)"
 
