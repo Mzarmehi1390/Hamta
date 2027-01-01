@@ -20,8 +20,8 @@ android {
         applicationId = "app.hamta.messenger"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 11
-        versionName = "2.0.7"
+        versionCode = 12
+        versionName = "2.0.8"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -54,8 +54,8 @@ android {
         debug {
             versionNameSuffix = "-debug"
             ndk {
-                // Include x86_64 for emulator support during development
-                abiFilters += listOf("arm64-v8a", "x86_64", "armeabi-v7a", "x86")
+                // Only the ABI shipped by golib.aar (arm64-v8a).
+                abiFilters += listOf("arm64-v8a")
             }
         }
         release {

@@ -29,6 +29,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import com.google.gson.Gson
+import com.google.gson.reflect.TypeToken
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -267,7 +269,7 @@ class P2PLibraryRepository(
 
                 importPeerCacheIfFresh(newNode)
 
-                newNode.setMessageHandler(object : MobileMessageHandler {
+                newNode.setMobileMessageHandler(object : MobileMessageHandler {
                     override fun onMessage(peerID: String?, message: String?) {
                         if (peerID != null && message != null) {
                             scope.launch {
@@ -284,7 +286,7 @@ class P2PLibraryRepository(
                     }
                 })
 
-                newNode.setConnectionHandler(object : MobileConnectionHandler {
+                newNode.setMobileConnectionHandler(object : MobileConnectionHandler {
                     override fun onConnected(peerID: String?) {
                         peerID?.let { id ->
                             updatePeerState(id, true)
@@ -300,6 +302,14 @@ class P2PLibraryRepository(
                     }
                 })
 
+                // Apply configured relay nodes (if any) before starting the host.
+                try {
+                    val relayJson = Gson().toJson(getRelayNodes())
+                    newNode.setRelayNodes(relayJson)
+                } catch (e: Exception) {
+                    Log.w(TAG, "Failed to apply relay nodes: ${e.message}")
+                }
+
                 Log.d(TAG, "Starting P2P node network...")
                 newNode.start()
                 Log.d(TAG, "P2P node network started")
@@ -311,7 +321,7 @@ class P2PLibraryRepository(
                 _nodeStartedAt.value = System.currentTimeMillis()
 
                 // topicManager is initialized after start()
-                newNode.setTopicMessageHandler(object : MobileTopicMessageHandler {
+                newNode.setMobileTopicMessageHandler(object : MobileTopicMessageHandler {
                     override fun onTopicMessage(topicName: String?, senderID: String?, message: String?, timestamp: Long) {
                         if (topicName != null && senderID != null && message != null) {
                             scope.launch {
@@ -330,14 +340,14 @@ class P2PLibraryRepository(
                     }
                 })
 
-                newNode.setTopicPeerHandler(object : MobileTopicPeerHandler {
+                newNode.setMobileTopicPeerHandler(object : MobileTopicPeerHandler {
                     override fun onTopicPeerUpdate(topicName: String?, peerID: String?, action: String?) {
                         Log.d(TAG, "Topic peer update [$topicName]: $peerID $action")
                     }
                 })
 
                 // V3: Set peer address handler for tracking remote peer address changes
-                newNode.setPeerAddressHandler(object : MobilePeerAddressHandler {
+                newNode.setMobilePeerAddressHandler(object : MobilePeerAddressHandler {
                     override fun onPeerAddressUpdated(peerID: String?, addrs: String?) {
                         if (peerID != null && addrs != null) {
                             Log.d(TAG, "Peer address updated: $peerID -> ${addrs.take(80)}")
@@ -1272,7 +1282,8 @@ class P2PLibraryRepository(
                 val inBytes = prefs.getLong(KEY_DAILY_BANDWIDTH_IN, 0L)
                 val outBytes = prefs.getLong(KEY_DAILY_BANDWIDTH_OUT, 0L)
                 if (inBytes > 0L || outBytes > 0L) {
-                    p2pNode.restoreDailyBandwidth(today, inBytes, outBytes)
+                    val cacheJson = """{"dailyIn":$inBytes,"dailyOut":$outBytes,"date":"$today"}"""
+                    p2pNode.restoreDailyBandwidthCache(cacheJson)
                     Log.d(TAG, "Restored daily bandwidth cache: day=$today in=$inBytes out=$outBytes")
                 }
             } else if (!storedDate.isNullOrBlank()) {
@@ -1297,9 +1308,9 @@ class P2PLibraryRepository(
             }
 
             val json = JSONObject(cacheJson)
-            val day = json.optString("day", "")
-            val inBytes = json.optLong("in", 0L)
-            val outBytes = json.optLong("out", 0L)
+            val day = json.optString("date", "")
+            val inBytes = json.optLong("dailyIn", 0L)
+            val outBytes = json.optLong("dailyOut", 0L)
             if (day.isNotBlank()) {
                 prefs.edit()
                     .putString(KEY_DAILY_BANDWIDTH_DATE, day)
@@ -1643,7 +1654,37 @@ class P2PLibraryRepository(
             }
 
             _connectedPeers.value = current
-            _totalConnectedPeers.value = current.size
+        _totalConnectedPeers.value = current.size
+        }
+    }
+
+    // ---- Circuit Relay v2 (configurable, no rebuild required) ----
+    private val relayPrefs by lazy { context.getSharedPreferences("p2p_relay", Context.MODE_PRIVATE) }
+
+    fun getRelayNodes(): List<String> {
+        val json = relayPrefs.getString("nodes", "[]") ?: "[]"
+        return try {
+            Gson().fromJson(json, object : TypeToken<List<String>>() {}.type) ?: emptyList()
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    fun setRelayNodes(nodes: List<String>) {
+        relayPrefs.edit().putString("nodes", Gson().toJson(nodes)).apply()
+        try {
+            node?.setRelayNodes(Gson().toJson(nodes))
+            node?.startRelayReservations()
+        } catch (e: Exception) {
+            Log.w(TAG, "setRelayNodes failed: ${e.message}")
+        }
+    }
+
+    fun getRelayStatus(): String {
+        return try {
+            node?.getRelayStatus() ?: "{}"
+        } catch (e: Exception) {
+            "{}"
         }
     }
 }
