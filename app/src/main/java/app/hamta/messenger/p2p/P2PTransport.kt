@@ -259,7 +259,7 @@ class P2PTransport private constructor(
             return false
         }
         
-        Log.i(TAG, "Sending P2P DM to ${rawPeerID.take(12)}... (content: ${content.take(30)}...)")
+        Log.i(TAG, "Sending P2P DM to ${rawPeerID.take(12)}... (${content.length} chars)")
         
         return try {
             val wireMessage = P2PWireMessage(

@@ -155,6 +155,8 @@ class P2PLibraryRepository(
         context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
     }
 
+    private val p2pConfig by lazy { P2PConfig(context) }
+
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
 
     // Invoked when the default network becomes available again (e.g. after reconnect)
@@ -301,6 +303,7 @@ class P2PLibraryRepository(
                 Log.d(TAG, "Starting P2P node network...")
                 newNode.start()
                 Log.d(TAG, "P2P node network started")
+                connectConfiguredBootstrapNodes(newNode)
 
                 restoreDailyBandwidthCache(newNode)
 
@@ -571,6 +574,9 @@ class P2PLibraryRepository(
             try {
                 val currentNode = node
                 if (currentNode != null) {
+                    // Reconnect to any configured bootstrap nodes before refreshing DHT.
+                    connectConfiguredBootstrapNodes(currentNode)
+
                     // Try DHT refresh first (lighter operation)
                     Log.d(TAG, "Step 1: Refreshing DHT...")
                     currentNode.refreshDHT()
@@ -1057,6 +1063,37 @@ class P2PLibraryRepository(
         } catch (e: Exception) {
             // Logging init is non-blocking for node startup.
             Log.w(TAG, "Failed to initialize Go logging: ${e.message}")
+        }
+    }
+
+    /**
+     * Apply the bootstrap nodes from P2PConfig to the running Go node.
+     *
+     * golib's profile creation only knows its built-in bootstrap peers, so the
+     * nodes configured in the UI are dialled explicitly here. This makes custom
+     * internal bootstrap nodes effective for discovery and DHT connectivity.
+     */
+    private fun connectConfiguredBootstrapNodes(targetNode: P2PNode) {
+        val nodes = runCatching { p2pConfig.getActiveBootstrapNodes() }.getOrDefault(emptyList())
+        if (nodes.isEmpty()) return
+
+        scope.launch {
+            Log.i(TAG, "Applying ${nodes.size} configured bootstrap node(s)")
+            for (addr in nodes) {
+                try {
+                    targetNode.connectToPeer(addr)
+                    Log.d(TAG, "Bootstrap node connected: ${addr.take(80)}")
+                } catch (e: Exception) {
+                    Log.w(TAG, "Bootstrap node failed (${addr.take(40)}): ${e.message}")
+                }
+                delay(150)
+            }
+            try {
+                targetNode.refreshDHT()
+                targetNode.announce()
+            } catch (e: Exception) {
+                Log.w(TAG, "DHT refresh after bootstrap failed: ${e.message}")
+            }
         }
     }
 

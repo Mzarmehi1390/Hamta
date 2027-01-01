@@ -82,7 +82,7 @@ class UnifiedMessageRouter(
         
         for (transport in priority) {
             val result = when (transport) {
-                P2PConfig.TransportType.BLE -> tryBleSend(content, recipientPeerID, messageID)
+                P2PConfig.TransportType.BLE -> tryBleSend(content, recipientPeerID, recipientNickname, messageID)
                 P2PConfig.TransportType.P2P -> tryP2PSend(content, recipientPeerID, recipientNickname, messageID, senderNickname)
                 P2PConfig.TransportType.NOSTR -> tryNostrSend(content, recipientPeerID, recipientNickname, messageID)
             }
@@ -101,23 +101,28 @@ class UnifiedMessageRouter(
     /**
      * Try sending via BLE mesh
      */
-    private fun tryBleSend(content: String, recipientPeerID: String, messageID: String): DeliveryResult {
+    private fun tryBleSend(
+        content: String,
+        recipientPeerID: String,
+        recipientNickname: String,
+        messageID: String
+    ): DeliveryResult {
         return try {
+            if (!config.bleEnabled) {
+                return DeliveryResult(false, Transport.BLE, "BLE disabled")
+            }
             val mesh = meshService ?: return DeliveryResult(false, Transport.BLE, "Mesh service not available")
-            
-            // Check if peer is reachable via BLE
-            // The actual BLE send is done through the mesh service's existing APIs
-            // For now, we check if the peer is in the mesh network
-            // Note: BluetoothMeshService handles encryption and routing internally
-            
-            // BLE mesh sending is handled by the existing sendPrivateMessage in BluetoothMeshService
-            // This router would coordinate with it, but actual implementation depends on
-            // whether the existing sendPrivateMessage should be called here or if mesh
-            // already handles it.
-            
-            // For integration, we assume BLE is handled at a lower level in BluetoothMeshService
-            // This method returns false to fall through to P2P/Nostr
-            DeliveryResult(false, Transport.BLE, "BLE routing handled by mesh service")
+            val peerInfo = mesh.getPeerInfo(recipientPeerID)
+                ?: return DeliveryResult(false, Transport.BLE, "Peer not in BLE mesh")
+            if (!peerInfo.isConnected) {
+                return DeliveryResult(false, Transport.BLE, "Peer not connected via BLE")
+            }
+            if (!mesh.hasEstablishedSession(recipientPeerID)) {
+                return DeliveryResult(false, Transport.BLE, "No Noise session for BLE peer")
+            }
+
+            mesh.sendPrivateMessage(content, recipientPeerID, recipientNickname, messageID)
+            DeliveryResult(true, Transport.BLE)
         } catch (e: Exception) {
             Log.w(TAG, "BLE send failed: ${e.message}")
             DeliveryResult(false, Transport.BLE, e.message)

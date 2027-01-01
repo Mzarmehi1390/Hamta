@@ -1,7 +1,12 @@
 package app.hamta.messenger.services
 
 import android.content.Context
+import android.content.SharedPreferences
 import android.util.Log
+import androidx.security.crypto.EncryptedSharedPreferences
+import androidx.security.crypto.MasterKey
+import org.json.JSONArray
+import org.json.JSONObject
 import app.hamta.messenger.mesh.BluetoothMeshService
 import app.hamta.messenger.model.ReadReceipt
 import app.hamta.messenger.nostr.NostrTransport
@@ -64,6 +69,36 @@ class MessageRouter private constructor(
     private val p2pTransport by lazy { P2PTransport.getInstance(context.applicationContext) }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    // Outbox is stored in encrypted preferences so pending plaintext messages do not
+    // sit unencrypted on disk. It is restored on startup and retried periodically.
+    private val outboxPrefs: SharedPreferences? by lazy {
+        try {
+            val masterKey = MasterKey.Builder(context.applicationContext, MasterKey.DEFAULT_MASTER_KEY_ALIAS)
+                .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
+                .build()
+            EncryptedSharedPreferences.create(
+                context.applicationContext,
+                "message_router_outbox",
+                masterKey,
+                EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
+                EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
+            )
+        } catch (e: Exception) {
+            Log.w(TAG, "Unable to open encrypted outbox preferences: ${e.message}")
+            null
+        }
+    }
+
+    init {
+        restoreOutbox()
+        scope.launch {
+            while (true) {
+                delay(60_000L)
+                try { flushAllOutbox() } catch (_: Exception) { }
+            }
+        }
+    }
 
     // Listener for favorites changes to flush outbox when npub mapping appears/changes
     private val favoriteListener = object: app.hamta.messenger.favorites.FavoritesChangeListener {
@@ -432,6 +467,7 @@ class MessageRouter private constructor(
 
             val key = fallbackJobKey(peerID, messageID)
             pendingBleFallbackJobs.remove(key)?.cancel()
+            persistOutboxLocked()
         }
     }
 
@@ -471,7 +507,62 @@ class MessageRouter private constructor(
                         messageID = messageID
                     )
                 )
+                persistOutboxLocked()
             }
+        }
+    }
+
+    private fun persistOutboxLocked() {
+        val prefs = outboxPrefs ?: return
+        try {
+            val array = JSONArray()
+            synchronized(outboxLock) {
+                outbox.forEach { (peerID, messages) ->
+                    messages.forEach { message ->
+                        val obj = JSONObject()
+                        obj.put("peer", peerID)
+                        obj.put("content", message.content)
+                        obj.put("nickname", message.recipientNickname)
+                        obj.put("id", message.messageID)
+                        obj.put("queuedAt", message.queuedAtMs)
+                        array.put(obj)
+                    }
+                }
+            }
+            prefs.edit().putString("outbox", array.toString()).apply()
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to persist outbox: ${e.message}")
+        }
+    }
+
+    private fun restoreOutbox() {
+        val prefs = outboxPrefs ?: return
+        try {
+            val raw = prefs.getString("outbox", null) ?: return
+            if (raw.isBlank()) return
+            val array = JSONArray(raw)
+            synchronized(outboxLock) {
+                for (i in 0 until array.length()) {
+                    val obj = array.optJSONObject(i) ?: continue
+                    val peerID = obj.optString("peer", "")
+                    val content = obj.optString("content", "")
+                    val messageID = obj.optString("id", "")
+                    if (peerID.isBlank() || messageID.isBlank()) continue
+                    val q = outbox.getOrPut(peerID) { mutableListOf() }
+                    if (q.none { it.messageID == messageID }) {
+                        q.add(
+                            QueuedMessage(
+                                content = content,
+                                recipientNickname = obj.optString("nickname", ""),
+                                messageID = messageID,
+                                queuedAtMs = obj.optLong("queuedAt", System.currentTimeMillis())
+                            )
+                        )
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to restore outbox: ${e.message}")
         }
     }
 

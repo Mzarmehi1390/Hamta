@@ -73,7 +73,7 @@ class BluetoothMeshService(private val context: Context) {
     private val peerManager = PeerManager()
     private val fragmentManager = FragmentManager()
     private val securityManager = SecurityManager(encryptionService, myPeerID)
-    private val storeForwardManager = StoreForwardManager()
+    private val storeForwardManager = StoreForwardManager(context.applicationContext)
     private val messageHandler = MessageHandler(myPeerID, context.applicationContext)
     internal val connectionManager = BluetoothConnectionManager(context, myPeerID, fragmentManager) // Made internal for access
     private val packetProcessor = PacketProcessor(myPeerID)
@@ -807,6 +807,7 @@ class BluetoothMeshService(private val context: Context) {
             }
             
             override fun onDeliveryAckReceived(messageID: String, peerID: String) {
+                storeForwardManager.markMessageAsDelivered(messageID)
                 delegate?.didReceiveDeliveryAck(messageID, peerID)
             }
             
