@@ -47,8 +47,9 @@
     @com.google.gson.annotations.SerializedName <fields>;
 }
 
-# Strip verbose/debug logging from release builds (privacy + performance)
+# Strip verbose/debug/info logging from release builds (privacy + performance)
 -assumenosideeffects class android.util.Log {
     public static int v(...);
     public static int d(...);
+    public static int i(...);
 }

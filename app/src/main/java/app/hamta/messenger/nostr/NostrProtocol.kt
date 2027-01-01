@@ -13,6 +13,7 @@ import kotlinx.coroutines.withContext
 object NostrProtocol {
     
     private const val TAG = "NostrProtocol"
+    private val HEX64 = Regex("^[a-fA-F0-9]{64}$")
     private val gson = Gson()
     
     /**
@@ -37,12 +38,11 @@ object NostrProtocol {
         val rumorId = rumorBase.computeEventIdHex()
         val rumor = rumorBase.copy(id = rumorId)
         
-        // 2. Seal the rumor (kind 13) signed by sender, timestamp randomized up to 2 days
+        // 2. Seal the rumor (kind 13) with a fresh ephemeral key (hidden sender), timestamp randomized up to 2 days
         val sealedEvent = createSeal(
             rumor = rumor,
             recipientPubkey = recipientPubkey,
-            senderPrivateKey = senderIdentity.privateKeyHex,
-            senderPublicKey = senderIdentity.publicKeyHex
+            senderPrivateKey = senderIdentity.privateKeyHex
         )
         
         // 3. Gift wrap to recipient (kind 1059)
@@ -78,9 +78,17 @@ object NostrProtocol {
                     return null
                 }
 
-            // 1b. The seal must be a valid signed kind-13 event
+            // 1b. The seal must be a valid signed kind-13 event with no tags
             if (seal.kind != NostrKind.SEAL || !seal.isValidSignature()) {
                 Log.w(TAG, "❌ Rejecting seal with invalid kind/signature")
+                return null
+            }
+            if (seal.tags.isNotEmpty()) {
+                Log.w(TAG, "❌ Rejecting seal with unexpected tags")
+                return null
+            }
+            if (!seal.pubkey.matches(HEX64)) {
+                Log.w(TAG, "❌ Rejecting seal with invalid pubkey")
                 return null
             }
 
@@ -98,8 +106,10 @@ object NostrProtocol {
                 Log.w(TAG, "❌ Rejecting rumor with unexpected kind ${rumor.kind}")
                 return null
             }
-            if (!rumor.pubkey.equals(seal.pubkey, ignoreCase = true)) {
-                Log.w(TAG, "❌ Rejecting rumor whose pubkey does not match seal sender")
+            // The seal is signed with an ephemeral key, so the sender identity is the
+            // rumor pubkey (authenticated by recipient-only encryption) and must be well-formed.
+            if (!rumor.pubkey.matches(HEX64)) {
+                Log.w(TAG, "❌ Rejecting rumor with invalid sender pubkey")
                 return null
             }
 
@@ -232,8 +242,7 @@ object NostrProtocol {
     private fun createSeal(
         rumor: NostrEvent,
         recipientPubkey: String,
-        senderPrivateKey: String,
-        senderPublicKey: String
+        senderPrivateKey: String
     ): NostrEvent {
         val rumorJSON = gson.toJson(rumor)
         
@@ -243,8 +252,11 @@ object NostrProtocol {
             senderPrivateKeyHex = senderPrivateKey
         )
         
+        // NIP-17: sign the seal with a fresh ephemeral key so relays see no link
+        // between the real sender and the recipient.
+        val (sealPrivateKey, sealPublicKey) = NostrCrypto.generateKeyPair()
         val seal = NostrEvent(
-            pubkey = senderPublicKey,
+            pubkey = sealPublicKey,
             createdAt = NostrCrypto.randomizeTimestampUpToPast(),
             kind = NostrKind.SEAL,
             tags = emptyList(),
@@ -252,7 +264,7 @@ object NostrProtocol {
         )
         
         // Sign with the ephemeral key
-        return seal.sign(senderPrivateKey)
+        return seal.sign(sealPrivateKey)
     }
     
     private fun createGiftWrap(

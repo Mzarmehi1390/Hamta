@@ -86,13 +86,10 @@ class UpdateManager private constructor(private val context: Context) {
     private val _updateState = MutableStateFlow<UpdateState>(UpdateState.Idle)
     val updateState: StateFlow<UpdateState> = _updateState.asStateFlow()
 
-    private val httpClient: OkHttpClient by lazy {
-        OkHttpClient.Builder()
-            .connectTimeout(AppConstants.Update.CONNECT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
-            .readTimeout(AppConstants.Update.READ_TIMEOUT_SECONDS, TimeUnit.SECONDS)
-            .writeTimeout(AppConstants.Update.WRITE_TIMEOUT_SECONDS, TimeUnit.SECONDS)
-            .build()
-    }
+    // Route update checks/downloads through the central provider so they honor Tor
+    // mode (a direct client here would leak the user's IP and bypass Tor).
+    private val httpClient: OkHttpClient
+        get() = app.hamta.messenger.net.OkHttpProvider.httpClient()
 
     private var currentUpdateInfo: UpdateInfo? = null
     private var periodicCheckJob: Job? = null
@@ -503,7 +500,7 @@ class UpdateManager private constructor(private val context: Context) {
             }
             val pendingIntent = PendingIntent.getBroadcast(
                 context, sessionId, intent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
             session.commit(pendingIntent.intentSender)
         }

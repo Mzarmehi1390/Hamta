@@ -75,7 +75,7 @@ object AppLockPreferenceManager {
         val salt = Base64.decode(saltStr, Base64.DEFAULT)
         val storedHash = Base64.decode(hashStr, Base64.DEFAULT)
         val inputHash = hashPin(pin, salt)
-        val matches = storedHash.contentEquals(inputHash)
+        val matches = java.security.MessageDigest.isEqual(storedHash, inputHash)
         if (matches) resetFailedPinAttempts()
         return matches
     }

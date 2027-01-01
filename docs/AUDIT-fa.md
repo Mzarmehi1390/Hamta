@@ -167,3 +167,22 @@ Keystore، PIN با PBKDF2 (۱۰۰٬۰۰۰ دور) و قفل افزایشی، ب
 - هیچ build یا تستی به‌صورت محلی اجرا نشد (محیط iOS/FreeMilk ابزار Gradle ندارد). تغییرات برای تأیید نهایی باید
   commit/push شوند تا GitHub Actions (`assembleDebug` + `testDebugUnitTest`) اجرا شود.
 - تست‌های جدید امضای Nostr و کانال‌ها اضافه شدند، اما اجرای واقعی آن‌ها در CI مشخص می‌شود.
+
+---
+
+## ۸) دور دوم ممیزی — نسخه ۲.۰.۴
+
+| مورد | شدت | فایل | توضیح |
+|---|---|---|---|
+| نشت IP در بررسی به‌روزرسانی | بالا | `update/UpdateManager.kt` | کلاینت OkHttp اختصاصی Tor را دور می‌زد. اکنون از `OkHttpProvider.httpClient()` استفاده می‌کند و در حالت Tor از پروکسی SOCKS عبور می‌کند. |
+| افشای فرستنده در NIP-17 | بالا | `nostr/NostrProtocol.kt` | مهر (seal) با کلید واقعی فرستنده امضا می‌شد و رله می‌توانست فرستنده و گیرنده را به هم وصل کند. اکنون seal با کلید موقت (ephemeral) امضا می‌شود؛ گیرنده همچنان پیام‌های قدیمی را می‌پذیرد. |
+| انتقال/بکاپ داده‌ها | بالا | `res/xml/backup_rules.xml`, `data_extraction_rules.xml` | فقط چند فایل خاص مستثنی بود. اکنون همهٔ shared preferences، فایل‌ها، دیتابیس‌ها و حافظهٔ خارجی از بکاپ ابری و انتقال دستگاه مستثنی هستند. |
+| تلگرام‌مانند شدن PendingIntent نصب | متوسط | `update/UpdateManager.kt` | `FLAG_MUTABLE` به `FLAG_IMMUTABLE` تغییر کرد تا برنامه‌های دیگر نتوانند نتیجهٔ نصب را جعل کنند. |
+| دانلود لیست رله با ws:// | متوسط | `nostr/RelayDirectory.kt` | فقط `wss://` پذیرفته می‌شود؛ `ws://` و دیگر schemeها رد می‌شوند. |
+| مقایسهٔ PIN غیرثابت‌زمان | کم | `security/AppLockPreferenceManager.kt` | مقایسه به `MessageDigest.isEqual` تغییر کرد. |
+| لاگ‌های اطلاعاتی در نسخهٔ release | کم | `proguard-rules.pro` | `Log.i` هم مانند `Log.d/v` حذف می‌شود. |
+
+مواردی که بررسی شد و سالم بود: مانیفست (هیچ کامپوننت صادرشدهٔ اضافه‌ای نیست، `allowBackup=false`، cleartext مسدود)،
+رمزنگاری Noise XX با ChaChaPoly، امضای Ed25519، ذخیرهٔ رمزنگاری‌شدهٔ پیام‌ها با Keystore (AES-GCM)،
+کلیدها در `EncryptedSharedPreferences`، تأیید امضای رویدادهای Nostr و NIP-17، تأیید SHA-256 و امضای APK در به‌روزرسانی،
+محدودسازی WebView نقشه با CSP و دسترسی محلی، و اعتبارسنجی QR و لینک‌های عمیق.

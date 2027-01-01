@@ -117,7 +117,13 @@ object RelayDirectory {
     private fun normalizeRelayUrl(raw: String): String {
         val trimmed = raw.trim()
         if (trimmed.isEmpty()) return trimmed
-        return if ("://" in trimmed) trimmed else "wss://$trimmed"
+        val url = if ("://" in trimmed) trimmed else "wss://$trimmed"
+        // Only encrypted WebSocket relays are allowed. Never accept ws:// or other schemes
+        // from the remote relay list (it could downgrade or redirect the connection).
+        if (!url.startsWith("wss://", ignoreCase = true)) return ""
+        val host = url.removePrefix("wss://").substringBefore('/').substringBefore('?')
+        if (host.isEmpty() || host.any { it.isWhitespace() || it.isISOControl() }) return ""
+        return url
     }
 
     // ===== Implementation details =====
